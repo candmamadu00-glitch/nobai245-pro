@@ -135,18 +135,18 @@ const getPlayableAudioUri = async (msgId: string, audioUrl: string, audioData?: 
   return remoteUrl;
 };
 
-const QUICK_REPLIES_DRIVER = [
-  '📍 Cheguei ao ponto de embarque',
-  '🚗 Estou a caminho (2 min)',
-  '📌 Onde você está exatamente?',
-  '🚦 Trânsito um pouco lento, já chego',
+const QUICK_REPLY_KEYS_DRIVER = [
+  { key: 'qr_drv_1', fallback: '📍 Cheguei ao ponto de embarque' },
+  { key: 'qr_drv_2', fallback: '🚗 Estou a caminho (2 min)' },
+  { key: 'qr_drv_3', fallback: '📌 Onde você está exatamente?' },
+  { key: 'qr_drv_4', fallback: '🚦 Trânsito um pouco lento, já chego' },
 ];
 
-const QUICK_REPLIES_PASSENGER = [
-  '📍 Já estou no ponto de embarque',
-  '🚶 Estou a sair agora',
-  '🚗 Qual é a cor do carro?',
-  '⏱️ Aguarde 1 minuto, por favor',
+const QUICK_REPLY_KEYS_PASSENGER = [
+  { key: 'qr_pax_1', fallback: '📍 Já estou no ponto de embarque' },
+  { key: 'qr_pax_2', fallback: '🚶 Estou a sair agora' },
+  { key: 'qr_pax_3', fallback: '🚗 Qual é a cor do carro?' },
+  { key: 'qr_pax_4', fallback: '⏱️ Aguarde 1 minuto, por favor' },
 ];
 
 function isDuplicateMessage(list: ChatMessage[], candidate: ChatMessage): boolean {
@@ -783,10 +783,10 @@ export function ChatModal({
           <View style={[styles.chatContainer, { justifyContent: 'center', alignItems: 'center', padding: 20 }]}>
             <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
             <Text style={{ color: '#0F172A', fontSize: 16, fontWeight: 'bold', marginTop: 12 }}>
-              Chat temporariamente indisponível
+              {t('chat_unavailable', 'Chat temporariamente indisponível')}
             </Text>
             <TouchableOpacity style={[styles.closeButton, { marginTop: 16 }]} onPress={onClose}>
-              <Text style={{ color: '#EF4444', fontWeight: 'bold' }}>Voltar para a Corrida</Text>
+              <Text style={{ color: '#EF4444', fontWeight: 'bold' }}>{t('back_to_ride', 'Voltar para a Corrida')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -824,7 +824,7 @@ export function ChatModal({
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name="close" size={22} color="#64748B" />
+              <Ionicons name="close" size={20} color="#F8FAFC" />
             </TouchableOpacity>
           </View>
 
@@ -832,8 +832,19 @@ export function ChatModal({
             ref={flatListRef}
             data={messages}
             keyExtractor={(item, index) => item.id ? (item.id + '-' + index) : ('msg-' + index)}
-            contentContainerStyle={styles.messageList}
+            contentContainerStyle={[styles.messageList, messages.length === 0 && { flexGrow: 1, justifyContent: 'center' }]}
             keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <View style={styles.emptyChatBox}>
+                <View style={styles.emptyChatIconCircle}>
+                  <Ionicons name="chatbubbles-outline" size={26} color="#EAB308" />
+                </View>
+                <Text style={styles.emptyChatTitle}>{t('chat_secure_title', 'Comunicação Segura da Corrida')}</Text>
+                <Text style={styles.emptyChatSub}>
+                  {t('chat_secure_sub', 'Envie uma mensagem de texto, grave um áudio ou toque em uma resposta rápida abaixo.')}
+                </Text>
+              </View>
+            }
             onContentSizeChange={() => {
               try { flatListRef.current?.scrollToEnd({ animated: true }); } catch {}
             }}
@@ -897,16 +908,19 @@ export function ChatModal({
                 contentContainerStyle={styles.quickRepliesContent}
                 keyboardShouldPersistTaps="handled"
               >
-                {(currentRole === 'driver' ? QUICK_REPLIES_DRIVER : QUICK_REPLIES_PASSENGER).map((phrase, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={styles.quickReplyChip}
-                    onPress={() => sendMessage(phrase)}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={styles.quickReplyText}>{phrase}</Text>
-                  </TouchableOpacity>
-                ))}
+                {(currentRole === 'driver' ? QUICK_REPLY_KEYS_DRIVER : QUICK_REPLY_KEYS_PASSENGER).map((item, idx) => {
+                  const phrase = t(item.key, item.fallback);
+                  return (
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.quickReplyChip}
+                      onPress={() => sendMessage(phrase)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={styles.quickReplyText}>{phrase}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </ScrollView>
             </View>
           )}
@@ -961,34 +975,135 @@ export function ChatModal({
 
 const styles = StyleSheet.create({
   chatOverlay: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15, 23, 42, 0.4)' },
-  chatContainer: { backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', flex: 1, paddingTop: 8, elevation: 10 },
-  chatHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 14, paddingTop: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(2, 6, 23, 0.65)' },
+  chatContainer: {
+    backgroundColor: '#F8FAFC',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: '88%',
+    flex: 1,
+    overflow: 'hidden',
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 20,
+  },
+  chatHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    paddingTop: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chatTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
-  chatSubtitle: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  closeButton: { backgroundColor: '#F1F5F9', padding: 6, borderRadius: 20 },
-  messageList: { paddingHorizontal: 20, paddingVertical: 16 },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 16, gap: 8 },
+  chatTitle: { fontSize: 16.5, fontWeight: '900', color: '#F8FAFC' },
+  chatSubtitle: { fontSize: 12, color: '#34D399', fontWeight: '700', marginTop: 2 },
+  closeButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  messageList: { paddingHorizontal: 18, paddingVertical: 18 },
+  emptyChatBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 24,
+  },
+  emptyChatIconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: '#EAB308',
+  },
+  emptyChatTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  emptyChatSub: {
+    fontSize: 12.5,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 14, gap: 8 },
   rowMe: { justifyContent: 'flex-end' },
   rowOther: { justifyContent: 'flex-start' },
   messageContent: { maxWidth: '75%' },
-  bubble: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
-  bubbleMe: { backgroundColor: '#0F172A', borderBottomRightRadius: 4 },
-  bubbleOther: { backgroundColor: '#F1F5F9', borderBottomLeftRadius: 4 },
-  messageText: { fontSize: 15, lineHeight: 22 },
-  textMe: { color: '#FFFFFF' },
-  textOther: { color: '#0F172A' },
-  timestamp: { fontSize: 10, color: '#94A3B8', marginTop: 4 },
+  bubble: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 20 },
+  bubbleMe: {
+    backgroundColor: '#0F172A',
+    borderBottomRightRadius: 5,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  bubbleOther: {
+    backgroundColor: '#FFFFFF',
+    borderBottomLeftRadius: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  messageText: { fontSize: 14.5, lineHeight: 21 },
+  textMe: { color: '#FFFFFF', fontWeight: '500' },
+  textOther: { color: '#0F172A', fontWeight: '500' },
+  timestamp: { fontSize: 10, color: '#94A3B8', marginTop: 4, fontWeight: '600' },
   timestampMe: { textAlign: 'right' },
   timestampOther: { textAlign: 'left' },
-  avatarImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E2E8F0' },
-  avatarPlaceholder: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  chatInputContainer: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, backgroundColor: '#FFF', borderTopWidth: 1, borderTopColor: '#F1F5F9', gap: 10 },
-  chatInput: { flex: 1, backgroundColor: '#F8FAFC', borderRadius: 22, paddingHorizontal: 18, paddingVertical: 10, fontSize: 15, color: '#0F172A', maxHeight: 100, borderWidth: 1, borderColor: '#E2E8F0' },
-  chatSendButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1E293B', borderWidth: 1.5, borderColor: '#EAB308' },
+  avatarPlaceholder: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  chatInputContainer: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 10, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 10 },
+  chatInput: { flex: 1, backgroundColor: '#F1F5F9', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14.5, color: '#0F172A', maxHeight: 100, borderWidth: 1, borderColor: '#E2E8F0' },
+  chatSendButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 4,
+  },
   sendIcon: { marginLeft: 2 },
-  micButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EAB308', alignItems: 'center', justifyContent: 'center' },
+  micButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#EAB308',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
   recordingBar: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FEF2F2', borderRadius: 24, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: '#FECACA' },
   cancelRecBtn: { padding: 6 },
   recordingTimerContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -999,8 +1114,15 @@ const styles = StyleSheet.create({
   audioWaveformPlaceholder: { flexDirection: 'row', alignItems: 'center', gap: 3, flex: 1 },
   audioBar: { width: 3, borderRadius: 2 },
   audioDurationText: { fontSize: 12, fontWeight: '700' },
-  quickRepliesWrapper: { backgroundColor: '#FFF', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+  quickRepliesWrapper: { backgroundColor: '#FFFFFF', paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E2E8F0' },
   quickRepliesContent: { paddingHorizontal: 16, gap: 8 },
-  quickReplyChip: { backgroundColor: '#F8FAFC', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: '#E2E8F0' },
-  quickReplyText: { fontSize: 13, fontWeight: '600', color: '#334155' },
+  quickReplyChip: {
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  quickReplyText: { fontSize: 12.5, fontWeight: '700', color: '#1E293B' },
 });

@@ -178,15 +178,15 @@ export function ForgotPassword() {
           {/* INDICADOR DE PASSO (PROGRESS BAR) */}
           <View style={styles.progressRow}>
             <View style={[styles.progressStep, step >= 1 && styles.progressStepActive]}>
-              <Text style={[styles.progressStepText, step >= 1 && styles.progressStepTextActive]}>1. Telefone</Text>
+              <Text style={[styles.progressStepText, step >= 1 && styles.progressStepTextActive]}>{t('step1_phone', '1. Telefone')}</Text>
             </View>
             <View style={styles.progressDivider} />
             <View style={[styles.progressStep, step >= 2 && styles.progressStepActive]}>
-              <Text style={[styles.progressStepText, step >= 2 && styles.progressStepTextActive]}>2. Código SMS</Text>
+              <Text style={[styles.progressStepText, step >= 2 && styles.progressStepTextActive]}>{t('step2_sms', '2. Código SMS')}</Text>
             </View>
             <View style={styles.progressDivider} />
             <View style={[styles.progressStep, step >= 3 && styles.progressStepActive]}>
-              <Text style={[styles.progressStepText, step >= 3 && styles.progressStepTextActive]}>3. Nova Senha</Text>
+              <Text style={[styles.progressStepText, step >= 3 && styles.progressStepTextActive]}>{t('step3_new_pass', '3. Nova Senha')}</Text>
             </View>
           </View>
 
@@ -211,7 +211,7 @@ export function ForgotPassword() {
             {/* ---------------------------------------------------- */}
             {step === 1 && (
               <>
-                <Text style={styles.label}>Número de Telefone</Text>
+                <Text style={styles.label}>{t('phone_number_label', 'Número de Telefone')}</Text>
                 <View style={styles.inputContainer}>
                   <View style={styles.prefixBadge}>
                     <Text style={styles.prefixText}>🇬🇼 +245</Text>
@@ -238,7 +238,7 @@ export function ForgotPassword() {
                   disabled={loading || phone.length !== 9}
                   activeOpacity={0.85}
                 >
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>Enviar Código SMS ➔</Text>}
+                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>{t('send_sms_arrow', 'Enviar Código SMS ➔')}</Text>}
                 </TouchableOpacity>
               </>
             )}
@@ -248,7 +248,7 @@ export function ForgotPassword() {
             {/* ---------------------------------------------------- */}
             {step === 2 && (
               <>
-                <Text style={styles.label}>Código SMS (6 dígitos)</Text>
+                <Text style={styles.label}>{t('sms_code_6_digits', 'Código SMS (6 dígitos)')}</Text>
                 <View style={[styles.inputContainer, styles.otpContainer]}>
                   <Feather name="key" size={20} color={theme.colors.primaryDark} style={styles.inputIcon} />
                   <TextInput
@@ -273,7 +273,7 @@ export function ForgotPassword() {
                   disabled={loading || code.length !== 6}
                   activeOpacity={0.85}
                 >
-                  <Text style={styles.buttonText}>Confirmar Código ➔</Text>
+                  <Text style={styles.buttonText}>{t('confirm_code_arrow', 'Confirmar Código ➔')}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -294,12 +294,12 @@ export function ForgotPassword() {
             {/* ---------------------------------------------------- */}
             {step === 3 && (
               <>
-                <Text style={styles.label}>Nova Senha</Text>
+                <Text style={styles.label}>{t('new_password', 'Nova Senha')}</Text>
                 <View style={styles.inputContainer}>
                   <Feather name="lock" size={18} color={theme.colors.textSecondary} style={styles.inputIcon} />
                   <TextInput
                     style={styles.inputFlex}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={t('min_6_chars_ph', 'Mínimo 6 caracteres')}
                     placeholderTextColor={theme.colors.textLight}
                     value={newPassword}
                     onChangeText={setNewPassword}
@@ -315,13 +315,13 @@ export function ForgotPassword() {
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.label}>Confirmar Nova Senha</Text>
+                <Text style={styles.label}>{t('confirm_new_password', 'Confirmar Nova Senha')}</Text>
                 <View style={styles.inputContainer}>
                   <Feather name="shield" size={18} color={theme.colors.textSecondary} style={styles.inputIcon} />
                   <TextInput
                     ref={confirmPasswordRef}
                     style={styles.inputFlex}
-                    placeholder="Repita a nova senha"
+                    placeholder={t('repeat_new_password_ph', 'Repita a nova senha')}
                     placeholderTextColor={theme.colors.textLight}
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
@@ -345,7 +345,7 @@ export function ForgotPassword() {
                   disabled={loading || newPassword.length < 6 || newPassword !== confirmPassword}
                   activeOpacity={0.85}
                 >
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>Salvar Nova Senha 🎉</Text>}
+                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>{t('save_new_pass_party', 'Salvar Nova Senha 🎉')}</Text>}
                 </TouchableOpacity>
               </>
             )}

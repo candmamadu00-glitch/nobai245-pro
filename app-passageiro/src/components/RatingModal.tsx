@@ -107,7 +107,7 @@ export const RatingModal = memo(function RatingModal({
                 <Text style={styles.starLabelText}>{STAR_LABELS[stars] || 'Excelente!'}</Text>
               </View>
 
-              <Text style={styles.tagTitle}>O que mais se destacou?</Text>
+              <Text style={styles.tagTitle}>{t('what_stood_out', 'O que mais se destacou?')}</Text>
               <View style={styles.tagsContainer}>
                 {availableTags.map((tag) => {
                   const active = selectedTags.includes(tag);

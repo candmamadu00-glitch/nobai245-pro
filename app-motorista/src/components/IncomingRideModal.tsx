@@ -161,7 +161,7 @@ export function IncomingRideModal({
             </View>
 
             <View style={styles.priceContainer}>
-              <Text style={styles.priceLabel}>GANHO</Text>
+              <Text style={styles.priceLabel}>{t('incoming_gain_caps', 'GANHO')}</Text>
               <Text style={styles.priceValue}>{formatCurrency(ride.priceXof)}</Text>
               <Text style={styles.priceUnit}>XOF</Text>
             </View>
@@ -172,7 +172,7 @@ export function IncomingRideModal({
             <View style={styles.routeItem}>
               <View style={styles.originDot} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.routeCaption}>EMBARQUE</Text>
+                <Text style={styles.routeCaption}>{t('incoming_pickup_caps', 'EMBARQUE')}</Text>
                 <Text style={styles.routeText} numberOfLines={2}>
                   {ride.originAddress || 'Ponto de Embarque'}
                 </Text>
@@ -193,7 +193,7 @@ export function IncomingRideModal({
             <View style={styles.routeItem}>
               <View style={styles.destDot} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.routeCaption}>DESTINO</Text>
+                <Text style={styles.routeCaption}>{t('incoming_dest_caps', 'DESTINO')}</Text>
                 <Text style={styles.routeText} numberOfLines={2}>
                   {ride.destinationAddress || 'Destino Final'}
                 </Text>
@@ -215,7 +215,7 @@ export function IncomingRideModal({
               activeOpacity={0.8}
             >
               <Ionicons name="close" size={22} color="#DC2626" />
-              <Text style={styles.rejectText}>Recusar</Text>
+              <Text style={styles.rejectText}>{t('refuse_btn', 'Recusar')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity 

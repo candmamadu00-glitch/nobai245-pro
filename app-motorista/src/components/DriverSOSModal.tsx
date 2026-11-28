@@ -136,7 +136,7 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               <Ionicons name="shield-checkmark" size={38} color="#DC2626" />
             </View>
 
-            <Text style={styles.title}>Central de Segurança do Motorista</Text>
+            <Text style={styles.title}>{t('driver_sos_title', 'Central de Segurança do Motorista')}</Text>
             <Text style={styles.subtitle}>
               Em situações de risco ou emergência, acione o botão abaixo para notificar a central com áudio e GPS ao vivo.
             </Text>
@@ -159,7 +159,7 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               )}
             </TouchableOpacity>
 
-            <Text style={styles.sectionHeader}>DISCAGEM RÁPIDA DE EMERGÊNCIA</Text>
+            <Text style={styles.sectionHeader}>{t('emergency_speed_dial', 'DISCAGEM RÁPIDA DE EMERGÊNCIA')}</Text>
 
             {/* CENTRAL ADMINISTRATIVA BAI 245 */}
             <TouchableOpacity
@@ -167,7 +167,7 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               onPress={() => handleMakeCall('+245955219149', 'Central Administrativa')}
             >
               <Ionicons name="headset" size={20} color="#FFF" />
-              <Text style={styles.adminCallBtnText}>Central Administ. (+245 955 219 149)</Text>
+              <Text style={styles.adminCallBtnText}>{t('admin_center_phone', 'Central Administ. (+245 955 219 149)')}</Text>
             </TouchableOpacity>
 
             {/* POLÍCIA */}
@@ -176,7 +176,7 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               onPress={() => handleMakeCall('112', 'Polícia')}
             >
               <Ionicons name="call" size={20} color="#1F2937" />
-              <Text style={styles.callBtnText}>Polícia Nacional (112)</Text>
+              <Text style={styles.callBtnText}>{t('national_police', 'Polícia Nacional (112)')}</Text>
             </TouchableOpacity>
 
             {/* BOMBEIROS */}
@@ -185,7 +185,7 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               onPress={() => handleMakeCall('1313', 'Bombeiros')}
             >
               <Ionicons name="flame" size={20} color="#DC2626" />
-              <Text style={styles.fireBtnText}>Bombeiros (1313)</Text>
+              <Text style={styles.fireBtnText}>{t('fire_department', 'Bombeiros (1313)')}</Text>
             </TouchableOpacity>
 
             {/* SAÚDE / AMBULÂNCIA */}
@@ -194,11 +194,11 @@ export function DriverSOSModal({ visible, onClose, currentRideId }: DriverSOSMod
               onPress={() => handleMakeCall('1919', 'Emergência Médica')}
             >
               <Ionicons name="medkit" size={20} color="#059669" />
-              <Text style={styles.healthBtnText}>Emergência Médica / Saúde (1919)</Text>
+              <Text style={styles.healthBtnText}>{t('medical_emergency', 'Emergência Médica / Saúde (1919)')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.closeBtn} onPress={onClose} disabled={loading}>
-              <Text style={styles.closeBtnText}>Cancelar / Fechar</Text>
+              <Text style={styles.closeBtnText}>{t('cancel_close_btn', 'Cancelar / Fechar')}</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

@@ -263,12 +263,12 @@ export function Wallet() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return { label: 'Concluído', color: '#10B981', bg: 'rgba(16, 185, 129, 0.16)' };
+        return { label: t('status_completed', 'Concluído'), color: '#10B981', bg: 'rgba(16, 185, 129, 0.16)' };
       case 'FAILED':
       case 'CANCELLED':
-        return { label: 'Não concluído', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.16)' };
+        return { label: t('status_failed', 'Não concluído'), color: '#EF4444', bg: 'rgba(239, 68, 68, 0.16)' };
       default:
-        return { label: 'Pendente', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.16)' };
+        return { label: t('status_pending', 'Pendente'), color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.16)' };
     }
   };
 
@@ -343,14 +343,14 @@ export function Wallet() {
           <View style={styles.pendingBanner}>
             <Ionicons name="open-outline" size={20} color="#FF7900" />
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={styles.pendingTitle}>Confirmação Pendente</Text>
-              <Text style={styles.pendingSub}>Conclua a autorização na janela da operadora.</Text>
+              <Text style={styles.pendingTitle}>{t('pending_confirmation', 'Confirmação Pendente')}</Text>
+              <Text style={styles.pendingSub}>{t('pending_confirmation_sub', 'Conclua a autorização na janela da operadora.')}</Text>
             </View>
             <TouchableOpacity
               style={styles.pendingBtn}
               onPress={() => Linking.openURL(pendingCheckoutUrl).catch(() => {})}
             >
-              <Text style={styles.pendingBtnText}>Abrir</Text>
+              <Text style={styles.pendingBtnText}>{t('open_btn', 'Abrir')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -445,14 +445,14 @@ export function Wallet() {
         </View>
 
         {/* CONTAS OFICIAIS NÔ BAI 245 */}
-        <Text style={styles.sectionTitle}>Contas Oficiais Nô Bai 245</Text>
+        <Text style={styles.sectionTitle}>{t('official_accounts_title', 'Contas Oficiais Nô Bai 245')}</Text>
         <View style={styles.card}>
           <Text style={styles.helperText}>
             Recebedor oficial da plataforma para recargas Mobile Money na Guiné-Bissau:
           </Text>
           <View style={styles.officialRow}>
             <View>
-              <Text style={styles.officialLabel}>Orange Money Oficial</Text>
+              <Text style={styles.officialLabel}>{t('orange_money_official', 'Orange Money Oficial')}</Text>
               <Text style={styles.officialNumber}>+{adminOrange}</Text>
             </View>
             <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminOrange, 'OR')}>
@@ -461,7 +461,7 @@ export function Wallet() {
           </View>
           <View style={[styles.officialRow, { borderBottomWidth: 0, paddingBottom: 0, marginBottom: 0 }]}>
             <View>
-              <Text style={styles.officialLabel}>Telecel / MTN MoMo Oficial</Text>
+              <Text style={styles.officialLabel}>{t('telecel_mtn_official', 'Telecel / MTN MoMo Oficial')}</Text>
               <Text style={styles.officialNumber}>+{adminMtn}</Text>
             </View>
             <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminMtn, 'MTN')}>
@@ -526,7 +526,7 @@ export function Wallet() {
         </View>
 
         {/* SEÇÃO 3: EXTRATO FINANCEIRO COM ABAS */}
-        <Text style={styles.sectionTitle}>Histórico Financeiro</Text>
+        <Text style={styles.sectionTitle}>{t('financial_history', 'Histórico Financeiro')}</Text>
         <View style={styles.filterRow}>
           {(['ALL', 'RECHARGES', 'RIDES'] as FilterType[]).map((f) => (
             <TouchableOpacity
@@ -546,8 +546,8 @@ export function Wallet() {
         ) : filteredTransactions.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="receipt-outline" size={32} color="#64748B" />
-            <Text style={styles.emptyTitle}>Nenhuma movimentação neste filtro</Text>
-            <Text style={styles.emptySub}>Suas recargas e pagamentos de corridas aparecerão aqui.</Text>
+            <Text style={styles.emptyTitle}>{t('no_tx_in_filter', 'Nenhuma movimentação neste filtro')}</Text>
+            <Text style={styles.emptySub}>{t('no_tx_in_filter_sub', 'Suas recargas e pagamentos de corridas aparecerão aqui.')}</Text>
           </View>
         ) : (
           filteredTransactions.map((tx) => {

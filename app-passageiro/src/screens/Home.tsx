@@ -3301,12 +3301,22 @@ const handleOpenChat = () => {
                   }} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.greetingText} numberOfLines={1} ellipsizeMode="tail">
-                    {t('greeting', 'Olá')}, {user?.fullName ? user.fullName.split(' ')[0] : t('passenger', 'Passageiro')}
-                  </Text>
-                  <Text style={{ color: '#EAB308', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>
-                    NOBAI245 • BISSAU
-                  </Text>
+                  {(() => {
+                    const hr = new Date().getHours();
+                    const timeGreeting = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+                    const firstName = user?.fullName ? user.fullName.split(' ')[0] : t('passenger', 'Passageiro');
+                    return (
+                      <Text style={styles.greetingText} numberOfLines={1} ellipsizeMode="tail">
+                        {timeGreeting}, {firstName}
+                      </Text>
+                    );
+                  })()}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 }}>
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' }} />
+                    <Text style={{ color: '#EAB308', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>
+                      NOBAI245 • BISSAU
+                    </Text>
+                  </View>
                 </View>
               </TouchableOpacity>
             )}
@@ -3825,7 +3835,7 @@ const handleOpenChat = () => {
                         activeOpacity={0.75}
                       >
                         <Ionicons name="locate" size={11} color="#FACC15" />
-                        <Text style={{ color: '#FACC15', fontSize: 10, fontWeight: '800' }}>Atualizar GPS</Text>
+                        <Text style={{ color: '#FACC15', fontSize: 10, fontWeight: '800' }}>{t('update_gps', 'Atualizar GPS')}</Text>
                       </TouchableOpacity>
                     </View>
 
@@ -3851,7 +3861,7 @@ const handleOpenChat = () => {
                       <Ionicons name="compass-outline" size={15} color="#EAB308" style={{ marginRight: 8 }} />
                       <TextInput
                         style={styles.referenceTextInput}
-                        placeholder="Ref. Partida (opcional: ex: Perto da Farmácia Central)"
+                        placeholder={t('ref_pickup_ph', 'Ref. Partida (opcional: ex: Perto da Farmácia Central)')}
                         placeholderTextColor="#64748B"
                         value={pickupReferencePoint}
                         onChangeText={(val) => setPickupReferencePoint(val)}
@@ -3922,7 +3932,7 @@ const handleOpenChat = () => {
                         <Ionicons name="compass-outline" size={15} color="#F87171" style={{ marginRight: 8 }} />
                         <TextInput
                           style={styles.referenceTextInput}
-                          placeholder="Ref. Destino (opcional: ex: Em frente ao Mercado)"
+                          placeholder={t('ref_dest_ph', 'Ref. Destino (opcional: ex: Em frente ao Mercado)')}
                           placeholderTextColor="#64748B"
                           value={dropoffReferencePoint}
                           onChangeText={(val) => setDropoffReferencePoint(val)}
@@ -3955,7 +3965,7 @@ const handleOpenChat = () => {
                     activeOpacity={0.8}
                   >
                     <Ionicons name="add-circle" size={16} color="#60A5FA" style={{ marginRight: 6 }} />
-                    <Text style={{ color: '#93C5FD', fontWeight: '700', fontSize: 12 }}>Adicionar Parada Intermediária</Text>
+                    <Text style={{ color: '#93C5FD', fontWeight: '700', fontSize: 12 }}>{t('add_intermediate_stop', 'Adicionar Parada Intermediária')}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -4009,7 +4019,7 @@ const handleOpenChat = () => {
                   justifyContent: 'space-between',
                 }}>
                   <View style={{ flex: 1, paddingRight: 10 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>RESUMO DA VIAGEM</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>{t('trip_summary_upper', 'RESUMO DA VIAGEM')}</Text>
                     <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
                       {VEHICLE_OPTIONS.find((v) => v.id === vehicleType)?.title || 'Nobai245'}
                       {estimatedDistance ? ` • ${estimatedDistance.toFixed(1)} km` : ''}
@@ -4027,7 +4037,7 @@ const handleOpenChat = () => {
                     borderColor: 'rgba(234, 179, 8, 0.45)',
                     alignItems: 'flex-end',
                   }}>
-                    <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>TOTAL</Text>
+                    <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('total_upper', 'TOTAL')}</Text>
                     <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
                       {(() => {
                         const val = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null);
@@ -4076,9 +4086,9 @@ const handleOpenChat = () => {
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Conta Corporativa</Text>
+                          <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>{t('corporate_account', 'Conta Corporativa')}</Text>
                           <View style={{ backgroundColor: 'rgba(59, 130, 246, 0.22)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                            <Text style={{ color: '#93C5FD', fontSize: 9, fontWeight: '800' }}>EMPRESA</Text>
+                            <Text style={{ color: '#93C5FD', fontSize: 9, fontWeight: '800' }}>{t('company_upper', 'EMPRESA')}</Text>
                           </View>
                         </View>
                         <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }} numberOfLines={1}>
@@ -4115,8 +4125,8 @@ const handleOpenChat = () => {
                       <Ionicons name="cash-outline" size={18} color="#10B981" />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Dinheiro em Espécie</Text>
-                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>Pague ao motorista ao chegar ao destino</Text>
+                      <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>{t('cash_payment', 'Dinheiro em Espécie')}</Text>
+                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>{t('pay_driver_arrival', 'Pague ao motorista ao chegar ao destino')}</Text>
                     </View>
                     <Ionicons name={(paymentMethod === 'CASH' && !useCorporateAccount) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={(paymentMethod === 'CASH' && !useCorporateAccount) ? '#10B981' : '#64748B'} />
                   </TouchableOpacity>
@@ -4153,10 +4163,10 @@ const handleOpenChat = () => {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Orange Money</Text>
                         <View style={{ backgroundColor: 'rgba(255, 121, 0, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                          <Text style={{ color: '#FB923C', fontSize: 9, fontWeight: '800' }}>EM BREVE</Text>
+                          <Text style={{ color: '#FB923C', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>Disponível após conclusão da configuração</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('available_after_setup', 'Disponível após conclusão da configuração')}</Text>
                     </View>
                     <Ionicons name="lock-closed" size={18} color="#64748B" />
                   </TouchableOpacity>
@@ -4193,10 +4203,10 @@ const handleOpenChat = () => {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
                         <View style={{ backgroundColor: 'rgba(234, 179, 8, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                          <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>EM BREVE</Text>
+                          <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>Disponível após conclusão da configuração</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('available_after_setup', 'Disponível após conclusão da configuração')}</Text>
                     </View>
                     <Ionicons name="lock-closed" size={18} color="#64748B" />
                   </TouchableOpacity>
@@ -4230,7 +4240,7 @@ const handleOpenChat = () => {
                     onPress={handleFullCancelAndReset}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.cancelButtonOutlineText}>Cancelar</Text>
+                    <Text style={styles.cancelButtonOutlineText}>{t('cancel', 'Cancelar')}</Text>
                   </TouchableOpacity>
 
                   <View style={{ flex: 1.6 }}>
@@ -4255,7 +4265,7 @@ const handleOpenChat = () => {
             {rideStatus === 'awaiting_payment' && (
               <View style={styles.statusBox}>
                 <ActivityIndicator size="large" color="#FF7900" style={{ marginBottom: 12 }} />
-                <Text style={styles.statusTitle}>Confirme o Pagamento no Celular</Text>
+                <Text style={styles.statusTitle}>{t('confirm_payment_phone', 'Confirme o Pagamento no Celular')}</Text>
                 <Text style={[styles.statusSub, { textAlign: 'center', marginTop: 6, lineHeight: 20 }]}>
                   Enviamos uma solicitação {paymentMethod === 'ORANGE_MONEY' ? 'Orange Money' : 'Telecel (antigo MTN)'} de{' '}
                   <Text style={{ color: '#EAB308', fontWeight: '800' }}>{estimatedPrice ? `${Math.round(estimatedPrice)} XOF` : ''}</Text>.
@@ -4268,7 +4278,7 @@ const handleOpenChat = () => {
                     activeOpacity={0.85}
                   >
                     <Ionicons name="open-outline" size={18} color="#FFF" />
-                    <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>Abrir Página de Pagamento</Text>
+                    <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>{t('open_payment_page', 'Abrir Página de Pagamento')}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
@@ -4281,7 +4291,7 @@ const handleOpenChat = () => {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.cancelButtonOutlineText}>Cancelar Pagamento</Text>
+                  <Text style={styles.cancelButtonOutlineText}>{t('cancel_payment', 'Cancelar Pagamento')}</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -4358,7 +4368,7 @@ const handleOpenChat = () => {
                   gap: 6,
                 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>Destino</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{t('destination_label', 'Destino')}</Text>
                     <Text style={{ color: '#EAB308', fontSize: 12, fontWeight: '900' }}>
                       {(() => {
                         const val = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null);
@@ -4384,6 +4394,81 @@ const handleOpenChat = () => {
             {/* 📊 ACOMPANHAMENTO DA CORRIDA (DESIGN EXECUTIVO) */}
             {['accepted', 'arrived', 'in_progress'].includes(rideStatus) && driverInfo && (
               <View style={styles.activeRideContainer}>
+
+                {/* 🧭 BARRA VISUAL DE ETAPAS DA CORRIDA (STEPPER) */}
+                {(() => {
+                  const currentStep = rideStatus === 'accepted' ? 1 : rideStatus === 'arrived' ? 2 : 3;
+                  const steps = [
+                    { id: 0, label: t('step_confirmed', 'Confirmada') },
+                    { id: 1, label: t('step_on_the_way', 'A caminho') },
+                    { id: 2, label: t('step_at_location', 'No local') },
+                    { id: 3, label: t('step_in_trip', 'Em viagem') },
+                  ];
+                  return (
+                    <View style={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                      borderRadius: 16,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      borderWidth: 1,
+                      borderColor: 'rgba(255, 255, 255, 0.1)',
+                    }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        {steps.map((step, idx) => {
+                          const done = idx <= currentStep;
+                          const isCurrent = idx === currentStep;
+                          const hasConnector = idx < steps.length - 1;
+                          return (
+                            <View
+                              key={step.id}
+                              style={{
+                                flex: hasConnector ? 1 : 0,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <View style={{ alignItems: 'center', minWidth: 56 }}>
+                                <View style={{
+                                  width: isCurrent ? 22 : 18,
+                                  height: isCurrent ? 22 : 18,
+                                  borderRadius: 11,
+                                  backgroundColor: done ? (rideStatus === 'arrived' && isCurrent ? '#10B981' : '#EAB308') : '#1E293B',
+                                  borderWidth: 2,
+                                  borderColor: done ? '#FEF08A' : 'rgba(255,255,255,0.16)',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}>
+                                  <Ionicons
+                                    name={idx < currentStep ? 'checkmark' : 'ellipse'}
+                                    size={idx < currentStep ? 12 : 7}
+                                    color={done ? '#0F172A' : '#64748B'}
+                                  />
+                                </View>
+                                <Text style={{
+                                  marginTop: 4,
+                                  fontSize: 9.5,
+                                  fontWeight: isCurrent ? '900' : '700',
+                                  color: isCurrent ? '#F8FAFC' : done ? '#CBD5E1' : '#64748B',
+                                }}>
+                                  {step.label}
+                                </Text>
+                              </View>
+                              {hasConnector && (
+                                <View style={{
+                                  flex: 1,
+                                  height: 2.5,
+                                  marginBottom: 14,
+                                  borderRadius: 2,
+                                  backgroundColor: idx < currentStep ? '#EAB308' : 'rgba(255,255,255,0.12)',
+                                }} />
+                              )}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  );
+                })()}
 
                 {/* HEADER DE STATUS EM TEMPO REAL E TARIFA */}
                 <View
@@ -4465,7 +4550,7 @@ const handleOpenChat = () => {
                       borderRadius: 14,
                     }
                   ]}>
-                    <Text style={[styles.priceBadgeLabel, { color: '#FACC15', letterSpacing: 0.6 }]}>TARIFA</Text>
+                    <Text style={[styles.priceBadgeLabel, { color: '#FACC15', letterSpacing: 0.6 }]}>{t('fare_upper', 'TARIFA')}</Text>
                     <Text style={[styles.priceBadgeValue, { color: '#FFFFFF', fontSize: 15, marginTop: 1 }]}>
                       {(() => { const displayPrice = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null); return displayPrice ? `${formatXof(displayPrice)} XOF` : 'A calcular'; })()}
                     </Text>
@@ -4607,7 +4692,7 @@ const handleOpenChat = () => {
                     activeOpacity={0.8}
                   >
                     <Ionicons name="call" size={18} color="#FACC15" />
-                    <Text style={[styles.actionBtnText, { color: '#FACC15', fontWeight: '800' }]}>Ligar</Text>
+                    <Text style={[styles.actionBtnText, { color: '#FACC15', fontWeight: '800' }]}>{t('call_btn', 'Ligar')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -4616,7 +4701,7 @@ const handleOpenChat = () => {
                     activeOpacity={0.8}
                   >
                     <Ionicons name="share-social" size={18} color="#60A5FA" />
-                    <Text style={[styles.actionBtnText, { color: '#60A5FA', fontWeight: '800' }]}>Partilhar</Text>
+                    <Text style={[styles.actionBtnText, { color: '#60A5FA', fontWeight: '800' }]}>{t('share_btn', 'Partilhar')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -4661,7 +4746,7 @@ const handleOpenChat = () => {
                   }
                 ]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                    <Text style={[styles.routeTimelineHeaderTitle, { color: '#94A3B8', letterSpacing: 0.7 }]}>ITINERÁRIO DA VIAGEM</Text>
+                    <Text style={[styles.routeTimelineHeaderTitle, { color: '#94A3B8', letterSpacing: 0.7 }]}>{t('trip_itinerary_upper', 'ITINERÁRIO DA VIAGEM')}</Text>
                     <View style={styles.paymentMethodChip}>
                       <Ionicons
                         name={useCorporateAccount ? 'briefcase' : paymentMethod === 'CASH' ? 'cash' : 'phone-portrait'}
@@ -4685,7 +4770,7 @@ const handleOpenChat = () => {
                       <Ionicons name="radio-button-on" size={12} color="#10B981" />
                     </View>
                     <View style={styles.timelineTextWrapper}>
-                      <Text style={[styles.timelineLabel, { color: '#34D399', fontWeight: '700' }]}>Ponto de Embarque</Text>
+                      <Text style={[styles.timelineLabel, { color: '#34D399', fontWeight: '700' }]}>{t('pickup_point', 'Ponto de Embarque')}</Text>
                       <Text style={styles.timelineValue} numberOfLines={1}>{pickupAddress}</Text>
                     </View>
                   </View>
@@ -4696,7 +4781,7 @@ const handleOpenChat = () => {
                         <Ionicons name="location-sharp" size={12} color="#60A5FA" />
                       </View>
                       <View style={styles.timelineTextWrapper}>
-                        <Text style={[styles.timelineLabel, { color: '#60A5FA', fontWeight: '700' }]}>Parada Intermediária</Text>
+                        <Text style={[styles.timelineLabel, { color: '#60A5FA', fontWeight: '700' }]}>{t('intermediate_stop', 'Parada Intermediária')}</Text>
                         <Text style={styles.timelineValue} numberOfLines={1}>{extraStopAddress || 'Parada 1'}</Text>
                       </View>
                     </View>
@@ -4707,7 +4792,7 @@ const handleOpenChat = () => {
                       <Ionicons name="flag" size={12} color="#F87171" />
                     </View>
                     <View style={styles.timelineTextWrapper}>
-                      <Text style={[styles.timelineLabel, { color: '#F87171', fontWeight: '700' }]}>Destino Final</Text>
+                      <Text style={[styles.timelineLabel, { color: '#F87171', fontWeight: '700' }]}>{t('final_destination', 'Destino Final')}</Text>
                       <Text style={styles.timelineValue} numberOfLines={1}>{dropoffAddress}</Text>
                     </View>
                   </View>
@@ -4718,7 +4803,7 @@ const handleOpenChat = () => {
                   onPress={() => setShowCancelModal(true)}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.cancelRideLinkText}>Cancelar Viagem</Text>
+                  <Text style={styles.cancelRideLinkText}>{t('cancel_trip', 'Cancelar Viagem')}</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -4730,7 +4815,7 @@ const handleOpenChat = () => {
       {rideStatus !== 'idle' && (
         <View style={styles.driverInfoCard} accessibilityRole="summary">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={styles.cardTitle}>Status da Viagem</Text>
+            <Text style={styles.cardTitle}>{t('trip_status', 'Status da Viagem')}</Text>
             <TouchableOpacity
               onPress={() => {
                 triggerHapticFeedback('BUTTON_PRESS');
@@ -4781,7 +4866,7 @@ const handleOpenChat = () => {
                 <Ionicons name="arrow-back" size={20} color="#EAB308" />
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 0.2 }}>Escolher Veículo</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 0.2 }}>{t('choose_vehicle', 'Escolher Veículo')}</Text>
                 <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>
                   Selecione a categoria ideal para sua viagem
                 </Text>
@@ -4835,7 +4920,7 @@ const handleOpenChat = () => {
                 onPress={() => setServiceType('viagem')}
               >
                 <Ionicons name="car-sport" size={17} color={serviceType === 'viagem' ? '#0F172A' : '#94A3B8'} />
-                <Text style={[styles.serviceTypeText, serviceType === 'viagem' && styles.serviceTypeTextActive]}>Viagem</Text>
+                <Text style={[styles.serviceTypeText, serviceType === 'viagem' && styles.serviceTypeTextActive]}>{t('service_trip', 'Viagem')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -4843,7 +4928,7 @@ const handleOpenChat = () => {
                 onPress={() => setServiceType('entrega')}
               >
                 <Ionicons name="cube" size={17} color={serviceType === 'entrega' ? '#0F172A' : '#94A3B8'} />
-                <Text style={[styles.serviceTypeText, serviceType === 'entrega' && styles.serviceTypeTextActive]}>Entrega</Text>
+                <Text style={[styles.serviceTypeText, serviceType === 'entrega' && styles.serviceTypeTextActive]}>{t('service_delivery', 'Entrega')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -4851,7 +4936,7 @@ const handleOpenChat = () => {
                 onPress={() => setServiceType('aluguel')}
               >
                 <Ionicons name="key" size={17} color={serviceType === 'aluguel' ? '#0F172A' : '#94A3B8'} />
-                <Text style={[styles.serviceTypeText, serviceType === 'aluguel' && styles.serviceTypeTextActive]}>Aluguel</Text>
+                <Text style={[styles.serviceTypeText, serviceType === 'aluguel' && styles.serviceTypeTextActive]}>{t('service_rental', 'Aluguel')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -4873,7 +4958,7 @@ const handleOpenChat = () => {
               </View>
             ) : (
               <View style={{ marginTop: 10 }}>
-                <Text style={styles.sectionLabel}>Frota Disponível em Bissau</Text>
+                <Text style={styles.sectionLabel}>{t('available_fleet_bissau', 'Frota Disponível em Bissau')}</Text>
                 <View style={{ gap: 10, marginBottom: 16 }}>
                   {VEHICLE_OPTIONS.map((item) => {
                     const isSelected = vehicleType === item.id;
@@ -4916,7 +5001,7 @@ const handleOpenChat = () => {
                           </Text>
                           {isSelected && (
                             <View style={{ alignSelf: 'flex-start', backgroundColor: '#EAB308', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, marginTop: 5 }}>
-                              <Text style={{ color: '#0F172A', fontSize: 9, fontWeight: '900', letterSpacing: 0.4 }}>SELECIONADO</Text>
+                              <Text style={{ color: '#0F172A', fontSize: 9, fontWeight: '900', letterSpacing: 0.4 }}>{t('selected_upper', 'SELECIONADO')}</Text>
                             </View>
                           )}
                         </View>
@@ -4953,12 +5038,12 @@ const handleOpenChat = () => {
                 onPress={() => setBookingStep('ADDRESS')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.cancelButtonOutlineText}>Cancelar</Text>
+                <Text style={styles.cancelButtonOutlineText}>{t('cancel', 'Cancelar')}</Text>
               </TouchableOpacity>
 
               <View style={{ flex: 1.5 }}>
                 <GlowingButton
-                  title="Continuar para Pagamento ➔"
+                  title={t('continue_to_payment', 'Continuar para Pagamento ➔')}
                   onPress={() => setBookingStep('PAYMENT')}
                   isGlowEnabled={isBorderGlowEnabled}
                   style={{ height: 52 }}
@@ -5074,7 +5159,7 @@ const handleOpenChat = () => {
                   color={isBorderGlowEnabled ? "#EAB308" : "#94A3B8"}
                 />
                 <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingRight: 8 }}>
-                  <Text style={styles.menuItemText}>Efeito Raio Luminoso</Text>
+                  <Text style={styles.menuItemText}>{t('light_beam_effect', 'Efeito Raio Luminoso')}</Text>
                   <View style={{
                     paddingHorizontal: 8,
                     paddingVertical: 2,
@@ -5134,7 +5219,7 @@ const handleOpenChat = () => {
                 activeOpacity={0.7}
               >
                 <Ionicons name="wallet-outline" size={20} color="#EAB308" />
-                <Text style={styles.menuItemText}>Carteira & Pagamentos</Text>
+                <Text style={styles.menuItemText}>{t('wallet_and_payments', 'Carteira & Pagamentos')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -5227,7 +5312,7 @@ const handleOpenChat = () => {
               </TouchableOpacity>
 
               <View style={styles.searchHeaderCenter}>
-                <Text style={styles.searchHeaderTitle}>Definir Trajeto</Text>
+                <Text style={styles.searchHeaderTitle}>{t('set_route', 'Definir Trajeto')}</Text>
               </View>
 
               <TouchableOpacity
@@ -5353,7 +5438,7 @@ const handleOpenChat = () => {
                           <Ionicons name="compass-outline" size={13} color="#EAB308" style={{ marginRight: 6 }} />
                           <TextInput
                             style={styles.referenceTextInput}
-                            placeholder="Ref. partida (ex: em frente ao mercado)"
+                            placeholder={t('ref_pickup_short_ph', 'Ref. partida (ex: em frente ao mercado)')}
                             placeholderTextColor="#64748B"
                             value={pickupReferencePoint}
                             onChangeText={setPickupReferencePoint}
@@ -5374,7 +5459,7 @@ const handleOpenChat = () => {
                         >
                           <TextInput
                             style={styles.mapboxSearchInput}
-                            placeholder="Parada intermediária..."
+                            placeholder={t('intermediate_stop_ph', 'Parada intermediária...')}
                             placeholderTextColor="#64748B"
                             value={searchType === 'extraStop' ? searchQuery : extraStopAddress}
                             autoCorrect={false}
@@ -5424,7 +5509,7 @@ const handleOpenChat = () => {
                             <Ionicons name="compass-outline" size={13} color="#3B82F6" style={{ marginRight: 6 }} />
                             <TextInput
                               style={styles.referenceTextInput}
-                              placeholder="Ref. parada (opcional)"
+                              placeholder={t('ref_stop_optional_ph', 'Ref. parada (opcional)')}
                               placeholderTextColor="#64748B"
                               value={extraStopReferencePoint}
                               onChangeText={setExtraStopReferencePoint}
@@ -5485,7 +5570,7 @@ const handleOpenChat = () => {
                           <Ionicons name="compass-outline" size={13} color="#EF4444" style={{ marginRight: 6 }} />
                           <TextInput
                             style={styles.referenceTextInput}
-                            placeholder="Ref. destino (ex: portão azul)"
+                            placeholder={t('ref_dest_short_ph', 'Ref. destino (ex: portão azul)')}
                             placeholderTextColor="#64748B"
                             value={dropoffReferencePoint}
                             onChangeText={setDropoffReferencePoint}
@@ -5511,7 +5596,7 @@ const handleOpenChat = () => {
                         }}
                       >
                         <Ionicons name="add-circle" size={14} color="#60A5FA" />
-                        <Text style={styles.addStopPillText}>Parada</Text>
+                        <Text style={styles.addStopPillText}>{t('stop_pill', 'Parada')}</Text>
                       </TouchableOpacity>
                     )}
 
@@ -5552,7 +5637,7 @@ const handleOpenChat = () => {
                         setBookingStep('SERVICE_AND_PRICE');
                       }}
                     >
-                      <Text style={styles.confirmRouteMiniBtnText}>Confirmar</Text>
+                      <Text style={styles.confirmRouteMiniBtnText}>{t('confirm', 'Confirmar')}</Text>
                       <Ionicons name="arrow-forward" size={13} color="#0F172A" />
                     </TouchableOpacity>
                   )}
@@ -5573,7 +5658,7 @@ const handleOpenChat = () => {
                     {recentSearches.length > 0 && (
                       <View style={{ marginBottom: 16 }}>
                         <View style={styles.sectionHeaderRow}>
-                          <Text style={styles.sectionHeaderTitle}>Pesquisas Recentes</Text>
+                          <Text style={styles.sectionHeaderTitle}>{t('recent_searches', 'Pesquisas Recentes')}</Text>
                         </View>
                         <View style={styles.resultsListCard}>
                           {recentSearches.map((item, idx) => (
@@ -5624,8 +5709,8 @@ const handleOpenChat = () => {
 
                     <View style={{ marginTop: 18 }}>
                       <View style={styles.sectionHeaderRow}>
-                        <Text style={styles.sectionHeaderTitle}>Bairros & Pontos Sugeridos</Text>
-                        <Text style={styles.sectionHeaderHint}>Digite acima para ver todos</Text>
+                        <Text style={styles.sectionHeaderTitle}>{t('suggested_neighborhoods', 'Bairros & Pontos Sugeridos')}</Text>
+                        <Text style={styles.sectionHeaderHint}>{t('type_above_see_all', 'Digite acima para ver todos')}</Text>
                       </View>
                       <View style={styles.resultsListCard}>
                         {allBissauPlaces.slice(0, 6).map((bairro, idx, arr) => (
@@ -5682,8 +5767,8 @@ const handleOpenChat = () => {
                 ) : (
                   <View style={{ marginTop: 4 }}>
                     <View style={styles.sectionHeaderRow}>
-                      <Text style={styles.sectionHeaderTitle}>Resultados da Busca</Text>
-                      {isSearchingMapbox && <Text style={styles.sectionHeaderHint}>Buscando...</Text>}
+                      <Text style={styles.sectionHeaderTitle}>{t('search_results', 'Resultados da Busca')}</Text>
+                      {isSearchingMapbox && <Text style={styles.sectionHeaderHint}>{t('searching_dots', 'Buscando...')}</Text>}
                     </View>
                     <View style={styles.resultsListCard}>
                       {!isSearchingMapbox && searchResults.length === 0 && (
@@ -5692,8 +5777,8 @@ const handleOpenChat = () => {
                             <Ionicons name="search-outline" size={16} color="#94A3B8" />
                           </View>
                           <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={styles.searchResultText}>Nenhum endereço exato encontrado</Text>
-                            <Text style={styles.searchResultSub}>Tente o nome do bairro ou ponto próximo</Text>
+                            <Text style={styles.searchResultText}>{t('no_exact_address', 'Nenhum endereço exato encontrado')}</Text>
+                            <Text style={styles.searchResultSub}>{t('try_neighborhood_hint', 'Tente o nome do bairro ou ponto próximo')}</Text>
                           </View>
                         </View>
                       )}
@@ -5805,7 +5890,7 @@ const handleOpenChat = () => {
                 O motorista receberá o nome e o número de telefone do passageiro para facilitá-lo no momento do embarque.
               </Text>
 
-              <Text style={styles.inputLabel}>Nome do Passageiro</Text>
+              <Text style={styles.inputLabel}>{t('passenger_name_label', 'Nome do Passageiro')}</Text>
               <View style={[styles.phoneInputContainer, { marginBottom: 12 }]}>
                 <Ionicons name="person-outline" size={18} color="#94A3B8" style={{ marginLeft: 12 }} />
                 <TextInput
@@ -5819,7 +5904,7 @@ const handleOpenChat = () => {
                 />
               </View>
 
-              <Text style={styles.inputLabel}>Telefone do Passageiro (Guiné-Bissau)</Text>
+              <Text style={styles.inputLabel}>{t('passenger_phone_gb', 'Telefone do Passageiro (Guiné-Bissau)')}</Text>
               <View style={[styles.phoneInputContainer, { marginBottom: 20 }]}>
                 <Ionicons name="call-outline" size={18} color="#94A3B8" style={{ marginLeft: 12 }} />
                 <TextInput
@@ -5846,7 +5931,7 @@ const handleOpenChat = () => {
                     setIsGuestModalVisible(false);
                   }}
                 >
-                  <Text style={styles.cancelButtonOutlineText}>Remover</Text>
+                  <Text style={styles.cancelButtonOutlineText}>{t('remove_btn', 'Remover')}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -5861,7 +5946,7 @@ const handleOpenChat = () => {
                     }
                   }}
                 >
-                  <Text style={styles.requestButtonText}>Salvar</Text>
+                  <Text style={styles.requestButtonText}>{t('save_btn', 'Salvar')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -5888,7 +5973,7 @@ const handleOpenChat = () => {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
                   <Ionicons name="shield-checkmark" size={15} color="#059669" />
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#059669' }}>MOTORISTA VERIFICADO NÔ BAI 245</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#059669' }}>{t('verified_driver_badge', 'MOTORISTA VERIFICADO NÔ BAI 245')}</Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setShowDriverProfileModal(false)}
@@ -5913,7 +5998,7 @@ const handleOpenChat = () => {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
                     <Ionicons name="checkmark-done-circle" size={14} color="#0284C7" />
-                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155' }}>Documentos Ativos</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155' }}>{t('active_documents', 'Documentos Ativos')}</Text>
                   </View>
                 </View>
               </View>
@@ -5930,7 +6015,7 @@ const handleOpenChat = () => {
                 marginBottom: 18,
               }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Veículo Cadastrado</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>{t('registered_vehicle_upper', 'Veículo Cadastrado')}</Text>
                   <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 2 }}>
                     {driverInfo.carModel || 'Veículo Nô Bai 245'}
                   </Text>
@@ -5959,7 +6044,7 @@ const handleOpenChat = () => {
                   }}
                 >
                   <Ionicons name="share-social-outline" size={18} color="#0F172A" />
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>Compartilhar</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>{t('share_action', 'Compartilhar')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#EAB308', paddingVertical: 14, borderRadius: 14 }}
@@ -5970,7 +6055,7 @@ const handleOpenChat = () => {
                   }}
                 >
                   <Ionicons name="chatbubble-ellipses" size={18} color="#0F172A" />
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>Abrir Chat</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>{t('open_chat', 'Abrir Chat')}</Text>
                 </TouchableOpacity>
               </View>
             </View>

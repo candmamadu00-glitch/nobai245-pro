@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nobai245 Passageiro",
     "slug": "nobai245-passageiro",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -35,7 +35,8 @@
         "SYSTEM_ALERT_WINDOW"
       ],
       "googleServicesFile": "./google-services.json",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 35
     },
     "web": {
       "bundler": "metro",

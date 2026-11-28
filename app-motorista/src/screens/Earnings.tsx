@@ -182,7 +182,7 @@ export function Earnings({ navigation }: any) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#059669" />
-        <Text style={styles.loadingText}>Carregando dados financeiros...</Text>
+        <Text style={styles.loadingText}>{t('loading_financial_data', 'Carregando dados financeiros...')}</Text>
       </View>
     );
   }
@@ -206,7 +206,7 @@ export function Earnings({ navigation }: any) {
       >
         <View style={styles.balanceCard}>
           <View style={styles.balanceTopRow}>
-            <Text style={styles.balanceLabel}>Total Recebido (Líquido)</Text>
+            <Text style={styles.balanceLabel}>{t('total_received_net', 'Total Recebido (Líquido)')}</Text>
             <View style={styles.liveTag}>
               <Ionicons name="shield-checkmark" size={12} color="#ECFDF5" />
               <Text style={styles.liveTagText}>Nô Bai Pay</Text>
@@ -218,17 +218,17 @@ export function Earnings({ navigation }: any) {
 
           <View style={styles.metricsRow}>
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>Total Bruto</Text>
+              <Text style={styles.metricLabel}>{t('total_gross', 'Total Bruto')}</Text>
               <Text style={styles.metricValue}>{formatCurrency(totalGross)} XOF</Text>
             </View>
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>Taxa Nobai (20%)</Text>
+              <Text style={styles.metricLabel}>{t('nobai_fee_20', 'Taxa Nobai (20%)')}</Text>
               <Text style={[styles.metricValue, { color: '#FDE68A' }]}>
                 -{formatCurrency(platformFee)} XOF
               </Text>
             </View>
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>Viagens</Text>
+              <Text style={styles.metricLabel}>{t('trips_label', 'Viagens')}</Text>
               <Text style={styles.metricValue}>{finance?.totalRides || 0}</Text>
             </View>
           </View>
@@ -238,8 +238,8 @@ export function Earnings({ navigation }: any) {
         <View style={styles.chartCard}>
           <View style={styles.chartHeader}>
             <View>
-              <Text style={styles.chartTitle}>Desempenho Semanal</Text>
-              <Text style={styles.chartSub}>Últimos 7 dias (ganho líquido)</Text>
+              <Text style={styles.chartTitle}>{t('weekly_performance', 'Desempenho Semanal')}</Text>
+              <Text style={styles.chartSub}>{t('last_7_days_net', 'Últimos 7 dias (ganho líquido)')}</Text>
             </View>
             <View style={styles.chartTotalPill}>
               <Text style={styles.chartTotalText}>{formatCurrency(weeklyChart.weekTotal)} XOF</Text>
@@ -285,7 +285,7 @@ export function Earnings({ navigation }: any) {
           <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#FEF2F2', borderRadius: 16, borderWidth: 1, borderColor: '#FCA5A5', flexDirection: 'row', alignItems: 'center' }}>
             <Ionicons name="alert-circle" size={24} color="#DC2626" />
             <View style={{ marginLeft: 10, flex: 1 }}>
-              <Text style={{ color: '#991B1B', fontWeight: 'bold', fontSize: 13 }}>Saldo Abaixo do Mínimo Operacional</Text>
+              <Text style={{ color: '#991B1B', fontWeight: 'bold', fontSize: 13 }}>{t('below_min_balance_title', 'Saldo Abaixo do Mínimo Operacional')}</Text>
               <Text style={{ color: '#B91C1C', fontSize: 12, marginTop: 2 }}>
                 Recarregue sua carteira (mínimo {formatCurrency(scaleStatus.wallet.minAllowedXof)} XOF) para continuar recebendo chamadas.
               </Text>
@@ -297,7 +297,7 @@ export function Earnings({ navigation }: any) {
           <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#FFFBEB', borderRadius: 16, borderWidth: 1, borderColor: '#FCD34D' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
               <Ionicons name="document-text" size={20} color="#D97706" />
-              <Text style={{ color: '#92400E', fontWeight: 'bold', fontSize: 13, marginLeft: 8 }}>Aviso de Documentação</Text>
+              <Text style={{ color: '#92400E', fontWeight: 'bold', fontSize: 13, marginLeft: 8 }}>{t('doc_warning_title', 'Aviso de Documentação')}</Text>
             </View>
             {scaleStatus.compliance.alerts.map((al, idx) => (
               <Text key={idx} style={{ color: '#B45309', fontSize: 12, marginTop: 2 }}>
@@ -313,7 +313,7 @@ export function Earnings({ navigation }: any) {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Ionicons name="car-sport" size={22} color="#2563EB" />
               <View style={{ marginLeft: 10 }}>
-                <Text style={{ color: '#1E40AF', fontWeight: 'bold', fontSize: 13 }}>Veículo de Frota Parceira</Text>
+                <Text style={{ color: '#1E40AF', fontWeight: 'bold', fontSize: 13 }}>{t('partner_fleet_vehicle', 'Veículo de Frota Parceira')}</Text>
                 <Text style={{ color: '#3B82F6', fontSize: 12 }}>Proprietário: {scaleStatus.fleetPartner.ownerName}</Text>
               </View>
             </View>
@@ -329,9 +329,9 @@ export function Earnings({ navigation }: any) {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="trophy" size={20} color="#D97706" />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginLeft: 8 }}>Missões & Bônus da Frota</Text>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginLeft: 8 }}>{t('fleet_missions_bonuses', 'Missões & Bônus da Frota')}</Text>
               </View>
-              <Text style={{ fontSize: 11, color: '#059669', fontWeight: '800' }}>ATIVO</Text>
+              <Text style={{ fontSize: 11, color: '#059669', fontWeight: '800' }}>{t('active_upper', 'ATIVO')}</Text>
             </View>
 
             {scaleStatus.missions.map((m) => (
@@ -363,10 +363,10 @@ export function Earnings({ navigation }: any) {
           <View style={styles.accountHeader}>
             <View style={styles.accountTitleRow}>
               <Ionicons name="wallet-outline" size={22} color="#059669" />
-              <Text style={styles.accountTitle}>Conta de Repasse Automático</Text>
+              <Text style={styles.accountTitle}>{t('auto_payout_account', 'Conta de Repasse Automático')}</Text>
             </View>
             <TouchableOpacity onPress={() => setIsModalVisible(true)} style={styles.editPillBtn}>
-              <Text style={styles.editButtonText}>Alterar</Text>
+              <Text style={styles.editButtonText}>{t('change_btn', 'Alterar')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -382,12 +382,12 @@ export function Earnings({ navigation }: any) {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Histórico de Corridas e Repasses</Text>
+        <Text style={styles.sectionTitle}>{t('rides_payouts_history', 'Histórico de Corridas e Repasses')}</Text>
 
         {!finance?.history || finance.history.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="receipt-outline" size={48} color="#94A3B8" />
-            <Text style={styles.emptyText}>Nenhuma corrida registrada até o momento.</Text>
+            <Text style={styles.emptyText}>{t('no_rides_recorded_yet', 'Nenhuma corrida registrada até o momento.')}</Text>
           </View>
         ) : (
           finance.history.map((item) => {
@@ -450,7 +450,7 @@ export function Earnings({ navigation }: any) {
         >
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Configurar Repasse</Text>
+              <Text style={styles.modalTitle}>{t('configure_payout', 'Configurar Repasse')}</Text>
               <TouchableOpacity
                 onPress={() => setIsModalVisible(false)}
                 style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' }}
@@ -499,7 +499,7 @@ export function Earnings({ navigation }: any) {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.inputLabel}>Número de Telefone da Carteira</Text>
+            <Text style={styles.inputLabel}>{t('wallet_phone_label', 'Número de Telefone da Carteira')}</Text>
             <TextInput
               style={styles.input}
               placeholder="Ex: 955001122"
@@ -518,7 +518,7 @@ export function Earnings({ navigation }: any) {
               {updatingAccount ? (
                 <ActivityIndicator color="#FFF" />
               ) : (
-                <Text style={styles.saveButtonText}>Salvar Conta de Recebimento</Text>
+                <Text style={styles.saveButtonText}>{t('save_payout_account', 'Salvar Conta de Recebimento')}</Text>
               )}
             </TouchableOpacity>
           </View>

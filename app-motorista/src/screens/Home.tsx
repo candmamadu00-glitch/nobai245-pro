@@ -421,26 +421,6 @@ export function Home() {
   }, []);
 
   const [isOnline, setIsOnline] = useState(false);
-  const [dailyGoalXof, setDailyGoalXof] = useState<number>(15000);
-  const [isEditingGoal, setIsEditingGoal] = useState(false);
-
-  useEffect(() => {
-    AsyncStorage.getItem('@nobai245:driverDailyGoal')
-      .then((val) => {
-        const parsed = Number(val);
-        if (!isNaN(parsed) && parsed >= 5000) {
-          setDailyGoalXof(parsed);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const updateDailyGoal = (nextGoal: number) => {
-    setDailyGoalXof(nextGoal);
-    setIsEditingGoal(false);
-    AsyncStorage.setItem('@nobai245:driverDailyGoal', String(nextGoal)).catch(() => {});
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
-  };
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
@@ -3048,6 +3028,33 @@ export function Home() {
           <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: 10 }}>
             {rideState === 'idle' && (
               <View style={styles.idleContainer}>
+                <View style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  backgroundColor: isOnline ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.12)',
+                  borderWidth: 1,
+                  borderColor: isOnline ? 'rgba(16, 185, 129, 0.45)' : 'rgba(148, 163, 184, 0.25)',
+                  paddingHorizontal: 14,
+                  paddingVertical: 6,
+                  borderRadius: 20,
+                  marginBottom: 10,
+                }}>
+                  <Ionicons
+                    name={isOnline ? 'radio' : 'moon-outline'}
+                    size={15}
+                    color={isOnline ? '#34D399' : '#94A3B8'}
+                  />
+                  <Text style={{
+                    color: isOnline ? '#34D399' : '#CBD5E1',
+                    fontSize: 11,
+                    fontWeight: '900',
+                    letterSpacing: 0.6,
+                  }}>
+                    {isOnline ? 'RADAR ATIVO • RECEBENDO CHAMADAS' : 'MODO ESPERA • TURNO PAUSADO'}
+                  </Text>
+                </View>
+
                 <Text style={styles.idleTitle}>{isOnline ? t('searching_requests', 'Buscando solicitações...') : t('ready_to_drive', 'Pronto para dirigir?')}</Text>
                 <Text style={styles.idleSub}>
                   {isOnline ? t('searching_requests_sub', 'Mantenha o aplicativo aberto para receber chamados na sua região.') : t('ready_to_drive_sub', 'Fique online para começar a receber corridas.')}
@@ -3058,106 +3065,56 @@ export function Home() {
                   </TouchableOpacity>
                 )}
 
-                {/* 🎯 CARTÃO DE META DIÁRIA DE GANHOS */}
-                {(() => {
-                  const earned = Math.max(0, Number(todayEarnings || 0));
-                  const goal = Math.max(5000, Number(dailyGoalXof || 15000));
-                  const pct = Math.min(100, Math.round((earned / goal) * 100));
-                  const remaining = Math.max(0, goal - earned);
-                  const goalReached = earned >= goal;
-
-                  return (
-                    <View style={{
-                      width: '100%',
-                      marginTop: 16,
-                      backgroundColor: '#1E293B',
-                      borderRadius: 18,
-                      padding: 14,
-                      borderWidth: 1,
-                      borderColor: goalReached ? 'rgba(16, 185, 129, 0.45)' : 'rgba(255,255,255,0.08)',
-                    }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Ionicons name={goalReached ? 'trophy' : 'trending-up'} size={15} color={goalReached ? '#10B981' : '#EAB308'} />
-                          <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '800', letterSpacing: 0.3 }}>
-                            META DIÁRIA DE GANHOS
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          onPress={() => setIsEditingGoal((prev) => !prev)}
-                          style={{ backgroundColor: 'rgba(234, 179, 8, 0.15)', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={{ color: '#FACC15', fontSize: 11, fontWeight: '800' }}>
-                            {isEditingGoal ? 'Fechar' : 'Ajustar'}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
-                          {formatCurrency(earned)} <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>/ {formatCurrency(goal)} XOF</Text>
-                        </Text>
-                        <Text style={{ color: goalReached ? '#34D399' : '#FACC15', fontSize: 13, fontWeight: '900' }}>
-                          {pct}%
-                        </Text>
-                      </View>
-
-                      <View style={{ width: '100%', height: 8, backgroundColor: '#0F172A', borderRadius: 6, overflow: 'hidden' }}>
-                        <View style={{
-                          width: `${Math.max(4, pct)}%`,
-                          height: '100%',
-                          backgroundColor: goalReached ? '#10B981' : '#EAB308',
-                          borderRadius: 6,
-                        }} />
-                      </View>
-
-                      <Text style={{ color: goalReached ? '#6EE7B7' : '#94A3B8', fontSize: 11.5, fontWeight: '600', marginTop: 8 }}>
-                        {goalReached
-                          ? 'Meta diária batida! Excelente trabalho hoje.'
-                          : `Faltam ${formatCurrency(remaining)} XOF para atingir sua meta de hoje.`}
-                      </Text>
-
-                      {isEditingGoal && (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
-                          {[10000, 15000, 20000, 30000].map((preset) => {
-                            const selected = goal === preset;
-                            return (
-                              <TouchableOpacity
-                                key={preset}
-                                onPress={() => updateDailyGoal(preset)}
-                                style={{
-                                  paddingHorizontal: 10,
-                                  paddingVertical: 6,
-                                  borderRadius: 10,
-                                  backgroundColor: selected ? '#EAB308' : '#0F172A',
-                                  borderWidth: 1,
-                                  borderColor: selected ? '#EAB308' : 'rgba(255,255,255,0.12)',
-                                }}
-                                activeOpacity={0.8}
-                              >
-                                <Text style={{ color: selected ? '#0F172A' : '#E2E8F0', fontSize: 11.5, fontWeight: '800' }}>
-                                  {formatCurrency(preset)} XOF
-                                </Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
-                      )}
+                {/* 🧭 TELEMETRIA RÁPIDA DO TURNO */}
+                <View style={{ flexDirection: 'row', gap: 10, width: '100%', marginTop: 10 }}>
+                  <View style={{
+                    flex: 1,
+                    backgroundColor: '#0F172A',
+                    borderRadius: 16,
+                    padding: 12,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.08)',
+                  }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+                      <Ionicons name="flame" size={14} color="#EAB308" />
+                      <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800' }}>{t('peak_hours_upper', 'HORÁRIOS DE PICO')}</Text>
                     </View>
-                  );
-                })()}
+                    <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '800' }}>07h–09h • 17h–20h</Text>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('Earnings')}
+                    activeOpacity={0.85}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#0F172A',
+                      borderRadius: 16,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: 'rgba(16, 185, 129, 0.25)',
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <Ionicons name="bar-chart" size={14} color="#10B981" />
+                        <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800' }}>{t('week_upper', 'SEMANA')}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={13} color="#10B981" />
+                    </View>
+                    <Text style={{ color: '#34D399', fontSize: 12.5, fontWeight: '800' }}>{t('see_7d_chart', 'Ver Gráfico 7d')}</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
 
             {isRideActive && !incomingRide && (
               <View style={styles.idleContainer}>
-                <Text style={styles.idleTitle}>Sincronizando corrida ativa...</Text>
+                <Text style={styles.idleTitle}>{t('syncing_active_ride', 'Sincronizando corrida ativa...')}</Text>
                 <Text style={styles.idleSub}>
                   Recuperando os detalhes da viagem com o servidor.
                 </Text>
                 <TouchableOpacity style={styles.goOnlineBtn} onPress={() => syncActiveRideWithServer()} activeOpacity={0.85}>
-                  <Text style={styles.goOnlineText}>Atualizar Agora</Text>
+                  <Text style={styles.goOnlineText}>{t('update_now', 'Atualizar Agora')}</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -3169,17 +3126,17 @@ export function Home() {
                     {incomingRide.serviceType === 'DELIVERY' ? (
                       <View style={[styles.serviceTypeBadge, { backgroundColor: '#3B82F6' }]}>
                         <Ionicons name="cube" size={12} color="#FFFFFF" />
-                        <Text style={styles.serviceTypeBadgeText}>ENTREGA DE ENCOMENDA</Text>
+                        <Text style={styles.serviceTypeBadgeText}>{t('parcel_delivery_upper', 'ENTREGA DE ENCOMENDA')}</Text>
                       </View>
                     ) : incomingRide.serviceType === 'RENTAL' ? (
                       <View style={[styles.serviceTypeBadge, { backgroundColor: '#7C3AED' }]}>
                         <Ionicons name="time" size={12} color="#FFFFFF" />
-                        <Text style={styles.serviceTypeBadgeText}>ALUGUEL</Text>
+                        <Text style={styles.serviceTypeBadgeText}>{t('rental_upper', 'ALUGUEL')}</Text>
                       </View>
                     ) : (
                       <View style={[styles.serviceTypeBadge, { backgroundColor: '#EAB308' }]}>
                         <Ionicons name="car-sport" size={12} color="#0F172A" />
-                        <Text style={[styles.serviceTypeBadgeText, { color: '#0F172A' }]}>CORRIDA DE PASSAGEIRO</Text>
+                        <Text style={[styles.serviceTypeBadgeText, { color: '#0F172A' }]}>{t('passenger_ride_upper', 'CORRIDA DE PASSAGEIRO')}</Text>
                       </View>
                     )}
                   </View>
@@ -3268,7 +3225,7 @@ export function Home() {
                   <View style={styles.addressItem}>
                     <Ionicons name="location" size={16} color="#10B981" />
                     <View style={styles.addressTextWrapper}>
-                      <Text style={styles.addressLabel}>Origem:</Text>
+                      <Text style={styles.addressLabel}>{t('origin_colon', 'Origem:')}</Text>
                       <Text style={styles.addressValue} numberOfLines={2}>
                         {incomingRide?.originAddress || 'Local de Embarque'}
                       </Text>
@@ -3308,7 +3265,7 @@ export function Home() {
                     <View style={styles.intermediateStopBox}>
                       <Ionicons name="navigate-circle" size={16} color="#3B82F6" />
                       <View style={styles.addressTextWrapper}>
-                        <Text style={styles.intermediateStopLabel}>Parada Intermediária:</Text>
+                        <Text style={styles.intermediateStopLabel}>{t('intermediate_stop_colon', 'Parada Intermediária:')}</Text>
                         <Text style={styles.addressValue} numberOfLines={2}>{incomingRide.extraStopAddress}</Text>
                         {Boolean((incomingRide as any)?.extraStopReferencePoint) && (
                           <View style={styles.referenceBadgeBlue}>
@@ -3325,7 +3282,7 @@ export function Home() {
                   <View style={styles.addressItem}>
                     <Ionicons name="flag" size={16} color="#EF4444" />
                     <View style={styles.addressTextWrapper}>
-                      <Text style={[styles.addressLabel, { color: '#EF4444' }]}>Destino Final:</Text>
+                      <Text style={[styles.addressLabel, { color: '#EF4444' }]}>{t('final_dest_colon', 'Destino Final:')}</Text>
                       <Text style={styles.addressValue} numberOfLines={2}>
                         {incomingRide?.destinationAddress || 'Local de Desembarque'}
                       </Text>
@@ -3352,7 +3309,7 @@ export function Home() {
 
                 {incomingRide?.serviceType === 'DELIVERY' && (
                   <View style={styles.deliveryDetailsCard}>
-                    <Text style={styles.deliveryDetailsTitle}>📦 Instruções da Encomenda:</Text>
+                    <Text style={styles.deliveryDetailsTitle}>{t('parcel_instructions_title', '📦 Instruções da Encomenda:')}</Text>
                     <Text style={styles.deliveryDetailsText}>Destinatário: {incomingRide.recipientName || 'Não especificado'}</Text>
                     {incomingRide.deliveryNotes ? <Text style={styles.deliveryNotes}>Nota: {incomingRide.deliveryNotes}</Text> : null}
                   </View>
@@ -3380,18 +3337,18 @@ export function Home() {
 
                     <TouchableOpacity style={styles.actionButtonSecondary} onPress={handleCallPassenger}>
                       <Ionicons name="call-outline" size={16} color="#10B981" />
-                      <Text style={[styles.actionButtonSecondaryText, { color: '#10B981' }]}>Ligar</Text>
+                      <Text style={[styles.actionButtonSecondaryText, { color: '#10B981' }]}>{t('call_btn', 'Ligar')}</Text>
                     </TouchableOpacity>
 
                     {canCancelNoShow ? (
                       <TouchableOpacity style={styles.noShowBtnDanger} onPress={handleNoShowCancel}>
                         <Ionicons name="alert-circle" size={16} color="#FFFFFF" />
-                        <Text style={styles.noShowBtnText}>No-Show</Text>
+                        <Text style={styles.noShowBtnText}>{t('no_show_btn', 'No-Show')}</Text>
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity style={styles.cancelButtonDanger} onPress={() => setShowCancelModal(true)} activeOpacity={0.85}>
                         <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                        <Text style={styles.cancelButtonText}>Cancelar</Text>
+                        <Text style={styles.cancelButtonText}>{t('cancel', 'Cancelar')}</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -3414,7 +3371,7 @@ export function Home() {
                     onPress={() => setShowOtpModal(true)}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.actionBtnText}>INSERIR PIN / INICIAR</Text>
+                    <Text style={styles.actionBtnText}>{t('enter_pin_start_upper', 'INSERIR PIN / INICIAR')}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -3450,7 +3407,7 @@ export function Home() {
               <Ionicons name="checkmark-circle" size={60} color="#10B981" />
             </View>
 
-            <Text style={styles.receiptTitle}>Serviço Concluído!</Text>
+            <Text style={styles.receiptTitle}>{t('service_completed_title', 'Serviço Concluído!')}</Text>
             <Text style={styles.receiptSubtitle}>{t('ride_completed_sub', 'Corrida finalizada com sucesso. Confira os detalhes abaixo:')}</Text>
 
             {finishedRideSummary?.paymentMethod === 'CORPORATE' || finishedRideSummary?.paymentMethod === 'CORPORATE_B2B' ? (
@@ -3481,14 +3438,14 @@ export function Home() {
               <View style={styles.collectCashBox}>
                 <Ionicons name="cash-outline" size={22} color="#10B981" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.collectCashTitle}>COBRAR EM DINHEIRO 💵</Text>
-                  <Text style={styles.collectCashSub}>Cobre o valor exato abaixo diretamente do passageiro.</Text>
+                  <Text style={styles.collectCashTitle}>{t('collect_cash_upper', 'COBRAR EM DINHEIRO 💵')}</Text>
+                  <Text style={styles.collectCashSub}>{t('collect_cash_sub', 'Cobre o valor exato abaixo diretamente do passageiro.')}</Text>
                 </View>
               </View>
             )}
 
             <View style={styles.receiptValueContainer}>
-              <Text style={styles.receiptValueLabel}>Total Ganho:</Text>
+              <Text style={styles.receiptValueLabel}>{t('total_earned_colon', 'Total Ganho:')}</Text>
               <Text style={styles.receiptValueText}>
                 {finishedRideSummary?.totalAmount
                   ? `${Number(finishedRideSummary.totalAmount).toLocaleString('pt-GW')} XOF`
@@ -3512,7 +3469,7 @@ export function Home() {
                 }}
               >
                 <Ionicons name="star" size={18} color="#0F172A" style={{ marginRight: 6 }} />
-                <Text style={styles.ratePassengerBtnText}>Avaliar Cliente</Text>
+                <Text style={styles.ratePassengerBtnText}>{t('rate_client_btn', 'Avaliar Cliente')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -3523,7 +3480,7 @@ export function Home() {
                   resetDriverState();
                 }}
               >
-                <Text style={styles.closeReceiptBtnText}>Concluir e Voltar ao Mapa</Text>
+                <Text style={styles.closeReceiptBtnText}>{t('finish_back_to_map', 'Concluir e Voltar ao Mapa')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -3534,13 +3491,13 @@ export function Home() {
       <Modal visible={showFilterModal} transparent animationType="slide">
         <View style={styles.filterModalOverlay}>
           <View style={[styles.filterModalCard, { paddingBottom: Math.max((insets?.bottom || 0) + 24, Platform.OS === 'android' ? 36 : 20) }]}>
-            <Text style={styles.filterModalTitle}>Preferências de Chamada</Text>
-            <Text style={styles.filterModalSub}>Selecione os serviços que deseja receber e opcionalidades:</Text>
+            <Text style={styles.filterModalTitle}>{t('call_preferences_title', 'Preferências de Chamada')}</Text>
+            <Text style={styles.filterModalSub}>{t('call_preferences_sub', 'Selecione os serviços que deseja receber e opcionalidades:')}</Text>
 
             <View style={styles.filterRow}>
               <View style={styles.filterLabelContainer}>
                 <Ionicons name="volume-high" size={18} color="#EAB308" />
-                <Text style={styles.filterLabelText}>Assistência por Voz</Text>
+                <Text style={styles.filterLabelText}>{t('voice_assistance_label', 'Assistência por Voz')}</Text>
               </View>
               <Switch
                 value={isVoiceAssistEnabled}
@@ -3552,7 +3509,7 @@ export function Home() {
             <View style={styles.filterRow}>
               <View style={styles.filterLabelContainer}>
                 <Ionicons name="car-sport" size={18} color="#EAB308" />
-                <Text style={styles.filterLabelText}>Corridas de Passageiro</Text>
+                <Text style={styles.filterLabelText}>{t('passenger_rides_label', 'Corridas de Passageiro')}</Text>
               </View>
               <Switch value={serviceFilters.RIDE} onValueChange={(val) => setServiceFilters(prev => ({ ...prev, RIDE: val }))} trackColor={{ false: '#334155', true: '#EAB308' }} />
             </View>
@@ -3560,7 +3517,7 @@ export function Home() {
             <View style={styles.filterRow}>
               <View style={styles.filterLabelContainer}>
                 <Ionicons name="cube" size={18} color="#3B82F6" />
-                <Text style={styles.filterLabelText}>Entregas de Encomenda</Text>
+                <Text style={styles.filterLabelText}>{t('parcel_deliveries_label', 'Entregas de Encomenda')}</Text>
               </View>
               <Switch value={serviceFilters.DELIVERY} onValueChange={(val) => setServiceFilters(prev => ({ ...prev, DELIVERY: val }))} trackColor={{ false: '#334155', true: '#3B82F6' }} />
             </View>
@@ -3568,7 +3525,7 @@ export function Home() {
             <View style={styles.filterRow}>
               <View style={styles.filterLabelContainer}>
                 <Ionicons name="time" size={18} color="#7C3AED" />
-                <Text style={styles.filterLabelText}>Aluguel</Text>
+                <Text style={styles.filterLabelText}>{t('service_rental', 'Aluguel')}</Text>
               </View>
               <Switch value={serviceFilters.RENTAL} onValueChange={(val) => setServiceFilters(prev => ({ ...prev, RENTAL: val }))} trackColor={{ false: '#334155', true: '#7C3AED' }} />
             </View>
@@ -3578,7 +3535,7 @@ export function Home() {
               onPress={() => setShowFilterModal(false)}
               activeOpacity={0.85}
             >
-              <Text style={styles.closeFilterText}>Salvar Preferências</Text>
+              <Text style={styles.closeFilterText}>{t('save_preferences_btn', 'Salvar Preferências')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -3677,7 +3634,7 @@ export function Home() {
               <View style={styles.timelineRow}>
                 <Ionicons name="location" size={16} color="#10B981" />
                 <View style={styles.timelineTextContainer}>
-                  <Text style={styles.timelineLabel}>BUSCAR EM:</Text>
+                  <Text style={styles.timelineLabel}>{t('pickup_at_upper', 'BUSCAR EM:')}</Text>
                   <Text style={styles.timelineAddress} numberOfLines={2}>
                     {activeOffer?.originAddress || 'Local de origem'}
                   </Text>
@@ -3712,7 +3669,7 @@ export function Home() {
                 <View style={styles.intermediateStopBox}>
                   <Ionicons name="navigate-circle" size={16} color="#3B82F6" />
                   <View style={styles.timelineTextContainer}>
-                    <Text style={styles.intermediateStopLabel}>PARADA INTERMEDIÁRIA:</Text>
+                    <Text style={styles.intermediateStopLabel}>{t('intermediate_stop_upper', 'PARADA INTERMEDIÁRIA:')}</Text>
                     <Text style={styles.timelineAddress} numberOfLines={2}>
                       {activeOffer?.extraStopAddress || incomingRide?.extraStopAddress}
                     </Text>
@@ -3731,7 +3688,7 @@ export function Home() {
               <View style={styles.timelineRow}>
                 <Ionicons name="flag" size={16} color="#EF4444" />
                 <View style={styles.timelineTextContainer}>
-                  <Text style={styles.timelineLabel}>LEVAR PARA:</Text>
+                  <Text style={styles.timelineLabel}>{t('take_to_upper', 'LEVAR PARA:')}</Text>
                   <Text style={styles.timelineAddress} numberOfLines={2}>
                     {activeOffer?.destinationAddress || 'Local de destino'}
                   </Text>

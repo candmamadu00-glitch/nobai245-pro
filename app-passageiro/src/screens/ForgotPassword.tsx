@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -24,6 +25,8 @@ export function ForgotPassword() {
   const insets = useSafeAreaInsets();
 
   const initialPhone = String(route.params?.initialPhone || '').replace(/\D/g, '').slice(0, 9);
+
+  const { t } = useTranslation();
 
   const [phone, setPhone] = useState(initialPhone);
   const [otp, setOtp] = useState('');
@@ -151,13 +154,13 @@ export function ForgotPassword() {
             <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Redefinir Senha</Text>
+          <Text style={styles.title}>{t('reset_password', 'Redefinir Senha')}</Text>
           <Text style={styles.subtitle}>
             Digite o código SMS de 4 dígitos enviado para o seu número e crie uma nova senha.
           </Text>
 
           <View style={styles.card}>
-            <Text style={styles.label}>Telefone (+245)</Text>
+            <Text style={styles.label}>{t('phone_245_label', 'Telefone (+245)')}</Text>
             <View style={styles.phoneRow}>
               <View style={styles.prefixBadge}>
                 <Text style={styles.prefixText}>🇬🇼 +245</Text>
@@ -177,7 +180,7 @@ export function ForgotPassword() {
               />
             </View>
 
-            <Text style={styles.label}>Código SMS (4 dígitos)</Text>
+            <Text style={styles.label}>{t('sms_code_4_digits', 'Código SMS (4 dígitos)')}</Text>
             <TextInput
               ref={otpInputRef}
               style={styles.otpInput}
@@ -207,12 +210,12 @@ export function ForgotPassword() {
               </Text>
             </TouchableOpacity>
 
-            <Text style={styles.label}>Nova Senha</Text>
+            <Text style={styles.label}>{t('new_password', 'Nova Senha')}</Text>
             <View style={styles.passwordBox}>
               <TextInput
                 ref={newPasswordRef}
                 style={styles.passwordInput}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={t('min_6_chars_ph', 'Mínimo 6 caracteres')}
                 placeholderTextColor="#64748B"
                 secureTextEntry={!showPassword}
                 returnKeyType="next"
@@ -233,12 +236,12 @@ export function ForgotPassword() {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.label}>Confirmar Nova Senha</Text>
+            <Text style={styles.label}>{t('confirm_new_password', 'Confirmar Nova Senha')}</Text>
             <View style={styles.passwordBox}>
               <TextInput
                 ref={confirmPasswordRef}
                 style={styles.passwordInput}
-                placeholder="Repita a nova senha"
+                placeholder={t('repeat_new_password_ph', 'Repita a nova senha')}
                 placeholderTextColor="#64748B"
                 secureTextEntry={!showConfirmPassword}
                 returnKeyType="done"
@@ -269,7 +272,7 @@ export function ForgotPassword() {
               {loading ? (
                 <ActivityIndicator color="#0F172A" />
               ) : (
-                <Text style={styles.submitText}>Salvar Nova Senha</Text>
+                <Text style={styles.submitText}>{t('save_new_password', 'Salvar Nova Senha')}</Text>
               )}
             </TouchableOpacity>
           </View>

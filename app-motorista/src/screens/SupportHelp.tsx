@@ -226,13 +226,13 @@ const activeSocket = socket?.connected ? socket : null;
   const getStatusBadge = (status: TicketStatus | string) => {
     switch (status) {
       case 'OPEN':
-        return { label: 'Aberto', bg: '#FEF3C7', text: '#D97706' };
+        return { label: t('status_open', 'Aberto'), bg: '#FEF3C7', text: '#D97706' };
       case 'IN_PROGRESS':
-        return { label: 'Em Análise', bg: '#E0F2FE', text: '#0284C7' };
+        return { label: t('status_in_review', 'Em Análise'), bg: '#E0F2FE', text: '#0284C7' };
       case 'RESOLVED':
-        return { label: 'Resolvido', bg: '#D1FAE5', text: '#059669' };
+        return { label: t('status_resolved', 'Resolvido'), bg: '#D1FAE5', text: '#059669' };
       default:
-        return { label: 'Fechado', bg: '#F3F4F6', text: '#6B7280' };
+        return { label: t('status_closed', 'Fechado'), bg: '#F3F4F6', text: '#6B7280' };
     }
   };
 
@@ -254,7 +254,7 @@ const activeSocket = socket?.connected ? socket : null;
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="arrow-back" size={24} color="#1F2937" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Suporte ao Motorista</Text>
+        <Text style={styles.headerTitle}>{t('driver_support_title', 'Suporte ao Motorista')}</Text>
         <TouchableOpacity onPress={() => setIsCreateModalOpen(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="add-circle-outline" size={26} color="#059669" />
         </TouchableOpacity>
@@ -267,12 +267,12 @@ const activeSocket = socket?.connected ? socket : null;
       ) : tickets.length === 0 ? (
         <View style={styles.centerContainer}>
           <Ionicons name="headset-outline" size={56} color="#D1D5DB" />
-          <Text style={styles.emptyTitle}>Nenhum chamado aberto</Text>
+          <Text style={styles.emptyTitle}>{t('no_open_tickets', 'Nenhum chamado aberto')}</Text>
           <Text style={styles.emptySubtitle}>
             Precisa de ajuda com repasses, taxas ou viagens? Abra um chamado abaixo.
           </Text>
           <TouchableOpacity style={styles.createButton} onPress={() => setIsCreateModalOpen(true)} activeOpacity={0.85}>
-            <Text style={styles.createButtonText}>Novo Chamado</Text>
+            <Text style={styles.createButtonText}>{t('new_ticket_btn', 'Novo Chamado')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -324,13 +324,13 @@ const activeSocket = socket?.connected ? socket : null;
           <View style={[styles.modalContent, { paddingBottom: dynamicBottomPadding }]}>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Novo Chamado de Suporte</Text>
+                <Text style={styles.modalTitle}>{t('new_support_ticket', 'Novo Chamado de Suporte')}</Text>
                 <TouchableOpacity onPress={() => setIsCreateModalOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <Ionicons name="close" size={24} color="#6B7280" />
                 </TouchableOpacity>
               </View>
 
-              <Text style={styles.label}>Categoria do Problema</Text>
+              <Text style={styles.label}>{t('issue_category', 'Categoria do Problema')}</Text>
               <View style={styles.categoryContainer}>
                 {CATEGORIES.map((cat) => (
                   <TouchableOpacity
@@ -361,10 +361,10 @@ const activeSocket = socket?.connected ? socket : null;
                 </View>
               )}
 
-              <Text style={styles.label}>Descrição Detalhada</Text>
+              <Text style={styles.label}>{t('detailed_description', 'Descrição Detalhada')}</Text>
               <TextInput
                 style={styles.textArea}
-                placeholder="Explique detalhadamente o que ocorreu..."
+                placeholder={t('explain_issue_ph', 'Explique detalhadamente o que ocorreu...')}
                 placeholderTextColor="#9CA3AF"
                 multiline
                 numberOfLines={4}
@@ -378,7 +378,7 @@ const activeSocket = socket?.connected ? socket : null;
                 disabled={creating}
                 activeOpacity={0.85}
               >
-                {creating ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitButtonText}>Enviar Chamado</Text>}
+                {creating ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitButtonText}>{t('submit_ticket_btn', 'Enviar Chamado')}</Text>}
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -424,7 +424,7 @@ const activeSocket = socket?.connected ? socket : null;
           <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding }]}>
             <TextInput
               style={styles.chatInput}
-              placeholder="Escreva uma mensagem..."
+              placeholder={t('write_message_ph', 'Escreva uma mensagem...')}
               placeholderTextColor="#9CA3AF"
               value={inputMessage}
               onChangeText={setInputMessage}

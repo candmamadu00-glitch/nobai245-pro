@@ -14,7 +14,7 @@ import { getVehicle3DIconAsset, getVehicleCategoryLabel, getVehicleColorHex, res
 
 
 export const STORAGE_VOICE_MODE_KEY = '@nobai245:driver_voice_mode';
-export type VoiceMode = 'BOTH' | 'CRI' | 'PT' | 'OFF';
+export type VoiceMode = 'AUTO' | 'BOTH' | 'CRI' | 'PT' | 'FR' | 'EN' | 'ES' | 'RU' | 'OFF';
 
 // 🏎️ Mapeamento seguro de imagens 3D existentes em assets/images/vehicles/
 
@@ -27,7 +27,7 @@ export function VehicleSettings() {
   const { speakInstruction } = useBilingualVoice();
   const isMountedRef = useRef(true);
 
-  const [voiceMode, setVoiceMode] = useState<VoiceMode>('BOTH');
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>('AUTO');
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -78,11 +78,16 @@ export function VehicleSettings() {
   const dynamicTopPadding = Math.max((insets?.top || 0) + 6, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 6 : 14);
   const dynamicBottomPadding = Math.max((insets?.bottom || 0) + 16, Platform.OS === 'android' ? 28 : 16);
 
-  const voiceOptions: { key: VoiceMode; label: string; sub: string }[] = [
-    { key: 'BOTH', label: 'Português + Crioulo (Padrão)', sub: 'Instrução em Português seguida de Crioulo' },
-    { key: 'CRI', label: 'Apenas Crioulo', sub: 'Instruções exclusivamente em Crioulo de Bissau' },
-    { key: 'PT', label: 'Apenas Português', sub: 'Instruções no padrão em Português' },
-    { key: 'OFF', label: 'Desativado', sub: 'Sem orientação por voz durante a navegação' },
+  const voiceOptions: { key: VoiceMode; flag: string; label: string; sub: string }[] = [
+    { key: 'AUTO', flag: '🌐', label: t('voice_auto_label', 'Automático (Idioma do App)'), sub: t('voice_auto_sub', 'Fala no mesmo idioma selecionado no aplicativo') },
+    { key: 'BOTH', flag: '🇵🇹🇬🇼', label: t('voice_both_label', 'Português + Kriol (Bilíngue)'), sub: t('voice_both_sub', 'Instrução em Português seguida de Kriol de Bissau') },
+    { key: 'CRI', flag: '🇬🇼', label: t('voice_cri_label', 'Kriol (Guiné-Bissau)'), sub: t('voice_cri_sub', 'Instruções por voz em Kriol') },
+    { key: 'PT', flag: '🇵🇹', label: t('voice_pt_label', 'Português'), sub: t('voice_pt_sub', 'Instruções por voz em Português') },
+    { key: 'FR', flag: '🇫🇷', label: t('voice_fr_label', 'Français (Francês)'), sub: t('voice_fr_sub', 'Instructions vocales en français') },
+    { key: 'EN', flag: '🇬🇧', label: t('voice_en_label', 'English (Inglês)'), sub: t('voice_en_sub', 'Voice guidance in English') },
+    { key: 'ES', flag: '🇪🇸', label: t('voice_es_label', 'Español (Espanhol)'), sub: t('voice_es_sub', 'Guía de voz en español') },
+    { key: 'RU', flag: '🇷🇺', label: t('voice_ru_label', 'Русский (Russo)'), sub: t('voice_ru_sub', 'Голосовые подсказки на русском') },
+    { key: 'OFF', flag: '🔇', label: t('voice_off_label', 'Desativado'), sub: t('voice_off_sub', 'Sem narração por voz durante as viagens') },
   ];
 
   const vehicle3DAsset = getVehicle3DIconAsset((driver as any)?.vehicleType, (driver as any)?.vehicleColor);
@@ -100,7 +105,7 @@ export function VehicleSettings() {
         >
           <Ionicons name="arrow-back" size={24} color="#059669" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Configurações do Motorista</Text>
+        <Text style={styles.headerTitle}>{t('driver_settings_title', 'Configurações do Motorista')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -117,11 +122,11 @@ export function VehicleSettings() {
             <View style={styles.iconBox}>
               <Ionicons name="volume-high" size={22} color="#059669" />
             </View>
-            <Text style={styles.cardTitle}>Orientação por Voz</Text>
+            <Text style={styles.cardTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
           </View>
 
           <Text style={styles.cardSubtitle}>
-            Escolha como prefere ouvir os avisos de navegação e novas corridas:
+            {t('voice_assistant_sub', 'Escolha o idioma das instruções por áudio')}:
           </Text>
 
           {voiceOptions.map((opt) => {
@@ -140,7 +145,7 @@ export function VehicleSettings() {
                   />
                   <View style={styles.textContainer}>
                     <Text style={[styles.optionLabel, isSelected && styles.optionLabelSelected]}>
-                      {opt.label}
+                      {opt.flag}  {opt.label}
                     </Text>
                     <Text style={styles.optionSub}>{opt.sub}</Text>
                   </View>
@@ -154,7 +159,7 @@ export function VehicleSettings() {
                     activeOpacity={0.7}
                   >
                     <Ionicons name="play-circle" size={18} color="#059669" />
-                    <Text style={styles.testBtnText}>Testar</Text>
+                    <Text style={styles.testBtnText}>{t('test_voice_btn', 'Testar Voz')}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -168,7 +173,7 @@ export function VehicleSettings() {
             <View style={styles.iconBox}>
               <Ionicons name="car" size={22} color="#059669" />
             </View>
-            <Text style={styles.cardTitle}>Dados do Veículo</Text>
+            <Text style={styles.cardTitle}>{t('vehicle_data_title', 'Dados do Veículo')}</Text>
           </View>
 
           {/* ILUSTRAÇÃO 3D DO VEÍCULO */}
@@ -177,21 +182,21 @@ export function VehicleSettings() {
           </View>
 
            <View style={styles.infoRow}>
-             <Text style={styles.label}>Categoria</Text>
+             <Text style={styles.label}>{t('category_label', 'Categoria')}</Text>
              <Text style={styles.value}>
                {getVehicleCategoryLabel((driver as any)?.vehicleType)}
              </Text>
            </View>
 
            <View style={styles.infoRow}>
-             <Text style={styles.label}>Marca / Modelo</Text>
+             <Text style={styles.label}>{t('brand_model_short', 'Marca / Modelo')}</Text>
              <Text style={styles.value}>
                {(driver as any)?.vehicleBrand || (driver as any)?.carModel || (driver as any)?.vehicleModel || (driver as any)?.vehicle?.brand || 'Não informado'}
              </Text>
            </View>
 
            <View style={styles.infoRow}>
-             <Text style={styles.label}>Cor do Veículo</Text>
+             <Text style={styles.label}>{t('vehicle_color_label', 'Cor do Veículo')}</Text>
              {(() => {
                const rawColor = (driver as any)?.vehicleColor || (driver as any)?.carColor || (driver as any)?.color || (driver as any)?.vehicle?.color;
                const formattedColor = rawColor
@@ -219,7 +224,7 @@ export function VehicleSettings() {
            </View>
 
           <View style={[styles.infoRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
-            <Text style={styles.label}>Placa Cadastrada</Text>
+            <Text style={styles.label}>{t('registered_plate', 'Placa Cadastrada')}</Text>
             <Text style={styles.plateBadge}>
               {driver?.vehiclePlate || (driver as any)?.licensePlate || (driver as any)?.plate || 'N/A'}
             </Text>
@@ -232,11 +237,11 @@ export function VehicleSettings() {
             <View style={styles.iconBox}>
               <Ionicons name="document-text" size={22} color="#059669" />
             </View>
-            <Text style={styles.cardTitle}>Documentação</Text>
+            <Text style={styles.cardTitle}>{t('documentation_title', 'Documentação')}</Text>
           </View>
 
           <View style={[styles.infoRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
-            <Text style={styles.label}>Nº do Documento</Text>
+            <Text style={styles.label}>{t('doc_number_short', 'Nº do Documento')}</Text>
             <Text style={styles.value}>
               {(driver as any)?.documentNumber || (driver as any)?.licenseNumber || (driver as any)?.idCardNumber || (driver as any)?.nif || (driver as any)?.documentId || 'Não informado'}
             </Text>
@@ -244,7 +249,7 @@ export function VehicleSettings() {
 
           <View style={styles.statusBox}>
             <Ionicons name="checkmark-circle" size={20} color="#059669" />
-            <Text style={styles.statusText}>Documentos verificados e aprovados pela central.</Text>
+            <Text style={styles.statusText}>{t('docs_verified_approved', 'Documentos verificados e aprovados pela central.')}</Text>
           </View>
         </View>
 

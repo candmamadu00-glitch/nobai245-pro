@@ -131,7 +131,7 @@ export function TurnByTurnSheet({
               }}
             >
               <Ionicons name="checkmark-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
-              <Text style={styles.confirmStopText}>Confirmar Parada e Seguir</Text>
+              <Text style={styles.confirmStopText}>{t('confirm_stop_continue', 'Confirmar Parada e Seguir')}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={styles.cancelButton} onPress={onClose}>

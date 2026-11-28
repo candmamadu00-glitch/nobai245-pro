@@ -393,8 +393,8 @@ export function Register() {
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           
           <View style={styles.heroHeader}>
-            <Text style={styles.appTitle}>Crie sua Conta</Text>
-            <Text style={styles.appSubtitle}>Junte-se à Nô Bai 245 e aumente seu faturamento</Text>
+            <Text style={styles.appTitle}>{t('create_your_account', 'Crie sua Conta')}</Text>
+            <Text style={styles.appSubtitle}>{t('join_nobai_sub', 'Junte-se à Nô Bai 245 e aumente seu faturamento')}</Text>
           </View>
 
           <View style={styles.formCard}>
@@ -407,9 +407,9 @@ export function Register() {
 
             {step === 1 && (
               <>
-                <Text style={styles.sectionTitle}>1. Dados do Veículo & Pessoal</Text>
+                <Text style={styles.sectionTitle}>{t('step1_vehicle_personal', '1. Dados do Veículo & Pessoal')}</Text>
                 
-                <Text style={styles.inputLabel}>Categoria do Veículo</Text>
+                <Text style={styles.inputLabel}>{t('vehicle_category', 'Categoria do Veículo')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeScroll} contentContainerStyle={{ paddingRight: 10 }}>
                   {['TAXI', 'PARTICULAR', 'MOTO_CARRO', 'MOTO', 'TOCA_TOCA'].map((type) => (
                     <TouchableOpacity 
@@ -443,18 +443,18 @@ export function Register() {
                   </View>
                 </View>
 
-                <Text style={styles.inputLabel}>Nome Completo</Text>
+                <Text style={styles.inputLabel}>{t('full_name_label', 'Nome Completo')}</Text>
                 <TextInput style={styles.input} placeholder="Ex: Mamadu Candé" placeholderTextColor={theme.colors.textLight} value={fullName} onChangeText={setFullName} />
 
-                <Text style={styles.inputLabel}>Marca e Modelo</Text>
+                <Text style={styles.inputLabel}>{t('brand_and_model', 'Marca e Modelo')}</Text>
                 <TextInput style={styles.input} placeholder="Ex: Toyota Corolla / Hiace" placeholderTextColor={theme.colors.textLight} value={vehicleModel} onChangeText={setVehicleModel} />
 
                 <View style={styles.row}>
                   <View style={{ flex: 1, marginRight: 6 }}>
-                    <Text style={styles.inputLabel}>Cor do Veículo</Text>
+                    <Text style={styles.inputLabel}>{t('vehicle_color_label', 'Cor do Veículo')}</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="Ex: Azul"
+                      placeholder={t('color_blue_ph', 'Ex: Azul')}
                       placeholderTextColor={theme.colors.textLight}
                       value={vehicleColor}
                       onChangeText={(txt) => {
@@ -464,7 +464,7 @@ export function Register() {
                     />
                   </View>
                   <View style={{ flex: 1, marginLeft: 6 }}>
-                    <Text style={styles.inputLabel}>Matrícula</Text>
+                    <Text style={styles.inputLabel}>{t('license_plate_label', 'Matrícula')}</Text>
                     <TextInput style={styles.input} placeholder="Ex: RGB-12-34" placeholderTextColor={theme.colors.textLight} value={vehiclePlate} onChangeText={setVehiclePlate} autoCapitalize="characters" />
                   </View>
                 </View>
@@ -503,13 +503,13 @@ export function Register() {
 
                 {vehicleType === 'TOCA_TOCA' && (
                   <>
-                    <Text style={styles.inputLabel}>Capacidade de Passageiros</Text>
-                    <TextInput style={styles.input} placeholder="Nº de lugares disponíveis" placeholderTextColor={theme.colors.textLight} value={vehicleSeats} onChangeText={setVehicleSeats} keyboardType="numeric" />
+                    <Text style={styles.inputLabel}>{t('passenger_capacity', 'Capacidade de Passageiros')}</Text>
+                    <TextInput style={styles.input} placeholder={t('available_seats_ph', 'Nº de lugares disponíveis')} placeholderTextColor={theme.colors.textLight} value={vehicleSeats} onChangeText={setVehicleSeats} keyboardType="numeric" />
                   </>
                 )}
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleNextStep}>
-                  <Text style={styles.primaryBtnText}>Continuar</Text>
+                  <Text style={styles.primaryBtnText}>{t('continue_btn', 'Continuar')}</Text>
                   <Feather name="arrow-right" size={18} color="#0F2537" />
                 </TouchableOpacity>
               </>
@@ -517,11 +517,11 @@ export function Register() {
 
             {step === 2 && (
               <>
-                <Text style={styles.sectionTitle}>2. Documentação Oficial</Text>
+                <Text style={styles.sectionTitle}>{t('step2_official_docs', '2. Documentação Oficial')}</Text>
                 
-                <Text style={styles.inputLabel}>Tipo de Documento</Text>
+                <Text style={styles.inputLabel}>{t('document_type', 'Tipo de Documento')}</Text>
                 <View style={styles.docTypeContainer}>
-                  {[{id: 'BI', label: 'B.I.'}, {id: 'PASSPORT', label: 'Passaporte'}, {id: 'MIGRATORY_CARD', label: 'Cartão Residente'}].map((doc) => (
+                  {[{id: 'BI', label: t('id_card_short', 'B.I.')}, {id: 'PASSPORT', label: t('passport_label', 'Passaporte')}, {id: 'MIGRATORY_CARD', label: t('resident_card_label', 'Cartão Residente')}].map((doc) => (
                     <TouchableOpacity 
                       key={doc.id} 
                       style={[styles.docTypeButton, documentType === doc.id && styles.typeBadgeActive]} 
@@ -532,25 +532,25 @@ export function Register() {
                   ))}
                 </View>
 
-                <Text style={styles.inputLabel}>Número do Documento</Text>
+                <Text style={styles.inputLabel}>{t('document_number_label', 'Número do Documento')}</Text>
                 <TextInput style={styles.input} placeholder={`Número do ${documentType === 'BI' ? 'B.I.' : 'Documento'}`} placeholderTextColor={theme.colors.textLight} value={documentNumber} onChangeText={setDocumentNumber} autoCapitalize="characters" />
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleNextStep}>
-                  <Text style={styles.primaryBtnText}>Continuar</Text>
+                  <Text style={styles.primaryBtnText}>{t('continue_btn', 'Continuar')}</Text>
                   <Feather name="arrow-right" size={18} color="#0F2537" />
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(1)}>
-                  <Text style={styles.secondaryBtnText}>Voltar</Text>
+                  <Text style={styles.secondaryBtnText}>{t('back_btn', 'Voltar')}</Text>
                 </TouchableOpacity>
               </>
             )}
 
             {step === 3 && (
               <>
-                <Text style={styles.sectionTitle}>3. Fotos & Acesso</Text>
+                <Text style={styles.sectionTitle}>{t('step3_photos_access', '3. Fotos & Acesso')}</Text>
 
-                <Text style={styles.inputLabel}>Anexar Documentos Claros</Text>
+                <Text style={styles.inputLabel}>{t('attach_clear_docs', 'Anexar Documentos Claros')}</Text>
                 <View style={styles.photoGrid}>
                   <TouchableOpacity style={[styles.photoBox, selfie && styles.photoBoxSuccess]} onPress={() => pickImage(setSelfie, 'Selfie', setSelfieBase64)}>
                     {selfie ? <Image source={{ uri: selfie }} style={styles.previewImg} /> : <><Ionicons name="camera-outline" size={24} color={theme.colors.primaryDark} /><Text style={styles.photoBoxText}>Selfie</Text></>}
@@ -565,7 +565,7 @@ export function Register() {
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.inputLabel}>Número de Telefone</Text>
+                <Text style={styles.inputLabel}>{t('phone_number_label', 'Número de Telefone')}</Text>
                 <View style={styles.inputPhoneContainer}>
                   <View style={styles.prefixBadge}>
                     <Text style={styles.prefixText}>🇬🇼 +245</Text>
@@ -573,8 +573,8 @@ export function Register() {
                   <TextInput style={styles.inputPhoneFlex} placeholder="Ex: 955800991" placeholderTextColor={theme.colors.textLight} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={9} />
                 </View>
 
-                <Text style={styles.inputLabel}>Crie uma Senha Segura</Text>
-                <TextInput style={styles.input} placeholder="Sua senha" placeholderTextColor={theme.colors.textLight} value={password} onChangeText={setPassword} secureTextEntry />
+                <Text style={styles.inputLabel}>{t('create_secure_password', 'Crie uma Senha Segura')}</Text>
+                <TextInput style={styles.input} placeholder={t('your_password_ph', 'Sua senha')} placeholderTextColor={theme.colors.textLight} value={password} onChangeText={setPassword} secureTextEntry />
 
                 <View style={styles.privacyContainer}>
                   <TouchableOpacity 
@@ -594,27 +594,27 @@ export function Register() {
                 <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.7 }]} onPress={handleNextStep} disabled={loading}>
                   {loading ? <ActivityIndicator color="#0F2537" /> : (
                     <>
-                      <Text style={styles.primaryBtnText}>Concluir Cadastro ✅</Text>
+                      <Text style={styles.primaryBtnText}>{t('complete_registration_btn', 'Concluir Cadastro ✅')}</Text>
                       <Feather name="check" size={18} color="#0F2537" />
                     </>
                   )}
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(2)}>
-                  <Text style={styles.secondaryBtnText}>Voltar</Text>
+                  <Text style={styles.secondaryBtnText}>{t('back_btn', 'Voltar')}</Text>
                 </TouchableOpacity>
               </>
             )}
 
             {step === 4 && (
               <>
-                <Text style={styles.sectionTitle}>4. Verificação por SMS</Text>
+                <Text style={styles.sectionTitle}>{t('step4_sms_verification', '4. Verificação por SMS')}</Text>
                 <Text style={styles.otpSubtitle}>
                   Enviamos um código de verificação de 6 dígitos para o número{' '}
                   <Text style={{ fontWeight: '800', color: theme.colors.textPrimary }}>+245 {phone}</Text>
                 </Text>
 
-                <Text style={styles.inputLabel}>Código de 6 dígitos</Text>
+                <Text style={styles.inputLabel}>{t('sms_code_6_digits', 'Código de 6 dígitos')}</Text>
                 <TextInput 
                   style={styles.otpInput} 
                   autoFocus
@@ -637,11 +637,11 @@ export function Register() {
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.7 }]} onPress={handleRegister} disabled={loading}>
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.primaryBtnText}>Finalizar Cadastro ✅</Text>}
+                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.primaryBtnText}>{t('finish_registration_btn', 'Finalizar Cadastro ✅')}</Text>}
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(3)}>
-                  <Text style={styles.secondaryBtnText}>Voltar e Alterar Dados</Text>
+                  <Text style={styles.secondaryBtnText}>{t('back_edit_data', 'Voltar e Alterar Dados')}</Text>
                 </TouchableOpacity>
               </>
             )}

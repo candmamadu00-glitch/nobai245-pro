@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Modal, 
   View, 
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [otp, setOtp] = useState('');
 
@@ -57,7 +59,7 @@ export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => 
                   <Ionicons name="shield-checkmark" size={26} color="#059669" />
                 </View>
 
-                <Text style={styles.title}>Digite o PIN da corrida</Text>
+                <Text style={styles.title}>{t('enter_ride_pin', 'Digite o PIN da corrida')}</Text>
                 <Text style={styles.subtitle}>
                   Solicite o código de 4 dígitos ao passageiro para iniciar a viagem com segurança.
                 </Text>
@@ -79,7 +81,7 @@ export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => 
                     onPress={handleCancel}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.cancelText}>Cancelar</Text>
+                    <Text style={styles.cancelText}>{t('cancel', 'Cancelar')}</Text>
                   </TouchableOpacity>
                   
                   <TouchableOpacity 
@@ -92,7 +94,7 @@ export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => 
                     disabled={!isReady}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.confirmText}>Iniciar Viagem</Text>
+                    <Text style={styles.confirmText}>{t('start_trip_btn', 'Iniciar Viagem')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>

@@ -365,7 +365,7 @@ export function Login() {
                 {recoveryLoading ? (
                   <ActivityIndicator color="#0F172A" />
                 ) : (
-                  <Text style={styles.buttonText}>Enviar Código SMS</Text>
+                  <Text style={styles.buttonText}>{t('send_sms_code', 'Enviar Código SMS')}</Text>
                 )}
               </TouchableOpacity>
             </ScrollView>
@@ -478,8 +478,8 @@ export function Login() {
                     <Ionicons name="navigate" size={17} color="#EAB308" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>Geolocalização de Alta Precisão</Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>Rastreamento ao vivo e rotas otimizadas</Text>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>{t('high_precision_geo', 'Geolocalização de Alta Precisão')}</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>{t('high_precision_geo_sub', 'Rastreamento ao vivo e rotas otimizadas')}</Text>
                   </View>
                 </View>
 
@@ -497,8 +497,8 @@ export function Login() {
                     <Ionicons name="shield-checkmark" size={17} color="#10B981" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>Segurança & Motoristas Verificados</Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>PIN noturno, botão SOS e partilha de viagem</Text>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>{t('safety_verified_drivers', 'Segurança & Motoristas Verificados')}</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>{t('safety_verified_drivers_sub', 'PIN noturno, botão SOS e partilha de viagem')}</Text>
                   </View>
                 </View>
 
@@ -516,8 +516,8 @@ export function Login() {
                     <Ionicons name="flash" size={17} color="#60A5FA" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>Experiência Executiva Instantânea</Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>Tarifas transparentes e comunicação direta</Text>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>{t('instant_exec_exp', 'Experiência Executiva Instantânea')}</Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>{t('instant_exec_exp_sub', 'Tarifas transparentes e comunicação direta')}</Text>
                   </View>
                 </View>
               </View>

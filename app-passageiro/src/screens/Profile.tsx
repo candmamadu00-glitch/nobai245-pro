@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   StatusBar,
+  Share,
   Platform,
   TextInput,
   Alert,
@@ -28,6 +29,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../services/api';
 import { socket } from '../services/passengerSocket';
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
+import {
+  getPassengerVoiceLang,
+  setPassengerVoiceLang,
+  testPassengerVoiceSample,
+  PassengerVoiceLang,
+} from '../utils/accessibility';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://api.nobai245.com').replace(/\/api\/?$/, '');
 
@@ -59,6 +66,17 @@ const LANGUAGES = [
   { code: 'ru', label: 'Русский', flag: '🇷🇺' },
 ];
 
+const VOICE_LANGUAGES: { code: PassengerVoiceLang; labelKey: string; fallback: string; flag: string }[] = [
+  { code: 'auto', labelKey: 'voice_auto_label', fallback: 'Automático (Idioma do App)', flag: '🌐' },
+  { code: 'cri', labelKey: 'voice_cri_label', fallback: 'Kriol (Guiné-Bissau)', flag: '🇬🇼' },
+  { code: 'pt', labelKey: 'voice_pt_label', fallback: 'Português', flag: '🇵🇹' },
+  { code: 'fr', labelKey: 'voice_fr_label', fallback: 'Français (Francês)', flag: '🇫🇷' },
+  { code: 'en', labelKey: 'voice_en_label', fallback: 'English (Inglês)', flag: '🇬🇧' },
+  { code: 'es', labelKey: 'voice_es_label', fallback: 'Español (Espanhol)', flag: '🇪🇸' },
+  { code: 'ru', labelKey: 'voice_ru_label', fallback: 'Русский (Russo)', flag: '🇷🇺' },
+  { code: 'off', labelKey: 'voice_off_label', fallback: 'Desativado', flag: '🔇' },
+];
+
 export function Profile() {
   const { user, signOut, updateUserContext, refreshPassengerProfile } = useAuth();
   const navigation = useNavigation<any>();
@@ -83,6 +101,14 @@ export function Profile() {
 
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<PassengerVoiceLang>('auto');
+
+  useEffect(() => {
+    getPassengerVoiceLang().then((v) => {
+      if (isMountedRef.current) setVoiceLang(v);
+    });
+  }, []);
 
   const syncProfile = useCallback(async (isPull = false) => {
     if (isPull) setRefreshing(true);
@@ -154,6 +180,15 @@ export function Profile() {
     if (!result.canceled && result.assets[0]?.uri) {
       setSelectedImage(result.assets[0].uri);
     }
+  }
+
+  async function handleShareApp() {
+    try {
+      await Share.share({
+        message:
+          '🚕 Viaje rápido e com segurança em Bissau com a Nô Bai 245! Baixe o app agora: https://play.google.com/store/apps/details?id=com.mamadubalde.nobai245passageiro',
+      });
+    } catch {}
   }
 
   function handleDeleteAccount() {
@@ -306,8 +341,17 @@ export function Profile() {
     setIsLangModalOpen(false);
   };
 
+  const handleSelectVoiceLanguage = async (code: PassengerVoiceLang) => {
+    setVoiceLang(code);
+    await setPassengerVoiceLang(code);
+    if (code !== 'off') {
+      testPassengerVoiceSample(code).catch(() => {});
+    }
+  };
+
   const normalizedLang = i18n.language === 'gnb' ? 'cri' : i18n.language;
   const currentLang = LANGUAGES.find((l) => l.code === normalizedLang) || LANGUAGES[0];
+  const currentVoiceLang = VOICE_LANGUAGES.find((v) => v.code === voiceLang) || VOICE_LANGUAGES[0];
   const avatarUri = selectedImage || formatPhotoUrl(user?.profilePicture, imageTimestamp);
   const walletBalance = Math.round(Number(user?.walletBalance || 0));
   const topPad = Math.max(
@@ -408,7 +452,7 @@ export function Profile() {
                 </LinearGradient>
               </TouchableOpacity>
 
-              {/* IDIOMA */}
+              {/* IDIOMA DO APLICATIVO */}
               <TouchableOpacity
                 style={styles.menuRowCard}
                 activeOpacity={0.8}
@@ -422,6 +466,26 @@ export function Profile() {
                     <Text style={styles.menuRowTitle}>{t('select_language', 'Idioma do aplicativo')}</Text>
                     <Text style={styles.menuRowSubtext}>
                       {currentLang.flag}  {currentLang.label}
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* IDIOMA DO ASSISTENTE DE VOZ */}
+              <TouchableOpacity
+                style={styles.menuRowCard}
+                activeOpacity={0.8}
+                onPress={() => setIsVoiceModalOpen(true)}
+              >
+                <View style={styles.menuRowLeft}>
+                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <Ionicons name="volume-high" size={20} color="#059669" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuRowTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
+                    <Text style={styles.menuRowSubtext}>
+                      {currentVoiceLang.flag}  {t(currentVoiceLang.labelKey, currentVoiceLang.fallback)}
                     </Text>
                   </View>
                 </View>
@@ -511,7 +575,7 @@ export function Profile() {
                       style={{ marginBottom: 4 }}
                     />
                     <Text style={styles.providerSquareText}>Orange Money</Text>
-                    <Text style={styles.providerPrefixHint}>Prefixo 95</Text>
+                    <Text style={styles.providerPrefixHint}>{t('prefix_95', 'Prefixo 95')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -532,7 +596,7 @@ export function Profile() {
                       style={{ marginBottom: 4 }}
                     />
                     <Text style={styles.providerSquareText}>Telecel / MTN</Text>
-                    <Text style={styles.providerPrefixHint}>Prefixos 96 ou 97</Text>
+                    <Text style={styles.providerPrefixHint}>{t('prefixes_96_97', 'Prefixos 96 ou 97')}</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -582,6 +646,23 @@ export function Profile() {
                     <Ionicons name="gift" size={20} color="#D97706" />
                   </View>
                   <Text style={styles.menuRowTitle}>{t('points_and_rewards', 'Pontos & Recompensas')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.menuRowCard}
+                activeOpacity={0.8}
+                onPress={handleShareApp}
+              >
+                <View style={styles.menuRowLeft}>
+                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <Ionicons name="share-social" size={20} color="#059669" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuRowTitle}>{t('share_app', 'Convidar Amigos')}</Text>
+                    <Text style={styles.menuRowSubtext}>{t('share_app_sub', 'Compartilhar link da Nô Bai 245')}</Text>
+                  </View>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
@@ -671,6 +752,58 @@ export function Profile() {
         visible={isPrivacyModalOpen}
         onClose={() => setIsPrivacyModalOpen(false)}
       />
+
+      {/* MODAL DE IDIOMA DO ASSISTENTE DE VOZ */}
+      <Modal
+        visible={isVoiceModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsVoiceModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.langModalContainer}>
+            <View style={styles.langModalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.langModalTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                  {t('voice_assistant_sub', 'Escolha o idioma das instruções por áudio')}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setIsVoiceModalOpen(false)} style={styles.modalCloseIcon}>
+                <Ionicons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 390 }} showsVerticalScrollIndicator={false}>
+              {VOICE_LANGUAGES.map((vLang) => (
+                <TouchableOpacity
+                  key={vLang.code}
+                  style={[styles.langOption, voiceLang === vLang.code && styles.langOptionActive]}
+                  onPress={() => handleSelectVoiceLanguage(vLang.code)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={styles.langOptionText}>
+                    {vLang.flag}   {t(vLang.labelKey, vLang.fallback)}
+                  </Text>
+                  {voiceLang === vLang.code && (
+                    <Ionicons name="checkmark-circle" size={22} color="#059669" />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            {voiceLang !== 'off' && (
+              <TouchableOpacity
+                style={[styles.primarySaveButton, { marginTop: 12 }]}
+                onPress={() => testPassengerVoiceSample(voiceLang)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.primarySaveButtonText}>
+                  🔊 {t('test_voice_btn', 'Testar Voz')}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       {/* MODAL DE IDIOMAS */}
       <Modal

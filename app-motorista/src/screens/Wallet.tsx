@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
@@ -31,6 +32,25 @@ export function Wallet() {
   const [refreshing, setRefreshing] = useState(false);
   const [financeData, setFinanceData] = useState<any>(null);
   const [scaleStatus, setScaleStatus] = useState<any>(null);
+  const [dailyGoalXof, setDailyGoalXof] = useState<number>(15000);
+  const [isEditingGoal, setIsEditingGoal] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@nobai245:driverDailyGoal')
+      .then((val) => {
+        const parsed = Number(val);
+        if (!isNaN(parsed) && parsed >= 5000) {
+          setDailyGoalXof(parsed);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const updateDailyGoal = (nextGoal: number) => {
+    setDailyGoalXof(nextGoal);
+    setIsEditingGoal(false);
+    AsyncStorage.setItem('@nobai245:driverDailyGoal', String(nextGoal)).catch(() => {});
+  };
 
   // Abas do Extrato
   const [historyTab, setHistoryTab] = useState<HistoryTab>('RIDES');
@@ -276,12 +296,12 @@ export function Wallet() {
   const getTxStatusBadge = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return { label: 'Concluído', color: '#059669', bg: '#D1FAE5' };
+        return { label: t('status_completed', 'Concluído'), color: '#059669', bg: '#D1FAE5' };
       case 'FAILED':
       case 'CANCELLED':
-        return { label: 'Não concluído', color: '#DC2626', bg: '#FEE2E2' };
+        return { label: t('status_failed', 'Não concluído'), color: '#DC2626', bg: '#FEE2E2' };
       default:
-        return { label: 'Pendente', color: '#D97706', bg: '#FEF3C7' };
+        return { label: t('status_pending', 'Pendente'), color: '#D97706', bg: '#FEF3C7' };
     }
   };
 
@@ -322,7 +342,7 @@ export function Wallet() {
 
         {/* FATURAMENTO DE HOJE */}
         <View style={styles.heroAmountBox}>
-          <Text style={styles.heroLabel}>Faturamento Líquido de Hoje</Text>
+          <Text style={styles.heroLabel}>{t('today_net_earnings', 'Faturamento Líquido de Hoje')}</Text>
           <Text style={styles.heroAmount}>
             {formatMoney(financeData?.todayEarned || 0)} <Text style={styles.heroCurrency}>XOF</Text>
           </Text>
@@ -374,31 +394,31 @@ export function Wallet() {
                 <View style={styles.pendingBanner}>
                   <Ionicons name="open-outline" size={20} color="#EA580C" />
                   <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.pendingTitle}>Autorização Pendente</Text>
-                    <Text style={styles.pendingSub}>Conclua o pagamento na janela da operadora.</Text>
+                    <Text style={styles.pendingTitle}>{t('pending_authorization', 'Autorização Pendente')}</Text>
+                    <Text style={styles.pendingSub}>{t('pending_authorization_sub', 'Conclua o pagamento na janela da operadora.')}</Text>
                   </View>
                   <TouchableOpacity
                     style={styles.pendingBtn}
                     onPress={() => Linking.openURL(pendingCheckoutUrl).catch(() => {})}
                   >
-                    <Text style={styles.pendingBtnText}>Abrir</Text>
+                    <Text style={styles.pendingBtnText}>{t('open_btn', 'Abrir')}</Text>
                   </TouchableOpacity>
                 </View>
               )}
 
               {/* CARTEIRA DE CRÉDITOS */}
               <View style={styles.walletSectionHeader}>
-                <Text style={styles.sectionTitle}>Saldo da Comissão do App</Text>
+                <Text style={styles.sectionTitle}>{t('app_commission_balance', 'Saldo da Comissão do App')}</Text>
                 <View style={styles.liveBadge}>
                   <View style={styles.liveDot} />
-                  <Text style={styles.liveText}>Tempo Real</Text>
+                  <Text style={styles.liveText}>{t('real_time_badge', 'Tempo Real')}</Text>
                 </View>
               </View>
 
               <View style={styles.creditCard}>
                 <View style={styles.creditTop}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.creditLabel}>Mínimo de 1.000 XOF para ficar Online</Text>
+                    <Text style={styles.creditLabel}>{t('min_1000_xof_online', 'Mínimo de 1.000 XOF para ficar Online')}</Text>
                     <Text
                       style={[
                         styles.creditBalance,
@@ -437,12 +457,101 @@ export function Wallet() {
                 </View>
               </View>
 
+              {/* 🎯 META DIÁRIA DE GANHOS (AJUSTÁVEL PELO MOTORISTA) */}
+              {(() => {
+                const earned = Math.max(0, Number(financeData?.todayEarned || 0));
+                const goal = Math.max(5000, Number(dailyGoalXof || 15000));
+                const pct = Math.min(100, Math.round((earned / goal) * 100));
+                const remaining = Math.max(0, goal - earned);
+                const goalReached = earned >= goal;
+
+                return (
+                  <View style={{
+                    backgroundColor: '#0F172A',
+                    borderRadius: 18,
+                    padding: 16,
+                    marginBottom: 16,
+                    borderWidth: 1,
+                    borderColor: goalReached ? 'rgba(16, 185, 129, 0.45)' : '#1E293B',
+                  }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name={goalReached ? 'trophy' : 'trending-up'} size={16} color={goalReached ? '#10B981' : '#EAB308'} />
+                        <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '800', letterSpacing: 0.3 }}>
+                          {t('daily_goal_title', 'META DIÁRIA DE GANHOS')}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => setIsEditingGoal((prev) => !prev)}
+                        style={{ backgroundColor: 'rgba(234, 179, 8, 0.18)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ color: '#FACC15', fontSize: 11.5, fontWeight: '800' }}>
+                          {isEditingGoal ? t('close_btn', 'Fechar') : t('adjust_btn', 'Ajustar')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>
+                        {formatMoney(earned)} <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>/ {formatMoney(goal)} XOF</Text>
+                      </Text>
+                      <Text style={{ color: goalReached ? '#34D399' : '#FACC15', fontSize: 13.5, fontWeight: '900' }}>
+                        {pct}%
+                      </Text>
+                    </View>
+
+                    <View style={{ width: '100%', height: 8, backgroundColor: '#1E293B', borderRadius: 6, overflow: 'hidden' }}>
+                      <View style={{
+                        width: `${Math.max(4, pct)}%`,
+                        height: '100%',
+                        backgroundColor: goalReached ? '#10B981' : '#EAB308',
+                        borderRadius: 6,
+                      }} />
+                    </View>
+
+                    <Text style={{ color: goalReached ? '#6EE7B7' : '#94A3B8', fontSize: 11.5, fontWeight: '600', marginTop: 8 }}>
+                      {goalReached
+                        ? t('daily_goal_reached', 'Meta diária batida! Excelente trabalho hoje.')
+                        : t('daily_goal_remaining', { amount: formatMoney(remaining), defaultValue: `Faltam ${formatMoney(remaining)} XOF para atingir sua meta de hoje.` })}
+                    </Text>
+
+                    {isEditingGoal && (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
+                        {[10000, 15000, 20000, 30000].map((preset) => {
+                          const selected = goal === preset;
+                          return (
+                            <TouchableOpacity
+                              key={preset}
+                              onPress={() => updateDailyGoal(preset)}
+                              style={{
+                                paddingHorizontal: 11,
+                                paddingVertical: 7,
+                                borderRadius: 10,
+                                backgroundColor: selected ? '#EAB308' : '#1E293B',
+                                borderWidth: 1,
+                                borderColor: selected ? '#EAB308' : 'rgba(255,255,255,0.14)',
+                              }}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={{ color: selected ? '#0F172A' : '#E2E8F0', fontSize: 12, fontWeight: '800' }}>
+                                {formatMoney(preset)} XOF
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </View>
+                );
+              })()}
+
                             {/* METAS, DOCUMENTOS E FROTA (SINCRONIZADO COM O PAINEL ADMIN) */}
               {scaleStatus && (
                 <View style={[styles.dailyClosingCard, { marginBottom: 16, borderColor: '#DBEAFE', backgroundColor: '#F8FAFC' }]}>
                   <View style={styles.closingHeader}>
                     <Ionicons name="ribbon-outline" size={18} color="#1D4ED8" />
-                    <Text style={[styles.closingTitle, { color: '#1E3A8A' }]}>Metas & Status Operacional</Text>
+                    <Text style={[styles.closingTitle, { color: '#1E3A8A' }]}>{t('goals_operational_status', 'Metas & Status Operacional')}</Text>
                   </View>
 
                   {scaleStatus.fleetPartner && (
@@ -473,20 +582,20 @@ export function Wallet() {
                       </View>
                     ))
                   ) : (
-                    <Text style={{ fontSize: 12, color: '#64748B' }}>Nenhuma missão ativa no momento. Continue online para receber novas metas!</Text>
+                    <Text style={{ fontSize: 12, color: '#64748B' }}>{t('no_active_missions', 'Nenhuma missão ativa no momento. Continue online para receber novas metas!')}</Text>
                   )}
                 </View>
               )}
 
               {/* RESUMO DE FATURAMENTO */}
-              <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Resumo de Faturamento</Text>
+              <Text style={[styles.sectionTitle, { marginTop: 20 }]}>{t('billing_summary', 'Resumo de Faturamento')}</Text>
 
               <View style={styles.iconGrid}>
                 <View style={styles.gridItem}>
                   <View style={[styles.gridIconBox, { backgroundColor: '#E0F2FE' }]}>
                     <Ionicons name="calendar-outline" size={20} color="#0284C7" />
                   </View>
-                  <Text style={styles.gridLabel}>Esta Semana</Text>
+                  <Text style={styles.gridLabel}>{t('this_week', 'Esta Semana')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.weeklyEarned || 0)} XOF</Text>
                   <Text style={styles.gridSub}>{financeData?.weeklyRides || 0} viagens</Text>
                 </View>
@@ -495,7 +604,7 @@ export function Wallet() {
                   <View style={[styles.gridIconBox, { backgroundColor: '#D1FAE5' }]}>
                     <Ionicons name="trophy-outline" size={20} color="#059669" />
                   </View>
-                  <Text style={styles.gridLabel}>Total Geral</Text>
+                  <Text style={styles.gridLabel}>{t('grand_total', 'Total Geral')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.totalEarned || 0)} XOF</Text>
                   <Text style={styles.gridSub}>{financeData?.totalRides || 0} viagens</Text>
                 </View>
@@ -504,9 +613,9 @@ export function Wallet() {
                   <View style={[styles.gridIconBox, { backgroundColor: '#FEF3C7' }]}>
                     <Ionicons name="pie-chart-outline" size={20} color="#D97706" />
                   </View>
-                  <Text style={styles.gridLabel}>Taxas Hoje</Text>
+                  <Text style={styles.gridLabel}>{t('today_fees', 'Taxas Hoje')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.todayCommission || 0)} XOF</Text>
-                  <Text style={styles.gridSub}>Comissão app</Text>
+                  <Text style={styles.gridSub}>{t('app_commission', 'Comissão app')}</Text>
                 </View>
               </View>
 
@@ -514,21 +623,21 @@ export function Wallet() {
               <View style={styles.dailyClosingCard}>
                 <View style={styles.closingHeader}>
                   <Ionicons name="analytics-outline" size={18} color="#1E293B" />
-                  <Text style={styles.closingTitle}>Fechamento Diário (Hoje)</Text>
+                  <Text style={styles.closingTitle}>{t('daily_closing_today', 'Fechamento Diário (Hoje)')}</Text>
                 </View>
                 <View style={styles.closingRow}>
-                  <Text style={styles.closingLabel}>Total Bruto Recebido (Dinheiro)</Text>
+                  <Text style={styles.closingLabel}>{t('total_gross_cash', 'Total Bruto Recebido (Dinheiro)')}</Text>
                   <Text style={styles.closingVal}>{formatMoney(financeData?.todayGross || 0)} XOF</Text>
                 </View>
                 <View style={styles.closingRow}>
-                  <Text style={styles.closingLabel}>Comissão Descontada da Carteira</Text>
+                  <Text style={styles.closingLabel}>{t('commission_deducted', 'Comissão Descontada da Carteira')}</Text>
                   <Text style={[styles.closingVal, { color: '#DC2626' }]}>
                     -{formatMoney(financeData?.todayCommission || 0)} XOF
                   </Text>
                 </View>
                 <View style={styles.closingDivider} />
                 <View style={styles.closingRow}>
-                  <Text style={styles.closingNetLabel}>Ganho Líquido do Motorista</Text>
+                  <Text style={styles.closingNetLabel}>{t('driver_net_earnings', 'Ganho Líquido do Motorista')}</Text>
                   <Text style={styles.closingNetVal}>{formatMoney(financeData?.todayEarned || 0)} XOF</Text>
                 </View>
               </View>
@@ -543,7 +652,7 @@ export function Wallet() {
                 <View style={styles.adminRow}>
                   <View style={[styles.opDot, { backgroundColor: '#FF7900' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.adminOpName}>Orange Money Oficial</Text>
+                    <Text style={styles.adminOpName}>{t('orange_money_official', 'Orange Money Oficial')}</Text>
                     <Text style={styles.adminOpNum}>+{adminOrangeNumber}</Text>
                   </View>
                   <TouchableOpacity
@@ -564,7 +673,7 @@ export function Wallet() {
                 <View style={[styles.adminRow, { borderBottomWidth: 0, paddingBottom: 0, marginBottom: 0 }]}>
                   <View style={[styles.opDot, { backgroundColor: '#EAB308' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.adminOpName}>Telecel / MTN MoMo Oficial</Text>
+                    <Text style={styles.adminOpName}>{t('telecel_mtn_official', 'Telecel / MTN MoMo Oficial')}</Text>
                     <Text style={styles.adminOpNum}>+{adminMtnNumber}</Text>
                   </View>
                   <TouchableOpacity
@@ -587,7 +696,7 @@ export function Wallet() {
                   onPress={() => toggleRechargeModal(true, 'TXID')}
                 >
                   <Ionicons name="key-outline" size={16} color="#0284C7" />
-                  <Text style={styles.validateSmsLinkText}>Já transferi — Validar Código SMS (TxID)</Text>
+                  <Text style={styles.validateSmsLinkText}>{t('already_transferred_sms', 'Já transferi — Validar Código SMS (TxID)')}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -615,8 +724,8 @@ export function Wallet() {
                 ridesList.length === 0 ? (
                   <View style={styles.emptyBox}>
                     <Ionicons name="car-outline" size={30} color="#94A3B8" />
-                    <Text style={styles.emptyTitle}>Nenhuma corrida registrada</Text>
-                    <Text style={styles.emptySub}>Seus faturamentos por viagem aparecerão aqui.</Text>
+                    <Text style={styles.emptyTitle}>{t('no_rides_recorded', 'Nenhuma corrida registrada')}</Text>
+                    <Text style={styles.emptySub}>{t('trip_earnings_appear_here', 'Seus faturamentos por viagem aparecerão aqui.')}</Text>
                   </View>
                 ) : (
                   ridesList.map((ride: any) => {
@@ -651,8 +760,8 @@ export function Wallet() {
               ) : txList.length === 0 ? (
                 <View style={styles.emptyBox}>
                   <Ionicons name="receipt-outline" size={30} color="#94A3B8" />
-                  <Text style={styles.emptyTitle}>Nenhuma movimentação na carteira</Text>
-                  <Text style={styles.emptySub}>Suas recargas e débitos de comissão aparecerão aqui.</Text>
+                  <Text style={styles.emptyTitle}>{t('no_wallet_movements', 'Nenhuma movimentação na carteira')}</Text>
+                  <Text style={styles.emptySub}>{t('wallet_movements_appear_here', 'Suas recargas e débitos de comissão aparecerão aqui.')}</Text>
                 </View>
               ) : (
                 txList.map((tx: any) => {
@@ -719,7 +828,7 @@ export function Wallet() {
               style={styles.modalCard}
             >
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Recarregar Carteira</Text>
+                <Text style={styles.modalTitle}>{t('recharge_wallet_modal', 'Recarregar Carteira')}</Text>
                 <TouchableOpacity onPress={() => toggleRechargeModal(false)}>
                   <Ionicons name="close" size={24} color="#64748B" />
                 </TouchableOpacity>
@@ -751,7 +860,7 @@ export function Wallet() {
                   automaticallyAdjustKeyboardInsets={true}
                   contentContainerStyle={{ paddingBottom: Math.max((insets?.bottom || 0) + 24, 32) }}
                 >
-                  <Text style={styles.inputLabel}>Escolha a Operadora</Text>
+                  <Text style={styles.inputLabel}>{t('choose_operator', 'Escolha a Operadora')}</Text>
                   <View style={styles.opRow}>
                     <TouchableOpacity
                       style={[
@@ -776,7 +885,7 @@ export function Wallet() {
                     </TouchableOpacity>
                   </View>
 
-                  <Text style={styles.inputLabel}>Valor da Recarga (XOF)</Text>
+                  <Text style={styles.inputLabel}>{t('recharge_amount_xof', 'Valor da Recarga (XOF)')}</Text>
                   <View style={styles.chipsRow}>
                     {QUICK_AMOUNTS.map((amt) => (
                       <TouchableOpacity
@@ -850,7 +959,7 @@ export function Wallet() {
 
                   <View style={styles.copyBox}>
                     <View>
-                      <Text style={styles.copyBoxLabel}>Orange Money Oficial</Text>
+                      <Text style={styles.copyBoxLabel}>{t('orange_money_official', 'Orange Money Oficial')}</Text>
                       <Text style={styles.copyBoxNum}>+{adminOrangeNumber}</Text>
                     </View>
                     <TouchableOpacity
@@ -865,7 +974,7 @@ export function Wallet() {
 
                   <View style={styles.copyBox}>
                     <View>
-                      <Text style={styles.copyBoxLabel}>Telecel / MTN MoMo Oficial</Text>
+                      <Text style={styles.copyBoxLabel}>{t('telecel_mtn_official', 'Telecel / MTN MoMo Oficial')}</Text>
                       <Text style={styles.copyBoxNum}>+{adminMtnNumber}</Text>
                     </View>
                     <TouchableOpacity
@@ -878,7 +987,7 @@ export function Wallet() {
                     </TouchableOpacity>
                   </View>
 
-                  <Text style={styles.inputLabel}>Código da Transação (TxID do SMS)</Text>
+                  <Text style={styles.inputLabel}>{t('txid_sms_label', 'Código da Transação (TxID do SMS)')}</Text>
                   <View style={styles.fieldBox}>
                     <Ionicons name="key-outline" size={18} color="#64748B" style={{ marginRight: 8 }} />
                     <TextInput
@@ -899,7 +1008,7 @@ export function Wallet() {
                     {claiming ? (
                       <ActivityIndicator color="#FFF" />
                     ) : (
-                      <Text style={styles.submitPrimaryText}>Validar e Creditar Saldo</Text>
+                      <Text style={styles.submitPrimaryText}>{t('validate_credit_balance', 'Validar e Creditar Saldo')}</Text>
                     )}
                   </TouchableOpacity>
                 </ScrollView>

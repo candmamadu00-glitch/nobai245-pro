@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Platform,
   StatusBar,
+  Share,
   TextInput,
   Alert,
   ScrollView,
@@ -385,6 +386,15 @@ export function Profile() {
     }
   }
 
+  async function handleShareDriverApp() {
+    try {
+      await Share.share({
+        message:
+          '🚗 Dirija com a Nô Bai 245 em Bissau e aumente seus ganhos diários! Cadastre-se no app motorista: https://play.google.com/store/apps/details?id=com.mamadubalde.nobai245motorista',
+      });
+    } catch {}
+  }
+
   async function handleDeleteAccount() {
     Alert.alert(
       'Excluir Conta Permanentemente',
@@ -533,14 +543,14 @@ export function Profile() {
         {networkError && (
           <View style={styles.offlineBanner}>
             <Ionicons name="cloud-offline" size={18} color="#FFF" />
-            <Text style={styles.offlineText}>Sem conexão. Exibindo dados em cache.</Text>
+            <Text style={styles.offlineText}>{t('offline_cached_data', 'Sem conexão. Exibindo dados em cache.')}</Text>
           </View>
         )}
 
         {initialLoading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primaryDark} />
-            <Text style={styles.loadingText}>Sincronizando perfil...</Text>
+            <Text style={styles.loadingText}>{t('syncing_profile', 'Sincronizando perfil...')}</Text>
           </View>
         ) : (
           <ScrollView
@@ -572,13 +582,13 @@ export function Profile() {
               >
                 <Ionicons name="warning" size={22} color="#DC2626" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.lowBalanceTitle}>Saldo Abaixo do Mínimo (1.000 XOF)</Text>
+                  <Text style={styles.lowBalanceTitle}>{t('below_1000_xof', 'Saldo Abaixo do Mínimo (1.000 XOF)')}</Text>
                   <Text style={styles.lowBalanceSub}>
                     Saldo atual: {formatMoney(walletBalance)} XOF. Toque para recarregar e ficar online.
                   </Text>
                 </View>
                 <View style={styles.lowBalanceAction}>
-                  <Text style={styles.lowBalanceActionText}>Recarregar</Text>
+                  <Text style={styles.lowBalanceActionText}>{t('recharge_short', 'Recarregar')}</Text>
                 </View>
               </TouchableOpacity>
             )}
@@ -602,7 +612,7 @@ export function Profile() {
                 >
                   {formatMoney(walletBalance)} XOF
                 </Text>
-                <Text style={styles.gridActionHint}>Gerenciar & Recarregar →</Text>
+                <Text style={styles.gridActionHint}>{t('manage_and_recharge', 'Gerenciar & Recarregar →')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -675,7 +685,7 @@ export function Profile() {
 
               {isEditingPayment && (
                 <View style={styles.editInlineBox}>
-                  <Text style={styles.inputLabel}>Escolha a Operadora</Text>
+                  <Text style={styles.inputLabel}>{t('choose_operator', 'Escolha a Operadora')}</Text>
                   <View style={styles.providerSelect}>
                     <TouchableOpacity
                       style={[
@@ -735,7 +745,7 @@ export function Profile() {
                       style={styles.cancelBtn}
                       onPress={() => setIsEditingPayment(false)}
                     >
-                      <Text style={styles.cancelBtnText}>Cancelar</Text>
+                      <Text style={styles.cancelBtnText}>{t('cancel', 'Cancelar')}</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -746,7 +756,7 @@ export function Profile() {
                       {loading ? (
                         <ActivityIndicator color="#FFF" />
                       ) : (
-                        <Text style={styles.saveBtnText}>Salvar Conta</Text>
+                        <Text style={styles.saveBtnText}>{t('save_account_btn', 'Salvar Conta')}</Text>
                       )}
                     </TouchableOpacity>
                   </View>
@@ -811,6 +821,22 @@ export function Profile() {
                   <Ionicons name="headset" size={19} color="#D97706" />
                 </View>
                 <Text style={styles.seriesBtnText}>{t('support_and_help_title', 'Central de Ajuda e Suporte')}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <View style={styles.seriesDivider} />
+
+              <TouchableOpacity
+                style={styles.seriesBtn}
+                onPress={handleShareDriverApp}
+              >
+                <View style={[styles.seriesIconBox, { backgroundColor: '#ECFDF5' }]}>
+                  <Ionicons name="share-social" size={19} color="#059669" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.seriesBtnText}>{t('refer_driver_title', 'Indicar a Nô Bai 245')}</Text>
+                  <Text style={styles.languageSelectedText}>{t('refer_driver_sub', 'Compartilhar app com outros motoristas')}</Text>
+                </View>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
 
@@ -893,7 +919,7 @@ export function Profile() {
           <View style={styles.modalContainer}>
             <View style={styles.modalDragPill} />
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Solicitar Alteração</Text>
+              <Text style={styles.modalTitle}>{t('request_change_title', 'Solicitar Alteração')}</Text>
               <TouchableOpacity
                 onPress={() => {
                   Keyboard.dismiss();
@@ -914,19 +940,19 @@ export function Profile() {
               keyboardDismissMode="interactive"
               contentContainerStyle={{ paddingBottom: 28 }}
             >
-              <Text style={styles.inputLabel}>Nome Completo</Text>
+              <Text style={styles.inputLabel}>{t('full_name_label', 'Nome Completo')}</Text>
               <TextInput
                 style={styles.modalInput}
                 value={updateData.newFullName}
                 onChangeText={(v) => setUpdateData((p) => ({ ...p, newFullName: v }))}
-                placeholder="Nome completo"
+                placeholder={t('full_name_ph', 'Nome completo')}
                 placeholderTextColor="#94A3B8"
                 returnKeyType="next"
                 blurOnSubmit={false}
                 onSubmitEditing={() => plateInputRef.current?.focus()}
               />
 
-              <Text style={styles.inputLabel}>Placa / Matrícula do Veículo</Text>
+              <Text style={styles.inputLabel}>{t('vehicle_plate_full', 'Placa / Matrícula do Veículo')}</Text>
               <TextInput
                 ref={plateInputRef}
                 style={styles.modalInput}
@@ -940,7 +966,7 @@ export function Profile() {
                 onSubmitEditing={() => brandInputRef.current?.focus()}
               />
 
-              <Text style={styles.inputLabel}>Marca / Modelo do Veículo</Text>
+              <Text style={styles.inputLabel}>{t('vehicle_brand_model_full', 'Marca / Modelo do Veículo')}</Text>
               <TextInput
                 ref={brandInputRef}
                 style={styles.modalInput}
@@ -953,7 +979,7 @@ export function Profile() {
                 onSubmitEditing={() => colorInputRef.current?.focus()}
               />
 
-              <Text style={styles.inputLabel}>Cor do Veículo</Text>
+              <Text style={styles.inputLabel}>{t('vehicle_color_label', 'Cor do Veículo')}</Text>
               <TextInput
                 ref={colorInputRef}
                 style={styles.modalInput}
@@ -966,13 +992,13 @@ export function Profile() {
                 onSubmitEditing={() => docInputRef.current?.focus()}
               />
 
-              <Text style={styles.inputLabel}>Número do Documento (BI / Carta)</Text>
+              <Text style={styles.inputLabel}>{t('doc_number_bi_license', 'Número do Documento (BI / Carta)')}</Text>
               <TextInput
                 ref={docInputRef}
                 style={styles.modalInput}
                 value={updateData.newDocumentNumber}
                 onChangeText={(v) => setUpdateData((p) => ({ ...p, newDocumentNumber: v }))}
-                placeholder="Número do documento"
+                placeholder={t('doc_number_ph', 'Número do documento')}
                 placeholderTextColor="#94A3B8"
                 returnKeyType="done"
                 onSubmitEditing={() => Keyboard.dismiss()}
@@ -989,7 +1015,7 @@ export function Profile() {
                 {isSubmittingUpdate ? (
                   <ActivityIndicator color="#FFF" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Enviar Solicitação</Text>
+                  <Text style={styles.saveBtnText}>{t('submit_request_btn', 'Enviar Solicitação')}</Text>
                 )}
               </TouchableOpacity>
             </ScrollView>

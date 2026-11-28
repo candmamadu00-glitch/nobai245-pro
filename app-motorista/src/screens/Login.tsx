@@ -102,8 +102,8 @@ export function Login() {
           </View>
 
           <View style={styles.formCard}>
-            <Text style={styles.cardHeaderTitle}>Acessar Conta</Text>
-            <Text style={styles.cardHeaderSub}>Informe seus dados para entrar no sistema</Text>
+            <Text style={styles.cardHeaderTitle}>{t('access_account', 'Acessar Conta')}</Text>
+            <Text style={styles.cardHeaderSub}>{t('enter_credentials_sub', 'Informe seus dados para entrar no sistema')}</Text>
 
             <Text style={styles.label}>{t('phone_number_label', 'Número de Telefone')}</Text>
             <View style={styles.inputContainer}>
@@ -126,7 +126,7 @@ export function Login() {
               <Feather name="lock" size={18} color={theme.colors.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.inputFlex}
-                placeholder="Sua senha"
+                placeholder={t('your_password_ph', 'Sua senha')}
                 placeholderTextColor={theme.colors.textLight}
                 value={password}
                 onChangeText={setPassword}
@@ -153,7 +153,7 @@ export function Login() {
               {loading ? (
                 <ActivityIndicator color="#0F2537" />
               ) : (
-                <Text style={styles.buttonText}>Acessar Conta</Text>
+                <Text style={styles.buttonText}>{t('access_account', 'Acessar Conta')}</Text>
               )}
             </TouchableOpacity>
 

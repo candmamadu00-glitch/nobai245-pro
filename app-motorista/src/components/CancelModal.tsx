@@ -79,7 +79,7 @@ export function CancelModal({
         </TouchableWithoutFeedback>
 
         <View style={[styles.container, { paddingBottom: dynamicBottomPadding }]}>
-          <Text style={styles.title}>Cancelar Corrida?</Text>
+          <Text style={styles.title}>{t('cancel_ride_question', 'Cancelar Corrida?')}</Text>
           
           {isPenaltyApplicable && userType === 'PASSENGER' && (
             <View style={styles.warningBox}>
@@ -89,7 +89,7 @@ export function CancelModal({
             </View>
           )}
 
-          <Text style={styles.subtitle}>Selecione o motivo do cancelamento:</Text>
+          <Text style={styles.subtitle}>{t('select_cancel_reason', 'Selecione o motivo do cancelamento:')}</Text>
 
           {reasons.map((reason) => (
             <TouchableOpacity
@@ -107,7 +107,7 @@ export function CancelModal({
           {selectedReason === 'Outro motivo' && (
             <TextInput
               style={styles.input}
-              placeholder="Descreva o motivo..."
+              placeholder={t('describe_reason_placeholder', 'Descreva o motivo...')}
               placeholderTextColor="#94A3B8"
               value={customReason}
               onChangeText={setCustomReason}
@@ -122,11 +122,11 @@ export function CancelModal({
             disabled={!selectedReason}
             activeOpacity={0.85}
           >
-            <Text style={styles.confirmButtonText}>Confirmar Cancelamento</Text>
+            <Text style={styles.confirmButtonText}>{t('confirm_cancel_btn', 'Confirmar Cancelamento')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.backButton} onPress={handleClose} activeOpacity={0.7}>
-            <Text style={styles.backButtonText}>Voltar e Continuar Corrida</Text>
+            <Text style={styles.backButtonText}>{t('back_continue_ride', 'Voltar e Continuar Corrida')}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

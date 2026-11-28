@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -111,6 +112,8 @@ export const InAppCallModal: React.FC<InAppCallModalProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const audioRecorder = useAudioRecorder(CALL_VOICE_PRESET);
+
+  const { t } = useTranslation();
 
   const [phase, setPhase] = useState<CallPhase>(initialDirection);
   const [statusLabel, setStatusLabel] = useState<string>(
@@ -901,7 +904,7 @@ export const InAppCallModal: React.FC<InAppCallModalProps> = ({
       <View style={[styles.container, { paddingTop: Math.max(insets.top + 20, 44), paddingBottom: Math.max(insets.bottom + 24, 36) }]}>
         <View style={styles.privacyBadge}>
           <Ionicons name="shield-checkmark" size={16} color="#22C55E" />
-          <Text style={styles.privacyBadgeText}>Chamada Segura Nô Bai 245 • Número Protegido</Text>
+          <Text style={styles.privacyBadgeText}>{t('secure_call_subtitle', 'Chamada Segura Nô Bai 245 • Número Protegido')}</Text>
         </View>
 
         <View style={styles.centerBlock}>
@@ -944,12 +947,12 @@ export const InAppCallModal: React.FC<InAppCallModalProps> = ({
           <View style={styles.incomingActions}>
             <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectCall} activeOpacity={0.85}>
               <Ionicons name="call" size={30} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
-              <Text style={styles.actionLabel}>Recusar</Text>
+              <Text style={styles.actionLabel}>{t('refuse_btn', 'Recusar')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.acceptBtn} onPress={handleAcceptCall} activeOpacity={0.85}>
               <Ionicons name="call" size={30} color="#FFF" />
-              <Text style={styles.actionLabel}>Atender</Text>
+              <Text style={styles.actionLabel}>{t('answer_btn', 'Atender')}</Text>
             </TouchableOpacity>
           </View>
         ) : phase === 'connected' ? (
@@ -970,7 +973,7 @@ export const InAppCallModal: React.FC<InAppCallModalProps> = ({
 
             <TouchableOpacity style={styles.hangupBtn} onPress={handleHangup} activeOpacity={0.85}>
               <Ionicons name="call" size={30} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
-              <Text style={styles.actionLabel}>Desligar</Text>
+              <Text style={styles.actionLabel}>{t('hang_up_btn', 'Desligar')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
