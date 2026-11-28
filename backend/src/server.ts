@@ -36,6 +36,7 @@ import {
 import { startCronJobs } from './jobs/reconciliationJob';
 import { startOutboxWorker } from './services/outboxWorker';
 import locationRoutes from './routes/location.routes';
+import { ensureAppTesterTable, trackAuthenticatedTesterMiddleware } from './services/appTesterTracker';
 
 declare global {
   namespace Express {
@@ -86,6 +87,7 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 // Inicia jobs de reconciliação financeira e consumidor do Transactional Outbox em segundo plano
 startCronJobs();
 startOutboxWorker();
+ensureAppTesterTable().catch(() => {});
 
 const app = express();
 const server = http.createServer(app);
@@ -223,6 +225,7 @@ app.use('/api/b2b/login', authBruteForceLimiter);
 
 app.use('/api/', apiLimiter);
 app.use('/api/', userAccountLimiter);
+app.use('/api/', trackAuthenticatedTesterMiddleware);
 
 app.use((req, _res, next) => {
   console.log(`📡 [API_DEBUG] [${req.method}] ${req.url} | IP: ${req.ip}`);

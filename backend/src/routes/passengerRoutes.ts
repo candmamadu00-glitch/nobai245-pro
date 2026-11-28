@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { PassengerAuthController } from '../controllers/PassengerAuthController';
 import { TicketController } from '../controllers/TicketController';
 import { MobileSyncController } from '../controllers/MobileSyncController';
+import { recordTesterActivity } from '../services/appTesterTracker';
 import { upload } from '../config/multer';
 import { authenticate, authorizeRole } from '../middlewares/authMiddleware';
 import { validate } from '../middlewares/validateMiddleware';
@@ -55,6 +56,22 @@ passengerRoutes.post('/auth/google/complete', validate(completeGoogleRegistratio
 passengerRoutes.use(authenticate, authorizeRole(['PASSENGER']));
 
 passengerRoutes.get('/profile', (req, res) => authController.getProfile(req, res));
+
+// 📊 Telemetria de Testes Google Play (App Passageiro)
+passengerRoutes.post('/test-ping', async (req, res) => {
+  const userId = req.user?.id;
+  if (userId) {
+    await recordTesterActivity({
+      appType: 'PASSENGER',
+      userId,
+      platform: req.body?.platform,
+      appVersion: req.body?.appVersion,
+      locale: req.body?.locale,
+    });
+  }
+  res.json({ ok: true, appType: 'PASSENGER', recordedAt: new Date().toISOString() });
+});
+
 passengerRoutes.put('/me', handlePassengerAvatarUpload, (req, res) => authController.updateProfile(req, res));
 passengerRoutes.get('/finance', (req, res) => authController.getFinance(req, res));
 passengerRoutes.post('/wallet/recharge', (req, res) => authController.rechargeWallet(req, res));

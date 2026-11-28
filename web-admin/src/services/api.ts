@@ -115,3 +115,70 @@ export const getRideTracking = async (rideId: string) => {
 
 export default api;
 
+
+
+// ==========================================
+// 🧪 TELEMETRIA DE TESTES FECHADOS GOOGLE PLAY
+// ==========================================
+export interface GooglePlayDailyPoint {
+  date: string;
+  activeTesters: number;
+  sessions: number;
+  meetsDailyTarget: boolean;
+}
+
+export interface GooglePlayTesterItem {
+  userId: string;
+  fullName: string;
+  phone: string;
+  secondaryInfo: string;
+  accountStatus: string;
+  activeDaysTotal: number;
+  activeDaysLast14: number;
+  consecutiveStreakDays: number;
+  completed14Days: boolean;
+  activeToday: boolean;
+  totalCheckIns: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lastPlatform: string;
+  lastAppVersion: string;
+  lastLocale: string;
+  activeDates14d: string[];
+}
+
+export interface GooglePlayAppMetrics {
+  appType: 'DRIVER' | 'PASSENGER';
+  registeredAccountsTotal: number;
+  uniqueTestersTotal: number;
+  uniqueTestersLast14Days: number;
+  testersCompleted14Days: number;
+  testersWith7PlusDays: number;
+  todayActiveTesters: number;
+  totalSessions: number;
+  daysMeetingDailyTarget: number;
+  progressPercent: number;
+  goalTestersReached: boolean;
+  goalFull14DaysReached: boolean;
+  dailySeries: GooglePlayDailyPoint[];
+  testers: GooglePlayTesterItem[];
+}
+
+export interface GooglePlayTestingReport {
+  generatedAt: string;
+  todayDate: string;
+  windowDates: string[];
+  rules: {
+    targetTesters: number;
+    targetDays: number;
+  };
+  driver: GooglePlayAppMetrics;
+  passenger: GooglePlayAppMetrics;
+}
+
+export const getGooglePlayTestingReport = async (targetTesters: 12 | 20 = 12): Promise<GooglePlayTestingReport> => {
+  const response = await api.get<GooglePlayTestingReport>('/admin/testing/google-play', {
+    params: { target: targetTesters },
+  });
+  return response.data;
+};

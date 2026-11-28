@@ -9,6 +9,7 @@ import { AdminFinanceController } from '../controllers/AdminFinanceController';
 import { AdminEnterpriseController } from '../controllers/AdminEnterpriseController';
 import { AdminScaleController } from '../controllers/AdminScaleController';
 import { prisma } from '../lib/prisma';
+import { getGooglePlayTestingReport } from '../services/appTesterTracker';
 
 import { authenticate, authorizeRole } from '../middlewares/authMiddleware';
 
@@ -457,6 +458,25 @@ adminRoutes.post('/enterprise/missions/:id/payout', authorizeRole(['SUPER_ADMIN'
 
 adminRoutes.get('/enterprise/dre', authorizeRole(['SUPER_ADMIN', 'FINANCE']), (req, res) => AdminScaleController.getMonthlyDRE(req, res));
 adminRoutes.post('/enterprise/system/backup-now', authorizeRole(['SUPER_ADMIN']), (req, res) => AdminScaleController.triggerSystemSnapshot(req, res));
+
+
+// ------------------------------------------
+// 🧪 TELEMETRIA DE TESTES FECHADOS GOOGLE PLAY (MOTORISTAS VS PASSAGEIROS)
+// ------------------------------------------
+adminRoutes.get(
+  '/testing/google-play',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE', 'EMERGENCY_AGENCY']),
+  async (req, res) => {
+    try {
+      const target = Number(req.query.target) === 20 ? 20 : 12;
+      const report = await getGooglePlayTestingReport(target);
+      res.json(report);
+    } catch (error) {
+      console.error('Erro ao gerar relatório de testes Google Play:', error);
+      res.status(500).json({ error: 'Falha ao carregar métricas de testes dos aplicativos.' });
+    }
+  }
+);
 
 export { adminRoutes };
 export default adminRoutes;

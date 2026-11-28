@@ -30,6 +30,7 @@ const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default:
 const Corporate = lazy(() => import('./pages/Corporate').then((m) => ({ default: m.Corporate })));
 const B2BPortal = lazy(() => import('./pages/B2BPortal').then((m) => ({ default: m.B2BPortal })));
 const Governance = lazy(() => import('./pages/Governance').then((m) => ({ default: m.Governance })));
+const GooglePlayTests = lazy(() => import('./pages/GooglePlayTests').then((m) => ({ default: m.GooglePlayTests })));
 
 function RouteFallback() {
   return (
@@ -150,6 +151,7 @@ function AppRoutes() {
           <Route path="promos" element={<Promos />} />
           <Route path="broadcast" element={<Broadcast />} />
           <Route path="analytics" element={<Analytics />} />
+          <Route path="google-play-tests" element={<GooglePlayTests />} />
 
           {/* Rotas Financeiras & Corporativas (RBAC) */}
           <Route

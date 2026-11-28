@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { DriverAuthController } from '../controllers/DriverAuthController';
 import { TicketController } from '../controllers/TicketController';
 import { MobileSyncController } from '../controllers/MobileSyncController';
+import { recordTesterActivity } from '../services/appTesterTracker';
 import { upload } from '../config/multer';
 import { authenticate, authorizeRole } from '../middlewares/authMiddleware';
 import { validate } from '../middlewares/validateMiddleware';
@@ -84,6 +85,22 @@ driverRoutes.delete('/delete-account', (req, res) => authController.deleteAccoun
 // 💰 Financeiro & Configurações
 driverRoutes.get('/finance', (req, res) => authController.getFinance(req, res));
 driverRoutes.get('/scale-status', (req, res) => mobileSyncController.getDriverScaleStatus(req, res));
+
+// 📊 Telemetria de Testes Google Play (App Motorista)
+driverRoutes.post('/test-ping', async (req, res) => {
+  const userId = req.user?.id;
+  if (userId) {
+    await recordTesterActivity({
+      appType: 'DRIVER',
+      userId,
+      platform: req.body?.platform,
+      appVersion: req.body?.appVersion,
+      locale: req.body?.locale,
+    });
+  }
+  res.json({ ok: true, appType: 'DRIVER', recordedAt: new Date().toISOString() });
+});
+
 driverRoutes.put('/payment-info', validate(updateDriverPaymentSchema), (req, res) => authController.updatePaymentInfo(req, res));
 driverRoutes.put('/device-token', validate(updateDeviceTokenSchema), (req, res) => authController.updateDeviceToken(req, res));
 driverRoutes.post('/wallet/recharge', (req, res) => authController.rechargeWallet(req, res));

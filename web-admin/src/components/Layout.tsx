@@ -33,7 +33,8 @@ import {
   Activity,
   Wifi,
   WifiOff,
-  Clock
+  Clock,
+  Smartphone
 } from 'lucide-react';
 import './Layout.css';
 
@@ -259,6 +260,11 @@ export function Layout() {
             <NavLink to="/analytics" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <BarChart3 size={18} />
               <span>Inteligência & BI</span>
+            </NavLink>
+            <NavLink to="/google-play-tests" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <Smartphone size={18} />
+              <span>Testes Google Play</span>
+              <span className="pill-badge pill-live">PLAY</span>
             </NavLink>
             <NavLink to="/sos" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <ShieldAlert size={18} />

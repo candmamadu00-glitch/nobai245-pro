@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, Platform } from 'react-native';
+import { View, ActivityIndicator, Platform, AppState } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,8 @@ import Mapbox from '@rnmapbox/maps';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { registerAndSendPushToken, setupNotificationListeners } from './src/services/notifications';
 import { socket, connectDriverSocket } from './src/services/socket';
+import { api } from './src/services/api';
+import i18n from './src/services/i18n';
 
 import { Login } from './src/screens/Login';
 import { Register } from './src/screens/Register';
@@ -78,6 +80,23 @@ if (MAPBOX_TOKEN) {
 
 function AppContent() {
   const { driver, loading } = useAuth();
+
+
+  useEffect(() => {
+    if (!driver) return;
+    const sendTestPing = () => {
+      api.post('/drivers/test-ping', {
+        platform: Platform.OS,
+        appVersion: '1.0.0',
+        locale: i18n.language || 'pt',
+      }).catch(() => {});
+    };
+    sendTestPing();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sendTestPing();
+    });
+    return () => sub.remove();
+  }, [driver]);
 
   useEffect(() => {
     if (!driver) return;

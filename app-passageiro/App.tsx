@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, ActivityIndicator, Text, StyleSheet, Platform } from 'react-native';
+import { View, ActivityIndicator, Text, StyleSheet, Platform, AppState } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +15,8 @@ import { RideProvider } from './src/contexts/RideContext';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { navigationRef } from './src/utils/navigationHelper';
 import { registerAndSendPushToken, setupNotificationListeners } from './src/services/notifications';
+import { api } from './src/services/api';
+import i18n from './src/services/i18n';
 
 // Telas
 import { Home } from './src/screens/Home';
@@ -77,6 +79,23 @@ function Rotas() {
   const { user, loading } = useAuth();
   const { t } = useTranslation();
   const [isOnboarded, setIsOnboarded] = useState<boolean | null>(null);
+
+
+  useEffect(() => {
+    if (!user) return;
+    const sendTestPing = () => {
+      api.post('/passengers/test-ping', {
+        platform: Platform.OS,
+        appVersion: '1.0.0',
+        locale: i18n.language || 'pt',
+      }).catch(() => {});
+    };
+    sendTestPing();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sendTestPing();
+    });
+    return () => sub.remove();
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
