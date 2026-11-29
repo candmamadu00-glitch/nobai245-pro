@@ -14,7 +14,7 @@ let cachedPlayHeadersPromise: Promise<Record<string, string>> | null = null;
 function getPlayStoreHeaders(): Promise<Record<string, string>> {
   if (cachedPlayHeadersPromise) return cachedPlayHeadersPromise;
 
-  cachedPlayHeadersPromise = (async () => {
+  const promise: Promise<Record<string, string>> = (async () => {
     const versionCode = String(Application.nativeBuildVersion || '35');
     const appPackage = String(Application.applicationId || '');
 
@@ -22,6 +22,7 @@ function getPlayStoreHeaders(): Promise<Record<string, string>> {
       return {
         'x-install-source': 'ios',
         'x-version-code': versionCode,
+        'x-device-unique-id': '',
         'x-app-package': appPackage,
       };
     }
@@ -63,7 +64,8 @@ function getPlayStoreHeaders(): Promise<Record<string, string>> {
     };
   })();
 
-  return cachedPlayHeadersPromise;
+  cachedPlayHeadersPromise = promise;
+  return promise;
 }
 
 let onUnauthorizedCallback: (() => void) | null = null;
