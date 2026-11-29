@@ -1,10 +1,70 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
+import * as Application from 'expo-application';
 import { updateSocketToken } from './socket';
 import { storage } from './storage';
 
 const RAW_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.nobai245.com';
 const CLEAN_BASE = RAW_URL.replace(/\/+$/, '');
 const API_URL = CLEAN_BASE.endsWith('/api') ? CLEAN_BASE : `${CLEAN_BASE}/api`;
+const EXPECTED_PACKAGE = 'com.mamadubalde.nobai245motorista';
+
+let cachedPlayHeadersPromise: Promise<Record<string, string>> | null = null;
+
+function getPlayStoreHeaders(): Promise<Record<string, string>> {
+  if (cachedPlayHeadersPromise) return cachedPlayHeadersPromise;
+
+  cachedPlayHeadersPromise = (async () => {
+    const versionCode = String(Application.nativeBuildVersion || '35');
+    const appPackage = String(Application.applicationId || '');
+
+    if (Platform.OS !== 'android') {
+      return {
+        'x-install-source': 'ios',
+        'x-version-code': versionCode,
+        'x-app-package': appPackage,
+      };
+    }
+
+    const deviceUniqueId = String(Application.getAndroidId() || '');
+
+    if (appPackage !== EXPECTED_PACKAGE) {
+      return {
+        'x-install-source': 'expo-go',
+        'x-version-code': versionCode,
+        'x-device-unique-id': deviceUniqueId,
+        'x-app-package': appPackage,
+      };
+    }
+
+    let installSource = 'sideload';
+    try {
+      const referrer = await Promise.race<string | null>([
+        Application.getInstallReferrerAsync(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      const fromPlayStore =
+        typeof referrer === 'string' &&
+        referrer.trim().length > 0 &&
+        !referrer.includes('(not%20set)') &&
+        !referrer.includes('(not set)');
+      if (fromPlayStore) {
+        installSource = 'com.android.vending';
+      }
+    } catch {
+      installSource = 'sideload';
+    }
+
+    return {
+      'x-install-source': installSource,
+      'x-version-code': versionCode,
+      'x-device-unique-id': deviceUniqueId,
+      'x-app-package': appPackage,
+    };
+  })();
+
+  return cachedPlayHeadersPromise;
+}
 
 let onUnauthorizedCallback: (() => void) | null = null;
 
@@ -24,6 +84,12 @@ api.interceptors.request.use(
     const token = await storage.getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const playHeaders = await getPlayStoreHeaders();
+    if (config.headers) {
+      for (const [key, value] of Object.entries(playHeaders)) {
+        if (value) config.headers[key] = value;
+      }
     }
     return config;
   },
