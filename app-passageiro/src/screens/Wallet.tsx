@@ -44,8 +44,8 @@ export function Wallet() {
   const [txFilter, setTxFilter] = useState<FilterType>('ALL');
 
   // Números administrativos oficiais dinâmicos
-  const [adminOrange, setAdminOrange] = useState<string>('245957330790');
-  const [adminMtn, setAdminMtn] = useState<string>('245960000000');
+  const [adminOrange, setAdminOrange] = useState<string>('24595741832');
+  const [adminMtn, setAdminMtn] = useState<string>('245966626730');
   const [copiedOp, setCopiedOp] = useState<string | null>(null);
 
   // Recarga Mobile Money

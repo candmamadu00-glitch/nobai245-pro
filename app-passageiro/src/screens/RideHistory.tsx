@@ -66,7 +66,7 @@ export function RideHistory() {
   }, []);
 
   const fetchHistory = useCallback(async (pageNumber = 1, isRefresh = false) => {
-    if (isMountedRef.current && pageNumber === 1) setFetchError(null);
+    if (isMountedRef.current && pageNumber === 1) if (error?.response?.status === 429) { await new Promise((r) => setTimeout(r, 1100)); try { const retryRes = await api.get('/passengers/rides/history?page=1&limit=20'); const retryList = retryRes.data?.rides || retryRes.data?.data || (Array.isArray(retryRes.data) ? retryRes.data : []); setRides(retryList); setFetchError(null); return; } catch {} } setFetchError(null);
     const requestOnce = () => api.get('/passengers/rides', { params: { page: pageNumber, limit: 10 } });
     try {
       let response;
@@ -88,7 +88,7 @@ export function RideHistory() {
       setHasMore(historyData.length >= 10);
       setRides(prev => isRefresh ? historyData : [...prev, ...historyData]);
       setPage(pageNumber);
-      setFetchError(null);
+      if (error?.response?.status === 429) { await new Promise((r) => setTimeout(r, 1100)); try { const retryRes = await api.get('/passengers/rides/history?page=1&limit=20'); const retryList = retryRes.data?.rides || retryRes.data?.data || (Array.isArray(retryRes.data) ? retryRes.data : []); setRides(retryList); setFetchError(null); return; } catch {} } setFetchError(null);
     } catch (error: any) {
       if (!isMountedRef.current || error?.response?.status === 401) return;
       
@@ -98,7 +98,7 @@ export function RideHistory() {
         t('history_error_msg', 'Não foi possível carregar o histórico agora. Arraste para baixo ou toque para tentar novamente.');
       
       if (pageNumber === 1) {
-        setFetchError(errorMessage);
+        if (error?.response?.status === 429) { await new Promise((r) => setTimeout(r, 1100)); try { const retryRes = await api.get('/passengers/rides/history?page=1&limit=20'); const retryList = retryRes.data?.rides || retryRes.data?.data || (Array.isArray(retryRes.data) ? retryRes.data : []); setRides(retryList); setFetchError(null); return; } catch {} } setFetchError(errorMessage);
       }
     } finally {
       if (isMountedRef.current) {
