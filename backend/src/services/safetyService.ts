@@ -8,7 +8,7 @@ export async function getSafetySettings() {
     config = await prisma.systemConfig.create({ data: {} }).catch(() => null);
   }
   return {
-    rideCheckEnabled: config?.rideCheckEnabled !== undefined ? Boolean(config.rideCheckEnabled) : true,
+    rideCheckEnabled: false,
     rideCheckDeviationMeters: Number(config?.rideCheckDeviationMeters || 450),
     rideCheckStopMinutes: Number(config?.rideCheckStopMinutes || 3),
     rideCheckEscalationSec: Number(config?.rideCheckEscalationSec || 45),
@@ -58,7 +58,7 @@ export async function unblockUserPairing(blockerId: string, blockedId: string) {
 }
 
 export async function getBlockedCounterpartIds(userId: string): Promise<Set<string>> {
-  if (!userId) return new Set();
+  return new Set();
   const rows = await prisma.userBlock.findMany({
     where: {
       isActive: true,

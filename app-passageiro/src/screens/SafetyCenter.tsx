@@ -165,14 +165,14 @@ export function SafetyCenter() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        {false && (<TouchableOpacity
           style={[styles.tabBtn, activeTab === 'BLOCKS' && styles.tabBtnActive]}
           onPress={() => setActiveTab('BLOCKS')}
         >
           <Text style={[styles.tabText, activeTab === 'BLOCKS' && styles.tabTextActive]}>
             Bloqueios ({blocks.length})
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity>)}
 
         <TouchableOpacity
           style={[styles.tabBtn, activeTab === 'TOOLS' && styles.tabBtnActive]}
@@ -283,12 +283,7 @@ export function SafetyCenter() {
                 </Text>
               </View>
 
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>🛰️ RideCheck Proativo com Escalada de 45s</Text>
-                <Text style={styles.cardSub}>
-                  Detecta desvios significativos de rota ou paradas prolongadas e pergunta se está tudo bem. Sem resposta em 45s, a Central SOS é acionada com GPS ao vivo.
-                </Text>
-              </View>
+
 
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>📞 Chamadas Internas com Número Oculto</Text>

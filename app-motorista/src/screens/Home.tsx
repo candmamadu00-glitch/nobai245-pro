@@ -2696,7 +2696,7 @@ export function Home() {
     requestImmediateHelp,
   } = useRideCheckGuard({
     role: 'DRIVER',
-    isActive: rideState === 'in_progress',
+    isActive: false,
     rideId: activeRideId,
     currentCoords: location?.coords || null,
     routeCoords: routeCoordinates,
@@ -2715,7 +2715,7 @@ export function Home() {
         stars,
         tags,
         comment,
-        blockUser: Boolean(blockUser)
+        blockUser: false
       };
       if (socket && socket.connected) {
         socket.emit('ride:rate', ratingPayload);
@@ -3036,7 +3036,7 @@ export function Home() {
       </View>
 
       <RideCheckAlertModal
-        visible={rideCheckVisible}
+        visible={false}
         reason={rideCheckReason}
         secondsLeft={rideCheckSecondsLeft}
         onConfirmOk={confirmAllGood}

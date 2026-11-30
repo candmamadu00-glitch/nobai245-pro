@@ -3144,7 +3144,7 @@ const handleOpenChat = () => {
     requestImmediateHelp,
   } = useRideCheckGuard({
     role: 'PASSENGER',
-    isActive: rideStatus === 'in_progress',
+    isActive: false,
     rideId: activeRideId,
     currentCoords: driverLocation || passengerLocation?.coords || null,
     routeCoords: (routeGeometry as any)?.geometry?.coordinates || null,
@@ -3162,7 +3162,7 @@ const handleOpenChat = () => {
         stars,
         tags,
         comment,
-        blockUser: Boolean(blockUser)
+        blockUser: false
       };
       rateDriver(ratingPayload);
       api.post('/passengers/rides/rate', ratingPayload)
@@ -6298,7 +6298,7 @@ const handleOpenChat = () => {
       />
 
       <RideCheckAlertModal
-        visible={rideCheckVisible}
+        visible={false}
         reason={rideCheckReason}
         secondsLeft={rideCheckSecondsLeft}
         onConfirmOk={confirmAllGood}

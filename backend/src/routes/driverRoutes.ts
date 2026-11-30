@@ -135,7 +135,8 @@ driverRoutes.get('/safety-config', async (_req, res) => {
   return res.json({ success: true, config: cfg });
 });
 
-driverRoutes.post('/ridecheck', async (req: any, res) => {
+driverRoutes.post('/ridecheck', async (_req: any, res) => { return res.status(200).json({ success: true, disabled: true }); });
+driverRoutes.post('/ridecheck-disabled', async (req: any, res) => {
   try {
     const userId = req.user?.id;
     const { rideId, alertType, latitude, longitude, details } = req.body || {};
@@ -199,7 +200,8 @@ driverRoutes.delete('/emergency-contacts/:contactId', async (req: any, res) => {
   }
 });
 
-driverRoutes.get('/blocked-passengers', async (req: any, res) => {
+driverRoutes.get('/blocked-passengers', async (_req: any, res) => { return res.json({ success: true, blocks: [] }); });
+driverRoutes.get('/blocked-passengers-disabled', async (req: any, res) => {
   try {
     const list = await listMyBlockedUsers(req.user?.id, 'DRIVER');
     return res.json({ success: true, blocks: list });
@@ -208,7 +210,8 @@ driverRoutes.get('/blocked-passengers', async (req: any, res) => {
   }
 });
 
-driverRoutes.post('/blocked-passengers', async (req: any, res) => {
+driverRoutes.post('/blocked-passengers', async (_req: any, res) => { return res.status(200).json({ success: true, disabled: true }); });
+driverRoutes.post('/blocked-passengers-disabled', async (req: any, res) => {
   try {
     const { passengerId, rideId, reason } = req.body || {};
     if (!passengerId) return res.status(400).json({ error: 'ID do passageiro obrigatório.' });

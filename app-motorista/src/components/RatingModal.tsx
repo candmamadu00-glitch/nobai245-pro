@@ -175,7 +175,7 @@ export const RatingModal = memo(function RatingModal({
                     editable={!isSubmitting}
                   />
 
-                  <TouchableOpacity
+                  {false && (<TouchableOpacity
                     style={[styles.blockCard, blockUser && styles.blockCardActive]}
                     onPress={() => setBlockUser((prev) => !prev)}
                     activeOpacity={0.8}
@@ -194,7 +194,7 @@ export const RatingModal = memo(function RatingModal({
                         Bloqueia apenas o pareamento entre vocês; o cliente segue ativo na plataforma.
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </TouchableOpacity>)}
 
                   <TouchableOpacity 
                     style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]} 
