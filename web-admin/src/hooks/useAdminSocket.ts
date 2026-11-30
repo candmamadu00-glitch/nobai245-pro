@@ -8,6 +8,9 @@ export interface SosAlertPayload {
   userType: 'PASSENGER' | 'DRIVER';
   passengerId?: string;
   driverId?: string;
+  alertType?: 'MANUAL_SOS' | 'RIDECHECK_DEVIATION' | 'RIDECHECK_STOP' | 'RIDECHECK_UNANSWERED' | string;
+  details?: string | null;
+  resolvedNotes?: string | null;
   lat: number;
   lng: number;
   status: 'ACTIVE' | 'RESOLVED' | 'FALSE_ALARM';
@@ -283,7 +286,7 @@ export function useAdminSocket(adminId?: string, token?: string) {
       pushNotification({
         id: `sos-${sosData?.id || (sosData as any)?.sosId || Date.now()}`,
         category: 'SOS',
-        title: `EMERGÊNCIA SOS — ${actor.toUpperCase()}`,
+        title: sosData?.alertType && sosData.alertType !== 'MANUAL_SOS' ? `ALERTA RIDECHECK — ${actor.toUpperCase()}` : `EMERGÊNCIA SOS — ${actor.toUpperCase()}`,
         message: `${name} acionou o botão de pânico! Atendimento imediato necessário.`,
         route: '/sos',
         severity: 'critical',

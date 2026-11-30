@@ -1,3 +1,4 @@
+import { getSafetySettings, blockUserPairing, unblockUserPairing, listMyBlockedUsers, reportRideCheckIncident } from '../services/safetyService';
 import { buildAndBroadcastSos } from '../controllers/AdminSosController';
 import { prisma } from '../config/prisma';
 import { Router } from 'express';
@@ -150,6 +151,80 @@ passengerRoutes.delete('/me', (req, res) => authController.deleteAccount(req, re
 passengerRoutes.get('/tickets/me', (req, res) => ticketController.getMyTickets(req, res));
 passengerRoutes.post('/tickets', (req, res) => ticketController.create(req, res));
 passengerRoutes.post('/tickets/:ticketId/reply', (req, res) => ticketController.reply(req, res));
+
+// 🛡️ Segurança Proativa (RideCheck), Bloqueio Pessoal de Motoristas & Contatos
+passengerRoutes.get('/safety-config', async (_req, res) => {
+  const cfg = await getSafetySettings();
+  return res.json({ success: true, config: cfg });
+});
+
+passengerRoutes.post('/ridecheck', async (req: any, res) => {
+  try {
+    const userId = req.user?.id;
+    const { rideId, alertType, latitude, longitude, details } = req.body || {};
+    const alert = await reportRideCheckIncident({
+      io: req.app.get('io'),
+      rideId,
+      userId,
+      userType: 'PASSENGER',
+      alertType: alertType || 'RIDECHECK_DEVIATION',
+      lat: Number(latitude || 0),
+      lng: Number(longitude || 0),
+      details,
+    });
+    return res.status(201).json({ success: true, alertId: alert.id });
+  } catch (err) {
+    console.error('❌ [PASSENGER_RIDECHECK_ERROR]', err);
+    return res.status(500).json({ error: 'Falha ao registrar verificação de segurança.' });
+  }
+});
+
+passengerRoutes.get('/blocked-drivers', async (req: any, res) => {
+  try {
+    const list = await listMyBlockedUsers(req.user?.id, 'PASSENGER');
+    return res.json({ success: true, blocks: list });
+  } catch {
+    return res.status(500).json({ error: 'Erro ao listar motoristas bloqueados.' });
+  }
+});
+
+passengerRoutes.post('/blocked-drivers', async (req: any, res) => {
+  try {
+    const { driverId, rideId, reason } = req.body || {};
+    if (!driverId) return res.status(400).json({ error: 'ID do motorista obrigatório.' });
+    const block = await blockUserPairing({
+      blockerId: req.user?.id,
+      blockerType: 'PASSENGER',
+      blockedId: String(driverId),
+      blockedType: 'DRIVER',
+      rideId: rideId ? String(rideId) : null,
+      reason: reason ? String(reason) : 'Preferência pessoal do passageiro',
+    });
+    return res.status(201).json({ success: true, block });
+  } catch (err: any) {
+    return res.status(400).json({ error: err?.message || 'Erro ao bloquear pareamento.' });
+  }
+});
+
+passengerRoutes.delete('/blocked-drivers/:driverId', async (req: any, res) => {
+  try {
+    await unblockUserPairing(req.user?.id, String(req.params.driverId));
+    return res.json({ success: true });
+  } catch {
+    return res.status(500).json({ error: 'Erro ao desbloquear motorista.' });
+  }
+});
+
+passengerRoutes.delete('/emergency-contacts/:contactId', async (req: any, res) => {
+  try {
+    await prisma.emergencyContact.deleteMany({
+      where: { id: String(req.params.contactId), passengerId: req.user?.id },
+    });
+    return res.json({ success: true });
+  } catch {
+    return res.status(500).json({ error: 'Erro ao remover contato de emergência.' });
+  }
+});
 
 export { passengerRoutes };
 export default passengerRoutes;

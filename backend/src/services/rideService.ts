@@ -425,6 +425,8 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
   estimatedDurationMin?: number;
   couponCode?: string;
   useCorporateAccount?: boolean;
+    requireStartPin?: boolean;
+    requireFinishPin?: boolean;
 }) {
   console.log(`📡 [CREATE_RIDE] Iniciando criação de corrida para Passageiro ID: ${passengerId}`);
   const {
@@ -592,8 +594,10 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
   const initialStatus = effectiveIsMobileMoney ? RideStatus.AWAITING_PAYMENT : RideStatus.SEARCHING;
   const initialTxStatus = TransactionStatus.PENDING;
 
-  const startOtp = Math.floor(1000 + Math.random() * 9000).toString();
-  const finishOtp: string | null = null;
+  const useStartPin = data.requireStartPin !== undefined ? Boolean(data.requireStartPin) : true;
+  const useFinishPin = data.requireFinishPin !== undefined ? Boolean(data.requireFinishPin) : true;
+  const startOtp = useStartPin ? Math.floor(1000 + Math.random() * 9000).toString() : null;
+  const finishOtp = useFinishPin ? Math.floor(1000 + Math.random() * 9000).toString() : null;
 
   const formattedStops = stops.map((s, idx) => ({
     ...s,
@@ -1062,12 +1066,18 @@ export async function startRideLogic(rideId: string, driverId: string, otpInput:
     throw new Error('STATE_CONFLICT: Esta corrida já foi encerrada.');
   }
 
-  const cleanOtpInput = String(otpInput || '').trim().padStart(4, '0');
-  const cleanStartOtp = String(ride.startOtp || '').trim().padStart(4, '0');
+  if (ride.startOtp) {
+    const cleanInputRaw = String(otpInput || '').trim();
+    if (!cleanInputRaw) {
+      throw new Error('INVALID_OTP: O código PIN de embarque/coleta é obrigatório.');
+    }
+    const cleanOtpInput = cleanInputRaw.padStart(4, '0');
+    const cleanStartOtp = String(ride.startOtp).trim().padStart(4, '0');
 
-  if (cleanStartOtp && cleanStartOtp !== cleanOtpInput) {
-    console.error(`❌ [START_RIDE_ERROR] PIN incorreto! Esperado: "${cleanStartOtp}", Recebido: "${cleanOtpInput}"`);
-    throw new Error('INVALID_OTP: O código PIN informado está incorreto.');
+    if (cleanStartOtp !== cleanOtpInput) {
+      console.error(`❌ [START_RIDE_ERROR] PIN incorreto! Esperado: "${cleanStartOtp}", Recebido: "${cleanOtpInput}"`);
+      throw new Error('INVALID_OTP: O código PIN informado está incorreto.');
+    }
   }
 
   const updatedRide = await prisma.$transaction(async (tx) => {
@@ -1210,13 +1220,17 @@ export async function finalizeRideAndCharge(
   }
 
   const rideFinishOtp = (ride as any).finishOtp;
-  if (rideFinishOtp && finishOtpInput && String(finishOtpInput).trim().length > 0) {
-    const cleanInput = String(finishOtpInput).trim().padStart(4, '0');
+  if (rideFinishOtp) {
+    const cleanInputRaw = String(finishOtpInput || '').trim();
+    if (!cleanInputRaw) {
+      throw new Error('FINISH_OTP_REQUIRED: Informe o código PIN de 4 dígitos de entrega/chegada para concluir.');
+    }
+    const cleanInput = cleanInputRaw.padStart(4, '0');
     const cleanDbOtp = String(rideFinishOtp).trim().padStart(4, '0');
 
     if (cleanDbOtp !== cleanInput) {
       console.error(`❌ [FINALIZE_ERROR] PIN de confirmação incorreto! Esperado: "${cleanDbOtp}", Informado: "${cleanInput}"`);
-      throw new Error('INVALID_OTP: O código PIN de confirmação informado está incorreto.');
+      throw new Error('INVALID_OTP: O código PIN de entrega/chegada informado está incorreto.');
     }
   }
 
@@ -2110,7 +2124,7 @@ export async function submitRatingLogic(data: {
         _count: { stars: true }
       });
 
-      const avgStars = Number(agg._avg.stars || 5.0);
+      const avgStars = Number((agg._avg.stars ?? stars ?? 5.0).toFixed(2));
       const countStars = Number(agg._count.stars || 0);
 
       await tx.driver.update({
@@ -2127,7 +2141,7 @@ export async function submitRatingLogic(data: {
         _count: { stars: true }
       });
 
-      const avgStars = Number(agg._avg.stars || 5.0);
+      const avgStars = Number((agg._avg.stars ?? stars ?? 5.0).toFixed(2));
       const countStars = Number(agg._count.stars || 0);
 
       await tx.passenger.update({

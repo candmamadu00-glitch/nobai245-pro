@@ -13,7 +13,7 @@ interface RatingModalProps {
   targetName: string;
   isDriverEvaluating?: boolean;
   onClose?: () => void;
-  onSubmit: (stars: number, tags: string[], comment: string) => Promise<void> | void;
+  onSubmit: (stars: number, tags: string[], comment: string, blockUser?: boolean) => Promise<void> | void;
 }
 
 const TAGS_AVALIAR_MOTORISTA = ['VEICULO_LIMPO', 'BOM_MOTORISTA', 'PONTUAL', 'DIRECAO_SEGURA', 'RESPEITOSO'];
@@ -39,6 +39,7 @@ export const RatingModal = memo(function RatingModal({
   const [stars, setStars] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
+  const [blockUser, setBlockUser] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableTags = isDriverEvaluating ? TAGS_AVALIAR_CLIENTE : TAGS_AVALIAR_MOTORISTA;
@@ -56,10 +57,11 @@ export const RatingModal = memo(function RatingModal({
     setIsSubmitting(true);
     
     try {
-      await onSubmit(stars, selectedTags, comment);
+      await onSubmit(stars, selectedTags, comment, blockUser);
       setStars(5);
       setSelectedTags([]);
       setComment('');
+      setBlockUser(false);
     } catch (error) {
       console.warn('Erro ao submeter avaliação', error);
     } finally {
@@ -173,6 +175,27 @@ export const RatingModal = memo(function RatingModal({
                     editable={!isSubmitting}
                   />
 
+                  <TouchableOpacity
+                    style={[styles.blockCard, blockUser && styles.blockCardActive]}
+                    onPress={() => setBlockUser((prev) => !prev)}
+                    activeOpacity={0.8}
+                    disabled={isSubmitting}
+                  >
+                    <Ionicons
+                      name={blockUser ? 'checkbox' : 'square-outline'}
+                      size={20}
+                      color={blockUser ? '#DC2626' : '#64748B'}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.blockTitle, blockUser && { color: '#991B1B' }]}>
+                        Não aceitar mais corridas deste passageiro
+                      </Text>
+                      <Text style={styles.blockSub}>
+                        Bloqueia apenas o pareamento entre vocês; o cliente segue ativo na plataforma.
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+
                   <TouchableOpacity 
                     style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]} 
                     onPress={handleSubmit} 
@@ -262,4 +285,8 @@ const styles = StyleSheet.create({
   },
   submitButtonDisabled: { backgroundColor: '#FDE047', opacity: 0.7 },
   submitButtonText: { color: '#0F172A', fontWeight: '900', fontSize: 16 },
+  blockCard: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 16 },
+  blockCardActive: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  blockTitle: { fontSize: 13, fontWeight: '800', color: '#1E293B' },
+  blockSub: { fontSize: 11, color: '#64748B', marginTop: 2 },
 });

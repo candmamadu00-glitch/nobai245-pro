@@ -31,6 +31,11 @@ export class AdminSettingsControllerClass {
       if (body.globalSurgeMultiplier !== undefined) cleanData.globalSurgeMultiplier = Number(body.globalSurgeMultiplier) || 1.0;
       if (body.minDriverBalanceXof !== undefined) cleanData.minDriverBalanceXof = Number(body.minDriverBalanceXof) || 0;
       if (body.autoBlockExpiredDocs !== undefined) cleanData.autoBlockExpiredDocs = Boolean(body.autoBlockExpiredDocs);
+      if (body.rideCheckEnabled !== undefined) cleanData.rideCheckEnabled = Boolean(body.rideCheckEnabled);
+      if (body.rideCheckDeviationMeters !== undefined) cleanData.rideCheckDeviationMeters = Math.max(150, Math.min(3000, Number(body.rideCheckDeviationMeters) || 450));
+      if (body.rideCheckStopMinutes !== undefined) cleanData.rideCheckStopMinutes = Math.max(1, Math.min(30, Number(body.rideCheckStopMinutes) || 3));
+      if (body.rideCheckEscalationSec !== undefined) cleanData.rideCheckEscalationSec = Math.max(15, Math.min(180, Number(body.rideCheckEscalationSec) || 45));
+      if (body.requirePinByDefault !== undefined) cleanData.requirePinByDefault = Boolean(body.requirePinByDefault);
 
       let config = await prisma.systemConfig.findFirst();
 

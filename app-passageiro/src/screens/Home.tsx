@@ -30,6 +30,8 @@ import {
 } from '../services/passengerSocket';
 import { CancelModal } from '../components/CancelModal';
 import { RatingModal } from '../components/RatingModal';
+import { RideCheckAlertModal } from '../components/RideCheckAlertModal';
+import { useRideCheckGuard } from '../hooks/useRideCheckGuard';
 import { ChatModal } from '../components/ChatModal';
 import { InAppCallModal, CallDirection } from '../components/InAppCallModal';
 import { SOSModal } from '../components/SOSModal';
@@ -511,6 +513,33 @@ export function Home() {
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
   const rideStatusRef = useRef<string>('idle');
   const [startOtp, setStartOtp] = useState<string>('');
+  const [finishOtp, setFinishOtp] = useState<string>('');
+  const [requireStartPin, setRequireStartPin] = useState<boolean>(true);
+  const [requireFinishPin, setRequireFinishPin] = useState<boolean>(true);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@nobai245:pin_security_prefs')
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.requireStartPin === 'boolean') setRequireStartPin(parsed.requireStartPin);
+        if (typeof parsed.requireFinishPin === 'boolean') setRequireFinishPin(parsed.requireFinishPin);
+      })
+      .catch(() => {});
+  }, []);
+
+  const togglePinPreference = (pinType: 'start' | 'finish') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (pinType === 'start') {
+      const next = !requireStartPin;
+      setRequireStartPin(next);
+      AsyncStorage.setItem('@nobai245:pin_security_prefs', JSON.stringify({ requireStartPin: next, requireFinishPin })).catch(() => {});
+    } else {
+      const next = !requireFinishPin;
+      setRequireFinishPin(next);
+      AsyncStorage.setItem('@nobai245:pin_security_prefs', JSON.stringify({ requireStartPin, requireFinishPin: next })).catch(() => {});
+    }
+  };
   const [acceptedAt, setAcceptedAt] = useState<Date | null>(null);
   const [isMapMoving, setIsMapMoving] = useState(false);
   const [passengerLocation, setPassengerLocation] = useState<Location.LocationObject | null>(null);
@@ -696,6 +725,8 @@ useEffect(() => {
     setDriverLocation(null);
     setDriverEta(null);
     setStartOtp('');
+  setFinishOtp('');
+    setFinishOtp('');
     setRouteGeometry(null);
     setIsSearchingRide(false);
 
@@ -739,6 +770,7 @@ const handleFullCancelAndReset = useCallback(() => {
   setDriverLocation(null);
   setDriverEta(null);
   setStartOtp('');
+  setFinishOtp('');
   setIsSearchingRide(false);
 
   // 4. Limpa temporizadores e armazenamento local
@@ -797,6 +829,7 @@ const handleFullCancelAndReset = useCallback(() => {
       extraStopReferencePoint?: string;
       dropoffReferencePoint?: string;
       startOtp?: string;
+      finishOtp?: string;
       estimatedPrice?: number | null;
       estimatedDistance?: number | null;
     }
@@ -817,6 +850,7 @@ const handleFullCancelAndReset = useCallback(() => {
           extraStopReferencePoint: extraData?.extraStopReferencePoint ?? extraStopReferencePoint,
           dropoffReferencePoint: extraData?.dropoffReferencePoint ?? dropoffReferencePoint,
           startOtp: extraData?.startOtp ?? startOtp,
+          finishOtp: extraData?.finishOtp ?? finishOtp,
           estimatedPrice: extraData?.estimatedPrice ?? estimatedPrice,
           estimatedDistance: extraData?.estimatedDistance ?? estimatedDistance,
 
@@ -1434,6 +1468,7 @@ const handleOpenChat = () => {
 
         const otpCode = String(ride.startOtp || ride.otpPin || ride.pin || '');
         if (otpCode) setStartOtp(otpCode);
+        if (ride.finishOtp) setFinishOtp(String(ride.finishOtp));
 
         const parsedDriver = extractDriverInfo(ride, otpCode);
         if (parsedDriver) {
@@ -1496,6 +1531,7 @@ const handleOpenChat = () => {
           dropoffCoords: dCoords,
           dropoffAddress: ride.destinationAddress,
           startOtp: otpCode,
+          finishOtp: String(ride.finishOtp || ''),
           estimatedPrice: ride.priceXof ? Number(ride.priceXof) : null,
           estimatedDistance: ride.distanceKm ? Number(ride.distanceKm) : null,
         });
@@ -2107,6 +2143,7 @@ const handleOpenChat = () => {
               setShowExtraStop(true);
             }
             if (parsed.startOtp) setStartOtp(parsed.startOtp);
+            if (parsed.finishOtp) setFinishOtp(parsed.finishOtp);
             if (parsed.estimatedPrice) setEstimatedPrice(parsed.estimatedPrice);
             if (parsed.estimatedDistance) setEstimatedDistance(parsed.estimatedDistance);
 
@@ -2231,6 +2268,8 @@ const handleOpenChat = () => {
 
           const otpCode = String(ride.startOtp || ride.otpPin || ride.pin || '');
           if (otpCode) setStartOtp(otpCode);
+          if (ride.finishOtp) setFinishOtp(String(ride.finishOtp));
+        if (ride.finishOtp) setFinishOtp(String(ride.finishOtp));
 
               const parsedDriver = extractDriverInfo(ride, otpCode);
               if (parsedDriver) {
@@ -2260,6 +2299,7 @@ const handleOpenChat = () => {
                 persistRideState(ride.id, mappedRecoveredStatus, {
                   driverInfo: parsedDriver,
                   startOtp: otpCode,
+          finishOtp: String(ride.finishOtp || ''),
                   estimatedPrice: recoveredPrice > 0 ? Math.round(recoveredPrice) : estimatedPrice,
                   estimatedDistance: recoveredDist > 0 ? recoveredDist : estimatedDistance,
                 });
@@ -2288,6 +2328,7 @@ const handleOpenChat = () => {
       notifiedLocalRideEventsRef.current.add(acceptedEventSig);
 
       setStartOtp(otpCode);
+      if (data?.finishOtp) setFinishOtp(String(data.finishOtp));
       setActiveRideId(data.rideId || data.id);
       activeRideIdRef.current = data.rideId || data.id;
 
@@ -2964,6 +3005,8 @@ const handleOpenChat = () => {
         guestPhone: isForAnotherPerson ? guestPhone : undefined,
         recipientName: mappedServiceType === 'DELIVERY' && isForAnotherPerson ? guestName : undefined,
         deliveryNotes: mappedServiceType === 'DELIVERY' ? (dropoffReferencePoint.trim() || pickupReferencePoint.trim() || undefined) : undefined,
+        requireStartPin,
+        requireFinishPin,
 
         estimatedPrice: finalPriceXof,
         priceXof: finalPriceXof,
@@ -3093,7 +3136,22 @@ const handleOpenChat = () => {
     }
   }, [rideStatus, bookingStep]);
 
-  const handleSubmitRating = useCallback((stars: number, tags: string[], comment: string) => {
+  const {
+    rideCheckVisible,
+    rideCheckReason,
+    rideCheckSecondsLeft,
+    confirmAllGood,
+    requestImmediateHelp,
+  } = useRideCheckGuard({
+    role: 'PASSENGER',
+    isActive: rideStatus === 'in_progress',
+    rideId: activeRideId,
+    currentCoords: driverLocation || passengerLocation?.coords || null,
+    routeCoords: (routeGeometry as any)?.geometry?.coordinates || null,
+    onAutoEscalated: () => setShowSosModal(true),
+  });
+
+  const handleSubmitRating = useCallback((stars: number, tags: string[], comment: string, blockUser?: boolean) => {
     const targetRideId = activeRideIdRef.current || activeRideId;
     if (targetRideId && driverInfo?.id && user?.id) {
       const ratingPayload = {
@@ -3103,7 +3161,8 @@ const handleOpenChat = () => {
         receiverId: driverInfo.id,
         stars,
         tags,
-        comment
+        comment,
+        blockUser: Boolean(blockUser)
       };
       rateDriver(ratingPayload);
       api.post('/passengers/rides/rate', ratingPayload)
@@ -3186,6 +3245,7 @@ const handleOpenChat = () => {
   }
 
   const [showSosModal, setShowSosModal] = useState(false);
+  useEffect(() => { clearPassengerLiveRidePill(); }, []); // boot-cleanup
 
   const handleSosPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
@@ -3245,6 +3305,7 @@ const handleOpenChat = () => {
   }
 
   const activeOtpPin = String(startOtp || driverInfo?.startOtp || '');
+  const activeFinishOtpPin = String(finishOtp || '');
   const topHeaderInset = Math.max((insets?.top || 0) + 12, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 12 : 20);
 
   return (
@@ -4233,6 +4294,77 @@ const handleOpenChat = () => {
                   </View>
                 )}
 
+                {/* 🔐 SEGURANÇA POR PIN (PADRÃO ATIVO — PASSAGEIRO PODE DESATIVAR) */}
+                <View style={{ marginTop: 10, backgroundColor: 'rgba(15, 23, 42, 0.72)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.25)' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="shield-checkmark" size={14} color="#EAB308" />
+                      <Text style={{ color: '#F8FAFC', fontSize: 11.5, fontWeight: '800' }}>
+                        {t('pin_security_header', 'Proteção por Código PIN')}
+                      </Text>
+                    </View>
+                    <Text style={{ color: '#94A3B8', fontSize: 10 }}>
+                      {t('tap_to_toggle', 'Toque para alterar')}
+                    </Text>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => togglePinPreference('start')}
+                      activeOpacity={0.8}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: requireStartPin ? 'rgba(16, 185, 129, 0.16)' : 'rgba(30, 41, 59, 0.85)',
+                        borderWidth: 1,
+                        borderColor: requireStartPin ? '#10B981' : 'rgba(148, 163, 184, 0.3)',
+                        borderRadius: 10,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 4 }}>
+                        <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
+                          {serviceType === 'entrega' ? 'PIN Coleta' : 'PIN Embarque'}
+                        </Text>
+                        <Text style={{ color: requireStartPin ? '#34D399' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
+                          {requireStartPin ? 'Ativo (Padrão)' : 'Desativado'}
+                        </Text>
+                      </View>
+                      <Ionicons name={requireStartPin ? 'checkbox' : 'square-outline'} size={18} color={requireStartPin ? '#10B981' : '#64748B'} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => togglePinPreference('finish')}
+                      activeOpacity={0.8}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: requireFinishPin ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.85)',
+                        borderWidth: 1,
+                        borderColor: requireFinishPin ? '#EAB308' : 'rgba(148, 163, 184, 0.3)',
+                        borderRadius: 10,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 4 }}>
+                        <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
+                          {serviceType === 'entrega' ? 'PIN Entrega' : 'PIN Chegada'}
+                        </Text>
+                        <Text style={{ color: requireFinishPin ? '#FACC15' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
+                          {requireFinishPin ? 'Ativo (Padrão)' : 'Desativado'}
+                        </Text>
+                      </View>
+                      <Ionicons name={requireFinishPin ? 'checkbox' : 'square-outline'} size={18} color={requireFinishPin ? '#EAB308' : '#64748B'} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
                 {/* 🔴 BOTÕES DE AÇÃO COM BOTÃO DE CANCELAR */}
                 <View style={styles.actionRow}>
                   <TouchableOpacity
@@ -4296,18 +4428,63 @@ const handleOpenChat = () => {
               </View>
             )}
 
-            {/* 🔑 PIN DE EMBARQUE */}
+            {/* 🔑 PIN DE EMBARQUE / COLETA */}
             {(rideStatus === 'accepted' || rideStatus === 'arrived') && Boolean(activeOtpPin) && (
               <View style={styles.pinCardContainer}>
                 <View style={styles.pinHeader}>
                   <Ionicons name="shield-checkmark-sharp" size={18} color="#10B981" />
-                  <Text style={styles.pinTitle}>{t('boarding_pin_title', 'PIN DE EMBARQUE')}</Text>
+                  <Text style={styles.pinTitle}>
+                    {serviceType === 'entrega' ? t('pickup_pin_title', 'PIN DE COLETA') : t('boarding_pin_title', 'PIN DE EMBARQUE')}
+                  </Text>
                 </View>
-                <Text style={styles.pinSubtitle}>{t('tell_pin_to_driver_msg', 'Fale este código ao motorista para iniciar a corrida')}</Text>
+                <Text style={styles.pinSubtitle}>
+                  {serviceType === 'entrega'
+                    ? 'Informe este código ao entregador na retirada do pacote'
+                    : t('tell_pin_to_driver_msg', 'Fale este código ao motorista para iniciar a corrida')}
+                </Text>
                 <View style={styles.pinDigitsRow}>
                   {activeOtpPin.split('').map((digit, index) => (
                     <View key={`pin-digit-${index}`} style={styles.pinDigitBox}>
                       <Text style={styles.pinDigitText}>{digit}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* 📦 PIN DE ENTREGA / CHEGADA */}
+            {Boolean(activeFinishOtpPin) && (rideStatus === 'in_progress' || ((rideStatus === 'accepted' || rideStatus === 'arrived') && serviceType === 'entrega')) && (
+              <View style={[styles.pinCardContainer, { borderColor: 'rgba(234, 179, 8, 0.45)', backgroundColor: 'rgba(234, 179, 8, 0.12)' }]}>
+                <View style={[styles.pinHeader, { justifyContent: 'space-between', width: '100%' }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="lock-closed" size={17} color="#EAB308" />
+                    <Text style={[styles.pinTitle, { color: '#FACC15' }]}>
+                      {serviceType === 'entrega' ? 'PIN DE ENTREGA' : 'PIN DE CHEGADA'}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      const shareText = serviceType === 'entrega'
+                        ? `📦 *Nô Bai 245 — Código PIN de Entrega:* *${activeFinishOtpPin}*\nInforme este código de 4 dígitos ao motorista somente ao receber a encomenda.`
+                        : `🛡️ *Nô Bai 245 — Código PIN de Chegada:* *${activeFinishOtpPin}*`;
+                      Share.share({ message: shareText }).catch(() => {});
+                    }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#EAB308', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="share-social" size={13} color="#0F172A" />
+                    <Text style={{ color: '#0F172A', fontSize: 11, fontWeight: '900' }}>Enviar PIN</Text>
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.pinSubtitle}>
+                  {serviceType === 'entrega'
+                    ? 'Envie este código ao destinatário para confirmar a entrega no destino'
+                    : 'Informe este código ao motorista ao chegar no destino final'}
+                </Text>
+                <View style={styles.pinDigitsRow}>
+                  {activeFinishOtpPin.split('').map((digit, index) => (
+                    <View key={`finish-pin-digit-${index}`} style={[styles.pinDigitBox, { borderColor: '#EAB308' }]}>
+                      <Text style={[styles.pinDigitText, { color: '#FACC15' }]}>{digit}</Text>
                     </View>
                   ))}
                 </View>
@@ -6099,6 +6276,14 @@ const handleOpenChat = () => {
         visible={showSosModal}
         onClose={() => setShowSosModal(false)}
         currentRideId={activeRideId || undefined}
+        rideInfo={{
+          driverName: driverInfo?.name,
+          licensePlate: driverInfo?.licensePlate,
+          carModel: driverInfo?.carModel,
+          carColor: driverInfo?.carColor,
+          originAddress: pickupAddress,
+          destinationAddress: dropoffAddress,
+        }}
       />
 
       {/* 🛑 MODAL DE CANCELAMENTO */}
@@ -6108,6 +6293,17 @@ const handleOpenChat = () => {
         isPenaltyApplicable={checkPenaltyApplicable()}
         onClose={handleCloseCancelModal}
         onConfirm={handleConfirmCancel}
+      />
+
+      <RideCheckAlertModal
+        visible={rideCheckVisible}
+        reason={rideCheckReason}
+        secondsLeft={rideCheckSecondsLeft}
+        onConfirmOk={confirmAllGood}
+        onNeedHelp={() => {
+          requestImmediateHelp();
+          setShowSosModal(true);
+        }}
       />
 
       {/* ⭐ MODAL DE AVALIAÇÃO COM GORJETA */}

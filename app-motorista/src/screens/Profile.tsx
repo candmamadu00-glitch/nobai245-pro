@@ -815,6 +815,19 @@ export function Profile() {
 
               <TouchableOpacity
                 style={styles.seriesBtn}
+                onPress={() => navigation.navigate('SafetyCenter')}
+              >
+                <View style={[styles.seriesIconBox, { backgroundColor: '#FEE2E2' }]}>
+                  <Ionicons name="shield-checkmark" size={19} color="#DC2626" />
+                </View>
+                <Text style={styles.seriesBtnText}>Central de Segurança & Bloqueios</Text>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <View style={styles.seriesDivider} />
+
+              <TouchableOpacity
+                style={styles.seriesBtn}
                 onPress={() => navigation.navigate('SupportHelp')}
               >
                 <View style={[styles.seriesIconBox, { backgroundColor: '#FEF3C7' }]}>

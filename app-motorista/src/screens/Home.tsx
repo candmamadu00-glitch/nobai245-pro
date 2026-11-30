@@ -29,6 +29,8 @@ import { RatingModal } from '../components/RatingModal';
 import { StartRideOtpModal } from '../components/StartRideOtpModal';
 import { api } from '../services/api';
 import { DriverSOSModal } from '../components/DriverSOSModal';
+import { RideCheckAlertModal } from '../components/RideCheckAlertModal';
+import { useRideCheckGuard } from '../hooks/useRideCheckGuard';
 import { openExternalNavigation } from '../utils/navigationHelper';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { AudioModule, createAudioPlayer } from 'expo-audio';
@@ -167,6 +169,8 @@ export interface IncomingRideData {
   dropoffReferencePoint?: string;
   referencePoint?: string;
   startOtp?: string;
+  hasStartPin?: boolean;
+  hasFinishPin?: boolean;
   serviceType?: 'RIDE' | 'DELIVERY' | 'RENTAL';
   vehicleType?: 'PARTICULAR' | 'TAXI' | 'MOTO' | 'MOTO_CARRO' | 'TOCA_TOCA';
   paymentMethod?: 'ORANGE_MONEY' | 'MTN_MOMO' | 'WALLET' | 'CASH' | 'CORPORATE' | 'CORPORATE_B2B' | string;
@@ -451,6 +455,7 @@ export function Home() {
   const [finishedTargetName, setFinishedTargetName] = useState<string>('');
   const [finishedRideSummary, setFinishedRideSummary] = useState<any>(null);
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showFinishOtpModal, setShowFinishOtpModal] = useState(false);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
   const [showNavSheet, setShowNavSheet] = useState(false);
@@ -637,6 +642,7 @@ export function Home() {
     setShowRatingModal(false);
     setShowReceiptModal(false);
     setShowOtpModal(false);
+    setShowFinishOtpModal(false);
     setIsLoading(false);
     setShowNavSheet(false);
     snapToState(true);
@@ -760,6 +766,8 @@ export function Home() {
             serviceType: activeRide.serviceType || cached?.serviceType || 'RIDE',
             vehicleType: activeRide.vehicleType || cached?.vehicleType,
             startOtp: activeRide.startOtp || activeRide.otpPin || cached?.startOtp,
+            hasStartPin: activeRide.hasStartPin !== undefined ? Boolean(activeRide.hasStartPin) : (cached?.hasStartPin !== undefined ? Boolean(cached.hasStartPin) : true),
+            hasFinishPin: activeRide.hasFinishPin !== undefined ? Boolean(activeRide.hasFinishPin) : (cached?.hasFinishPin !== undefined ? Boolean(cached.hasFinishPin) : true),
             guestName: activeRide.guestName || cached?.guestName,
             guestPhone: activeRide.guestPhone || cached?.guestPhone,
             deliveryNotes: activeRide.deliveryNotes || cached?.deliveryNotes,
@@ -1868,6 +1876,7 @@ export function Home() {
     rideStateRef.current = 'in_progress';
     setRideState('in_progress');
     setShowOtpModal(false);
+    setShowFinishOtpModal(false);
     snapToState(true);
     if (incomingRideRef.current && activeRideIdRef.current) {
       persistActiveRideState(incomingRideRef.current, 'in_progress', activeRideIdRef.current);
@@ -2540,6 +2549,7 @@ export function Home() {
       if (isMountedRef.current) {
         setRideState('in_progress');
         setShowOtpModal(false);
+    setShowFinishOtpModal(false);
         if (incomingRide) persistActiveRideState(incomingRide, 'in_progress', activeRideId);
         setIsLoading(false);
       }
@@ -2556,6 +2566,7 @@ export function Home() {
         } else {
           setRideState('in_progress');
           setShowOtpModal(false);
+    setShowFinishOtpModal(false);
           if (incomingRide) persistActiveRideState(incomingRide, 'in_progress', activeRideId);
           setIsLoading(false);
         }
@@ -2565,14 +2576,25 @@ export function Home() {
     }
   }
 
-  async function handleFinishRide() {
+  async function handleFinishRide(finishOtpCode?: string) {
     if (!activeRideId) return;
+
+    if (incomingRide?.hasFinishPin !== false && !finishOtpCode) {
+      setShowFinishOtpModal(true);
+      return;
+    }
+
     setIsLoading(true);
 
     const rideToFinish = activeRideId;
     const fallbackLat = Number(location?.coords?.latitude || incomingRide?.destinationLat || BISSAU_CENTER_LAT);
     const fallbackLng = Number(location?.coords?.longitude || incomingRide?.destinationLng || BISSAU_CENTER_LNG);
-    const payload = { rideId: rideToFinish, dropoffLat: fallbackLat, dropoffLng: fallbackLng };
+    const payload = {
+      rideId: rideToFinish,
+      dropoffLat: fallbackLat,
+      dropoffLng: fallbackLng,
+      ...(finishOtpCode ? { finishOtp: finishOtpCode } : {}),
+    };
 
     const finalPrice = Number(incomingRide?.priceXof || incomingRide?.estimatedPrice || 0);
     const paymentMethod = incomingRide?.paymentMethod || 'CASH';
@@ -2597,10 +2619,12 @@ export function Home() {
     const httpFinishPromise = api.post(`/drivers/rides/${rideToFinish}/finish`, {
       finalLat: fallbackLat,
       finalLng: fallbackLng,
+      ...(finishOtpCode ? { finishOtp: finishOtpCode } : {}),
     }).catch(() =>
       api.post(`/rides/${rideToFinish}/finish`, {
         finalLat: fallbackLat,
         finalLng: fallbackLng,
+        ...(finishOtpCode ? { finishOtp: finishOtpCode } : {}),
       })
     );
 
@@ -2616,7 +2640,11 @@ export function Home() {
             }
           } catch {}
           setIsLoading(false);
-          Alert.alert('Aviso ao Finalizar', response.message || 'Não foi possível concluir a corrida.');
+          const errMsg = String(response.message || 'Não foi possível concluir a corrida.');
+          if (errMsg.includes('OTP') || errMsg.includes('PIN')) {
+            setShowFinishOtpModal(true);
+          }
+          Alert.alert('PIN de Entrega / Chegada', errMsg.replace(/^(FINISH_OTP_REQUIRED|INVALID_OTP):\s*/i, ''));
           return;
         }
         if (err) {
@@ -2658,7 +2686,22 @@ export function Home() {
     );
   }
 
-  function handleSubmitRating(stars: number, tags: string[], comment: string) {
+  const {
+    rideCheckVisible,
+    rideCheckReason,
+    rideCheckSecondsLeft,
+    confirmAllGood,
+    requestImmediateHelp,
+  } = useRideCheckGuard({
+    role: 'DRIVER',
+    isActive: rideState === 'in_progress',
+    rideId: activeRideId,
+    currentCoords: location?.coords || null,
+    routeCoords: routeCoordinates,
+    onAutoEscalated: () => setShowSosModal(true),
+  });
+
+  function handleSubmitRating(stars: number, tags: string[], comment: string, blockUser?: boolean) {
     const rideToRate = finishedRideId || activeRideId;
     const passengerTargetId = incomingRide?.passengerId || (incomingRide as any)?.passenger?.id;
     if (rideToRate && passengerTargetId && driver?.id) {
@@ -2669,7 +2712,8 @@ export function Home() {
         receiverId: passengerTargetId,
         stars,
         tags,
-        comment
+        comment,
+        blockUser: Boolean(blockUser)
       };
       if (socket && socket.connected) {
         socket.emit('ride:rate', ratingPayload);
@@ -2989,6 +3033,16 @@ export function Home() {
         )}
       </View>
 
+      <RideCheckAlertModal
+        visible={rideCheckVisible}
+        reason={rideCheckReason}
+        secondsLeft={rideCheckSecondsLeft}
+        onConfirmOk={confirmAllGood}
+        onNeedHelp={() => {
+          requestImmediateHelp();
+          setShowSosModal(true);
+        }}
+      />
       <DriverSOSModal visible={showSosModal} onClose={() => setShowSosModal(false)} currentRideId={activeRideId} />
       <RatingModal visible={showRatingModal} targetName={finishedTargetName} isDriverEvaluating={true} onClose={() => setShowRatingModal(false)} onSubmit={handleSubmitRating} />
 
@@ -3368,17 +3422,27 @@ export function Home() {
                 {rideState === 'arrived' && (
                   <TouchableOpacity
                     style={[styles.actionBtnPrimary, { backgroundColor: '#10B981' }]}
-                    onPress={() => setShowOtpModal(true)}
+                    onPress={() => {
+                      if (incomingRide?.hasStartPin === false) {
+                        handleStartRideWithOtp('');
+                      } else {
+                        setShowOtpModal(true);
+                      }
+                    }}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.actionBtnText}>{t('enter_pin_start_upper', 'INSERIR PIN / INICIAR')}</Text>
+                    <Text style={styles.actionBtnText}>
+                      {incomingRide?.hasStartPin === false
+                        ? (incomingRide?.serviceType === 'DELIVERY' ? 'INICIAR ENTREGA' : 'INICIAR VIAGEM')
+                        : t('enter_pin_start_upper', 'INSERIR PIN / INICIAR')}
+                    </Text>
                   </TouchableOpacity>
                 )}
 
                 {rideState === 'in_progress' && (
                   <TouchableOpacity
                     style={[styles.actionBtnPrimary, { backgroundColor: '#EAB308' }, isLoading && { opacity: 0.75 }]}
-                    onPress={handleFinishRide}
+                    onPress={() => handleFinishRide()}
                     disabled={isLoading}
                     activeOpacity={0.85}
                   >
@@ -3777,8 +3841,30 @@ export function Home() {
 
       <StartRideOtpModal
         visible={showOtpModal}
+        title={incomingRide?.serviceType === 'DELIVERY' ? 'Digite o PIN de Coleta' : 'Digite o PIN de Embarque'}
+        subtitle={
+          incomingRide?.serviceType === 'DELIVERY'
+            ? 'Solicite o código de 4 dígitos de coleta antes de iniciar a entrega.'
+            : 'Solicite o código de 4 dígitos ao passageiro para iniciar a viagem com segurança.'
+        }
         onCancel={() => setShowOtpModal(false)}
         onSubmitOtp={handleStartRideWithOtp}
+      />
+
+      <StartRideOtpModal
+        visible={showFinishOtpModal}
+        title={incomingRide?.serviceType === 'DELIVERY' ? 'Digite o PIN de Entrega' : 'Digite o PIN de Chegada'}
+        subtitle={
+          incomingRide?.serviceType === 'DELIVERY'
+            ? 'Solicite o código de 4 dígitos ao destinatário para confirmar a entrega com segurança.'
+            : 'Solicite o código de 4 dígitos de chegada ao passageiro para finalizar a viagem.'
+        }
+        confirmLabel="Confirmar e Finalizar"
+        onCancel={() => setShowFinishOtpModal(false)}
+        onSubmitOtp={(pin) => {
+          setShowFinishOtpModal(false);
+          handleFinishRide(pin);
+        }}
       />
 
       <CancelModal

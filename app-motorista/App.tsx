@@ -21,6 +21,7 @@ import { Earnings } from './src/screens/Earnings';
 import { SupportHelp } from './src/screens/SupportHelp';
 import { VehicleSettings } from './src/screens/VehicleSettings';
 import { Wallet } from './src/screens/Wallet';
+import { SafetyCenter } from './src/screens/SafetyCenter';
 import { ForgotPassword } from './src/screens/ForgotPassword';
 // 📍 IMPORTAÇÃO DA TELA DE MAPEAMENTO DE BAIRROS
 import CollectorScreen from './src/screens/CollectorScreen';
@@ -158,6 +159,7 @@ function AppContent() {
           <Stack.Screen name="SupportHelp" component={SupportHelp} />
           <Stack.Screen name="VehicleSettings" component={VehicleSettings} />
           <Stack.Screen name="Wallet" component={Wallet} />
+          <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           {/* 📍 ROTA PARA CADASTRO DE BAIRROS E PONTOS EM CAMPO */}
           <Stack.Screen name="Collector" component={CollectorScreen} />
         </>

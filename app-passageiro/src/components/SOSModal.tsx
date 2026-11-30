@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,24 +8,133 @@ import {
   Alert,
   ActivityIndicator,
   Linking,
-  Platform
+  Platform,
+  Share
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { triggerSOS } from '../services/socket';
 
+const CONTACTS_CACHE_KEY = '@nobai245:emergency_contacts_cache';
+
+export interface ActiveRideSafetyInfo {
+  driverName?: string;
+  licensePlate?: string;
+  carModel?: string;
+  carColor?: string;
+  originAddress?: string;
+  destinationAddress?: string;
+}
+
 interface SOSModalProps {
   visible: boolean;
   onClose: () => void;
   currentRideId?: string;
+  rideInfo?: ActiveRideSafetyInfo;
 }
 
-export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
+export function SOSModal({ visible, onClose, currentRideId, rideInfo }: SOSModalProps) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  const [contacts, setContacts] = useState<Array<{ id: string; name: string; phone: string }>>([]);
+
+  useEffect(() => {
+    if (!visible) return;
+    AsyncStorage.getItem(CONTACTS_CACHE_KEY)
+      .then((raw) => {
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setContacts(parsed);
+        }
+      })
+      .catch(() => {});
+
+    api.get('/passengers/emergency-contacts')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : Array.isArray(res.data?.contacts) ? res.data.contacts : [];
+        setContacts(list);
+        AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(list)).catch(() => {});
+      })
+      .catch(() => {});
+  }, [visible]);
+
+  const getCurrentCoords = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') return null;
+
+    let location: Location.LocationObject | null = null;
+    try {
+      location = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+      ]);
+    } catch {}
+    if (!location?.coords) {
+      location = await Location.getLastKnownPositionAsync().catch(() => null);
+    }
+    if (!location?.coords) return null;
+    return {
+      lat: Number(location.coords.latitude),
+      lng: Number(location.coords.longitude),
+    };
+  };
+
+  const buildEmergencyTripMessage = (lat?: number | null, lng?: number | null) => {
+    const mapsLink = lat && lng ? `https://www.google.com/maps?q=${lat},${lng}` : 'https://maps.google.com';
+    const lines = [
+      '🛡️ *ALERTA DE SEGURANÇA — NÔ BAI 245*',
+      'Estou compartilhando minha viagem e localização em tempo real com você:',
+    ];
+    if (rideInfo?.driverName) lines.push(`• Motorista: ${rideInfo.driverName}`);
+    if (rideInfo?.licensePlate) lines.push(`• Placa: ${rideInfo.licensePlate}`);
+    const carDesc = [rideInfo?.carModel, rideInfo?.carColor].filter(Boolean).join(' • ');
+    if (carDesc) lines.push(`• Veículo: ${carDesc}`);
+    if (rideInfo?.originAddress) lines.push(`• Origem: ${rideInfo.originAddress}`);
+    if (rideInfo?.destinationAddress) lines.push(`• Destino: ${rideInfo.destinationAddress}`);
+    lines.push(`📍 Localização GPS ao vivo: ${mapsLink}`);
+    return lines.join('\n');
+  };
+
+  const openContactAlertChannel = async (
+    targetContact: { name: string; phone: string } | null,
+    message: string
+  ) => {
+    const encoded = encodeURIComponent(message);
+    if (targetContact?.phone) {
+      const cleanDigits = targetContact.phone.replace(/\D/g, '');
+      const waUrl = `https://wa.me/${cleanDigits}?text=${encoded}`;
+      const canWa = await Linking.canOpenURL(waUrl).catch(() => false);
+      if (canWa) {
+        await Linking.openURL(waUrl);
+        return;
+      }
+      const smsSep = Platform.OS === 'ios' ? '&' : '?';
+      await Linking.openURL(`sms:${targetContact.phone}${smsSep}body=${encoded}`).catch(() =>
+        Share.share({ message })
+      );
+      return;
+    }
+    await Share.share({ message });
+  };
+
+  const handleShareTripWithContacts = async () => {
+    if (loading) return;
+    setLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      const coords = await getCurrentCoords();
+      const message = buildEmergencyTripMessage(coords?.lat, coords?.lng);
+      const primary = contacts.length > 0 ? contacts[0] : null;
+      await openContactAlertChannel(primary, message);
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleCallEmergency = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
@@ -41,35 +150,14 @@ export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
 
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(
-          t('permission_denied_title', 'Permissão Negada'),
-          t('sos_location_permission_msg', 'Precisamos da permissão de localização para disparar o SOS com precisão.')
-        );
-        setLoading(false);
-        return;
-      }
-
-      let location: Location.LocationObject | null = null;
-      try {
-        location = await Promise.race([
-          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
-        ]);
-      } catch {}
-      if (!location?.coords) {
-        location = await Location.getLastKnownPositionAsync().catch(() => null);
-      }
-
-      const lat = Number(location?.coords?.latitude);
-      const lng = Number(location?.coords?.longitude);
+      const coords = await getCurrentCoords();
+      const lat = Number(coords?.lat);
+      const lng = Number(coords?.lng);
 
       if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
         throw new Error(t('invalid_coords_captured', 'Coordenadas inválidas capturadas pelo dispositivo.'));
       }
 
-      // Disparo duplo redundante: Tempo real via Socket + Persistência garantida via HTTP
       try {
         triggerSOS({
           rideId: currentRideId ? String(currentRideId) : undefined,
@@ -90,11 +178,27 @@ export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
       );
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const message = buildEmergencyTripMessage(lat, lng);
+      const primaryContact = contacts.length > 0 ? contacts[0] : null;
+
       Alert.alert(
         t('alert_triggered_title', 'Alerta SOS Disparado! 🛡️'),
-        t('alert_triggered_msg', 'Sua localização em tempo real e os dados da viagem foram enviados para a central de segurança Nô Bai 245.')
+        primaryContact
+          ? `A Central Nô Bai 245 já recebeu sua localização. Deseja enviar também agora para ${primaryContact.name} (${primaryContact.phone})?`
+          : t('alert_triggered_msg', 'Sua localização em tempo real e os dados da viagem foram enviados para a central de segurança Nô Bai 245.'),
+        primaryContact
+          ? [
+              { text: t('close', 'Fechar'), style: 'cancel', onPress: onClose },
+              {
+                text: 'Enviar no WhatsApp',
+                onPress: async () => {
+                  onClose();
+                  await openContactAlertChannel(primaryContact, message);
+                },
+              },
+            ]
+          : [{ text: 'OK', onPress: onClose }]
       );
-      onClose();
     } catch (error: any) {
       console.error('SOS Error:', error);
       Alert.alert(
@@ -121,7 +225,7 @@ export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
 
           <Text style={styles.title}>{t('sos_center_title', 'Central de Emergência SOS')}</Text>
           <Text style={styles.description}>
-            {t('sos_center_desc', 'Se você estiver em perigo, utilize uma das opções abaixo para obter ajuda imediata.')}
+            {t('sos_center_desc', 'Acione a central de segurança ou envie os dados da corrida e GPS ao vivo para seus contatos de confiança.')}
           </Text>
 
           <TouchableOpacity
@@ -134,10 +238,24 @@ export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <>
-                <Ionicons name="location" size={22} color="#FFFFFF" />
-                <Text style={styles.buttonTextBold}>{t('send_my_location_btn', 'Enviar Minha Localização')}</Text>
+                <Ionicons name="shield-checkmark" size={22} color="#FFFFFF" />
+                <Text style={styles.buttonTextBold}>{t('send_my_location_btn', 'Disparar Alerta SOS Central')}</Text>
               </>
             )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.button, styles.waButton, loading && styles.buttonDisabled]}
+            onPress={handleShareTripWithContacts}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="logo-whatsapp" size={22} color="#FFFFFF" />
+            <Text style={styles.buttonTextBold}>
+              {contacts.length > 0
+                ? `Avisar ${contacts[0].name.split(' ')[0]} (WhatsApp)`
+                : t('share_trip_contacts_btn', 'Compartilhar Viagem Ao Vivo')}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -156,7 +274,7 @@ export function SOSModal({ visible, onClose, currentRideId }: SOSModalProps) {
             disabled={loading}
             hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
           >
-            <Text style={styles.cancelText}>{t('cancel_alert_btn', 'Cancelar Alerta')}</Text>
+            <Text style={styles.cancelText}>{t('cancel_alert_btn', 'Fechar')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -176,7 +294,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 28,
+    padding: 26,
     alignItems: 'center',
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 15 },
@@ -184,37 +302,37 @@ const styles = StyleSheet.create({
     }),
   },
   iconBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: '#FEF2F2',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20
+    marginBottom: 16
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
-    marginBottom: 10
+    marginBottom: 8
   },
   description: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#475569',
     textAlign: 'center',
-    marginBottom: 30,
-    lineHeight: 22
+    marginBottom: 22,
+    lineHeight: 20
   },
   button: {
     width: '100%',
-    height: 56,
+    height: 54,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    marginBottom: 14
+    marginBottom: 12
   },
   buttonDisabled: {
     opacity: 0.7
@@ -222,22 +340,25 @@ const styles = StyleSheet.create({
   sosButton: {
     backgroundColor: '#EF4444'
   },
+  waButton: {
+    backgroundColor: '#16A34A'
+  },
   phoneButton: {
     backgroundColor: '#F1F5F9'
   },
   buttonTextBold: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700'
+    fontSize: 15.5,
+    fontWeight: '800'
   },
   buttonTextDark: {
     color: '#0F172A',
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '700'
   },
   cancelButton: {
-    marginTop: 12,
-    paddingVertical: 12
+    marginTop: 8,
+    paddingVertical: 10
   },
   cancelText: {
     color: '#64748B',

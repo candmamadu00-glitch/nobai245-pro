@@ -80,8 +80,9 @@ export async function updatePassengerLiveRidePill(
   forceRefresh = false
 ): Promise<void> {
   try {
+    const normalizedStatus = String(payload.rideStatus || '').toLowerCase();
     const activeStatuses = ['searching', 'queued', 'accepted', 'arrived', 'in_progress'];
-    if (!activeStatuses.includes(payload.rideStatus)) {
+    if (!activeStatuses.includes(normalizedStatus)) {
       await clearPassengerLiveRidePill();
       return;
     }
@@ -173,6 +174,7 @@ export async function updatePassengerLiveRidePill(
 }
 
 export async function clearPassengerLiveRidePill(): Promise<void> {
+  lastRenderedSignature = '';
   lastRenderedSignature = '';
   try {
     if (Platform.OS === 'android' && FloatingRidePill?.hide) {

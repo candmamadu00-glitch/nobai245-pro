@@ -160,6 +160,18 @@ adminRoutes.post(
   (req, res) => AdminSosController.generateAgencyAccess(req, res)
 );
 
+adminRoutes.get(
+  '/safety/blocks',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']),
+  (req, res) => AdminSosController.listUserBlocks(req, res)
+);
+
+adminRoutes.delete(
+  '/safety/blocks/:blockId',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']),
+  (req, res) => AdminSosController.removeUserBlock(req, res)
+);
+
 adminRoutes.patch(
   '/sos/:sosId/status', 
   authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'EMERGENCY_AGENCY']), 

@@ -69,6 +69,8 @@ export async function buildAndBroadcastSos(io: any, sosId: string) {
     vehicleColor: resolvedDriver?.vehicleColor || null,
     passengerName: fullSos.passenger?.fullName || null,
     phone: fullSos.passenger?.phone || resolvedDriver?.phone || null,
+    alertType: fullSos.alertType || 'MANUAL_SOS',
+    details: fullSos.details || null,
     latitude: fullSos.lat,
     longitude: fullSos.lng,
   };
@@ -205,11 +207,14 @@ export class AdminSosController {
   static async updateSosStatus(req: Request, res: Response) {
     try {
       const { sosId } = req.params;
-      const { status } = req.body;
+      const { status, resolvedNotes } = req.body;
 
       const updatedSos = await prisma.sosAlert.update({
         where: { id: String(sosId) },
-        data: { status: status as SosStatus },
+        data: {
+          status: status as SosStatus,
+          ...(resolvedNotes !== undefined ? { resolvedNotes: String(resolvedNotes).slice(0, 500) } : {}),
+        },
       });
 
       const io = req.app.get('io');
@@ -262,6 +267,68 @@ export class AdminSosController {
     } catch (error) {
       console.error('Erro ao gerar credencial de emergencia:', error);
       return res.status(500).json({ error: 'Falha ao gerar acesso para Policia/Hospital.' });
+    }
+  }
+
+  static async listUserBlocks(req: Request, res: Response) {
+    try {
+      const blocks = await prisma.userBlock.findMany({
+        where: { isActive: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 200,
+      });
+
+      const passengerIds = Array.from(
+        new Set(
+          blocks
+            .flatMap((b) => [b.blockerType === 'PASSENGER' ? b.blockerId : null, b.blockedType === 'PASSENGER' ? b.blockedId : null])
+            .filter(Boolean) as string[]
+        )
+      );
+      const driverIds = Array.from(
+        new Set(
+          blocks
+            .flatMap((b) => [b.blockerType === 'DRIVER' ? b.blockerId : null, b.blockedType === 'DRIVER' ? b.blockedId : null])
+            .filter(Boolean) as string[]
+        )
+      );
+
+      const [passengers, drivers] = await Promise.all([
+        passengerIds.length > 0
+          ? prisma.passenger.findMany({ where: { id: { in: passengerIds } }, select: { id: true, fullName: true, phone: true } })
+          : Promise.resolve([]),
+        driverIds.length > 0
+          ? prisma.driver.findMany({ where: { id: { in: driverIds } }, select: { id: true, fullName: true, phone: true, vehiclePlate: true } })
+          : Promise.resolve([]),
+      ]);
+
+      const pMap = new Map(passengers.map((p) => [p.id, p]));
+      const dMap = new Map(drivers.map((d) => [d.id, d]));
+
+      const enriched = blocks.map((b) => ({
+        ...b,
+        blockerInfo: b.blockerType === 'PASSENGER' ? pMap.get(b.blockerId) || null : dMap.get(b.blockerId) || null,
+        blockedInfo: b.blockedType === 'PASSENGER' ? pMap.get(b.blockedId) || null : dMap.get(b.blockedId) || null,
+      }));
+
+      return res.json(enriched);
+    } catch (error) {
+      console.error('Erro ao listar bloqueios de pareamento:', error);
+      return res.status(500).json({ error: 'Erro ao carregar lista de bloqueios pessoais.' });
+    }
+  }
+
+  static async removeUserBlock(req: Request, res: Response) {
+    try {
+      const { blockId } = req.params;
+      await prisma.userBlock.update({
+        where: { id: String(blockId) },
+        data: { isActive: false },
+      });
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Erro ao remover bloqueio pessoal:', error);
+      return res.status(500).json({ error: 'Erro ao remover bloqueio de pareamento.' });
     }
   }
 }

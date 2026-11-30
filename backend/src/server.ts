@@ -1,3 +1,4 @@
+import { getBlockedCounterpartIds, blockUserPairing, reportRideCheckIncident, recalculateAllRatings } from './services/safetyService';
 import { buildAndBroadcastSos } from './controllers/AdminSosController';
 import fs from 'fs';
 import 'dotenv/config';
@@ -1730,7 +1731,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
 
     console.log(`🔎 [ONLINE_DEBUG] Encontradas ${pendingRides.length} corridas aguardando motorista na categoria ${updatedDriver.vehicleType}`);
 
+    const driverBlockedIds = await getBlockedCounterpartIds(driverId);
     for (const pendingRide of pendingRides) {
+      if (driverBlockedIds.has(pendingRide.passengerId)) continue;
       console.log(`📸 [FOTO_DEBUG] Enviando oferta de corrida para novo motorista online - Foto Passageiro: "${pendingRide.passenger?.profilePicture || 'SEM_FOTO'}"`);
       socket.emit('ride:new_request', {
         rideId: pendingRide.id,
@@ -1935,7 +1938,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         });
       }
 
+      const passengerBlockedIds = await getBlockedCounterpartIds(passengerId);
       const matchingDrivers: any[] = candidateDrivers.filter((driver: any) => {
+        if (passengerBlockedIds.has(driver.id)) return false;
         if (driver.isAvailable || !driver.currentRideId) return true;
         const activeRidesCount = Array.isArray(driver.rides) ? driver.rides.length : 0;
         return activeRidesCount <= 1;
@@ -2154,6 +2159,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         driverRating: Number(driverUser?.ratingAverage || 5.0),
         driverPhone: null,
         startOtp: updatedRide.startOtp || ride.startOtp || null,
+        finishOtp: (updatedRide as any).finishOtp || (ride as any).finishOtp || null,
+        hasStartPin: Boolean(updatedRide.startOtp || ride.startOtp),
+        hasFinishPin: Boolean((updatedRide as any).finishOtp || (ride as any).finishOtp),
         passengerName: passengerUser?.fullName || 'Passageiro',
         passengerPhone: null,
         passengerPhoto: passengerUser?.profilePicture || null,
@@ -2185,7 +2193,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         io.to(uniquePassengerRooms).emit('ride:accepted', acceptPayload);
       }
 
-      socket.emit('driver:accept_ride_success', acceptPayload);
+      const { startOtp: _dropStart, finishOtp: _dropFinish, ...driverAcceptPayload } = acceptPayload as any;
+      socket.emit('driver:accept_ride_success', driverAcceptPayload);
       socket.emit('driver:accept_ride_response', { success: true, rideId: ride.id, isQueuedRide });
       if (typeof ackCallback === 'function') {
         ackCallback({ success: true, rideId: ride.id, isQueuedRide });
@@ -2391,14 +2400,14 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
 
     console.log(`🚀 [START_RIDE_DEBUG] Motorista ID: ${driverId} iniciando corrida ID: ${rideId} com PIN/OTP: "${otp}"`);
 
-    if (!isUuid(rideId) || !otp) {
-      socket.emit('error', { message: 'Código OTP obrigatório.' });
-      if (typeof ackCallback === 'function') ackCallback({ error: true, message: 'Código OTP obrigatório.' });
+    if (!isUuid(rideId)) {
+      socket.emit('error', { message: 'ID da corrida inválido.' });
+      if (typeof ackCallback === 'function') ackCallback({ error: true, message: 'ID da corrida inválido.' });
       return;
     }
 
     try {
-      const updatedRide = await startRideLogic(rideId, driverId, String(otp));
+      const updatedRide = await startRideLogic(rideId, driverId, otp ? String(otp) : '');
       if (typeof ackCallback === 'function') ackCallback({ success: true, rideId });
 
 
@@ -2636,6 +2645,69 @@ handleSocketEvent(socket, 'chat:send_message', async (data) => {
 });
   // =============================================================================
   // 🛑 CANCELAMENTO DE CORRIDA SINCRONIZADO
+  // --- AVALIAÇÃO VIA SOCKET (GARANTE PERSISTÊNCIA REAL E RECÁLCULO DE ESTRELAS) ---
+  handleSocketEvent(socket, 'ride:rate', async (data, ackCallback?: Function) => {
+    if (isSocketRateLimited(socket, 'ride:rate', 2000, 3)) return;
+    const reviewerId = socket.data.user?.id || data?.reviewerId;
+    const reviewerType = isDriver(socket) ? 'DRIVER' : 'PASSENGER';
+    const { rideId, receiverId, stars, tags, comment, blockUser, blockDriver, blockPassenger, blockReason } = data || {};
+
+    if (!reviewerId || !isUuid(rideId) || !isUuid(receiverId)) {
+      if (typeof ackCallback === 'function') ackCallback({ error: true, message: 'Dados de avaliação inválidos.' });
+      return;
+    }
+
+    const numericStars = Math.round(Number(stars));
+    if (isNaN(numericStars) || numericStars < 1 || numericStars > 5) return;
+
+    try {
+      await submitRatingLogic({
+        rideId: String(rideId),
+        reviewerId: String(reviewerId),
+        reviewerType: reviewerType as any,
+        receiverId: String(receiverId),
+        stars: numericStars,
+        tags: Array.isArray(tags) ? tags.map((t: any) => String(t).slice(0, 50)) : [],
+        comment: comment ? sanitizeHtmlText(String(comment)).slice(0, 500) : undefined,
+      });
+
+      if (blockUser === true || blockDriver === true || blockPassenger === true) {
+        await blockUserPairing({
+          blockerId: String(reviewerId),
+          blockerType: reviewerType,
+          blockedId: String(receiverId),
+          blockedType: reviewerType === 'DRIVER' ? 'PASSENGER' : 'DRIVER',
+          rideId: String(rideId),
+          reason: sanitizeHtmlText(String(blockReason || comment || 'Bloqueado após corrida')).slice(0, 200),
+        }).catch(() => {});
+      }
+
+      if (typeof ackCallback === 'function') ackCallback({ success: true });
+    } catch (err: any) {
+      console.error('❌ [SOCKET_RATE_ERROR]', err?.message || err);
+      if (typeof ackCallback === 'function') ackCallback({ error: true, message: err?.message || 'Erro ao avaliar.' });
+    }
+  });
+
+  // --- RIDECHECK PROATIVO VIA SOCKET (DESVIO DE ROTA / PARADA PROLONGADA / 45S) ---
+  handleSocketEvent(socket, 'ridecheck:alert', async (data) => {
+    if (isSocketRateLimited(socket, 'ridecheck:alert', 5000, 2)) return;
+    const userId = socket.data.user?.id;
+    if (!userId) return;
+    const userType = isDriver(socket) ? 'DRIVER' : 'PASSENGER';
+    const { rideId, alertType, latitude, longitude, details } = data || {};
+    await reportRideCheckIncident({
+      io,
+      rideId,
+      userId,
+      userType,
+      alertType: alertType || 'RIDECHECK_DEVIATION',
+      lat: Number(latitude || 0),
+      lng: Number(longitude || 0),
+      details,
+    }).catch((e) => console.error('❌ [SOCKET_RIDECHECK_ERROR]', e));
+  });
+
   // =============================================================================
   handleSocketEvent(socket, 'ride:cancel', async (data, ackCallback?: Function) => {
     if (isSocketRateLimited(socket, 'ride:cancel', 2000, 2)) return;

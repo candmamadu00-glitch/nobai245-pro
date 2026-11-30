@@ -30,6 +30,7 @@ import { RideHistory } from './src/screens/RideHistory';
 import { RideDetails } from './src/screens/RideDetails';
 import { Rewards } from './src/screens/Rewards';
 import { EmergencyContacts } from './src/screens/EmergencyContacts';
+import { SafetyCenter } from './src/screens/SafetyCenter';
 import { Onboarding } from './src/components/Onboarding';
 import { HelpCenter } from './src/screens/HelpCenter';
 import { MapScreen } from './src/screens/MapScreen';
@@ -180,6 +181,7 @@ function Rotas() {
           <Stack.Screen name="Rewards" component={Rewards} />
           <Stack.Screen name="Map" component={MapScreen} />
           <Stack.Screen name="EmergencyContacts" component={EmergencyContacts} />
+          <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
         </Stack.Group>
       ) : (

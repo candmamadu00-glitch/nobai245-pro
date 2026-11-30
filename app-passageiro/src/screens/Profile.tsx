@@ -670,6 +670,20 @@ export function Profile() {
               <TouchableOpacity
                 style={styles.menuRowCard}
                 activeOpacity={0.8}
+                onPress={() => navigation.navigate('SafetyCenter')}
+              >
+                <View style={styles.menuRowLeft}>
+                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <Ionicons name="shield" size={20} color="#059669" />
+                  </View>
+                  <Text style={styles.menuRowTitle}>Central de Segurança & Bloqueios</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.menuRowCard}
+                activeOpacity={0.8}
                 onPress={() => navigation.navigate('EmergencyContacts')}
               >
                 <View style={styles.menuRowLeft}>

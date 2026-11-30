@@ -314,6 +314,7 @@ model Driver {
   accountDeletionRequests AccountDeletionRequest[]
   tickets              Ticket[]             @relation("DriverTickets")
   sosIncidents         SosIncident[]
+  emergencyContacts    EmergencyContact[]
 
   @@index([status, isOnline, isAvailable])
   @@index([lastLat, lastLng, isAvailable])
@@ -601,8 +602,13 @@ model SystemConfig {
   globalSurgeActive     Boolean  @default(false)
   globalSurgeMultiplier Decimal  @default(1.00) @db.Decimal(4, 2)
   minDriverBalanceXof   Decimal  @default(0.00) @db.Decimal(12, 2)
-  autoBlockExpiredDocs  Boolean  @default(false)
-  updatedAt             DateTime @updatedAt
+  autoBlockExpiredDocs     Boolean  @default(false)
+  rideCheckEnabled         Boolean  @default(true)
+  rideCheckDeviationMeters Int      @default(450)
+  rideCheckStopMinutes     Int      @default(3)
+  rideCheckEscalationSec   Int      @default(45)
+  requirePinByDefault      Boolean  @default(true)
+  updatedAt                DateTime @updatedAt
 }
 
 model CompanyWallet {
@@ -730,29 +736,35 @@ model CustomPlace {
 
 model EmergencyContact {
   id           String   @id @default(uuid()) @db.Uuid
-  passengerId  String   @db.Uuid
+  passengerId  String?  @db.Uuid
+  driverId     String?  @db.Uuid
   name         String   @db.VarChar(100)
   phone        String   @db.VarChar(20)
   relationship String?  @db.VarChar(50)
   createdAt    DateTime @default(now())
 
-  passenger    Passenger @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  passenger    Passenger? @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  driver       Driver?    @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
   @@index([passengerId])
+  @@index([driverId])
 }
 
 model SosAlert {
-  id          String    @id @default(uuid()) @db.Uuid
-  rideId      String?   @db.Uuid
-  userType    UserType
-  passengerId String?   @db.Uuid
-  driverId    String?   @db.Uuid
-  lat         Float
-  lng         Float
-  status      SosStatus @default(ACTIVE)
-  audioUrl    String?   @db.Text
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String    @id @default(uuid()) @db.Uuid
+  rideId        String?   @db.Uuid
+  userType      UserType
+  passengerId   String?   @db.Uuid
+  driverId      String?   @db.Uuid
+  alertType     String    @default("MANUAL_SOS") @db.VarChar(40)
+  details       String?   @db.Text
+  resolvedNotes String?   @db.Text
+  lat           Float
+  lng           Float
+  status        SosStatus @default(ACTIVE)
+  audioUrl      String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   ride        Ride?      @relation(fields: [rideId], references: [id], onDelete: SetNull)
   passenger   Passenger? @relation(fields: [passengerId], references: [id], onDelete: SetNull)
@@ -984,4 +996,24 @@ model CorporateRide {
   corporate    CorporateAccount @relation(fields: [corporateId], references: [id], onDelete: Cascade)
 
   @@index([corporateId, createdAt])
+}
+
+// =========================================================
+// 🛡️ BLOQUEIO PESSOAL DE PAREAMENTO (PASSAGEIRO ↔ MOTORISTA)
+// =========================================================
+model UserBlock {
+  id          String   @id @default(uuid()) @db.Uuid
+  blockerId   String   @db.Uuid
+  blockerType UserType
+  blockedId   String   @db.Uuid
+  blockedType UserType
+  rideId      String?  @db.Uuid
+  reason      String?  @db.VarChar(255)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId, isActive])
+  @@index([blockedId, isActive])
 }

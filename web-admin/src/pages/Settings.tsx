@@ -32,6 +32,11 @@ interface SystemConfig {
   globalSurgeActive?: boolean;
   globalSurgeMultiplier?: number;
   autoBlockExpiredDocs?: boolean;
+  rideCheckEnabled?: boolean;
+  rideCheckDeviationMeters?: number;
+  rideCheckStopMinutes?: number;
+  rideCheckEscalationSec?: number;
+  requirePinByDefault?: boolean;
 }
 
 export function Settings() {
@@ -291,6 +296,102 @@ export function Settings() {
             </label>
             <p style={{ fontSize: '0.76rem', color: '#475569', marginTop: '6px', marginBottom: 0 }}>
               Impede automaticamente que motoristas com CNH ou Seguro vencidos recebam novas corridas até renovarem o documento.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Bloco 1.6: Segurança Proativa (RideCheck & PIN Obrigatório) */}
+      <section className="settings-card" style={{ marginBottom: '20px' }}>
+        <div className="card-header">
+          <div className="header-title">
+            <Sliders size={20} className="icon-primary" />
+            <h2>🛡️ Segurança Proativa (RideCheck) & PIN Obrigatório</h2>
+          </div>
+          <button
+            type="button"
+            onClick={saveSystemConfig}
+            style={{
+              padding: '8px 16px', borderRadius: '9px', border: 'none',
+              backgroundColor: '#1E3A8A', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer',
+              display: 'inline-flex', alignItems: 'center', gap: '6px'
+            }}
+          >
+            <Save size={15} /> Salvar Parâmetros de Segurança
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px', paddingTop: '8px' }}>
+          <div style={{ padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 800, color: '#0F172A', marginBottom: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={systemForm.rideCheckEnabled !== false}
+                onChange={(e) => setSystemForm({ ...systemForm, rideCheckEnabled: e.target.checked })}
+              />
+              Ativar RideCheck Automático
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 800, color: '#0F172A', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={systemForm.requirePinByDefault !== false}
+                onChange={(e) => setSystemForm({ ...systemForm, requirePinByDefault: e.target.checked })}
+              />
+              PIN Obrigatório por Padrão
+            </label>
+            <p style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '8px', marginBottom: 0 }}>
+              Monitora desvios de rota e paradas inesperadas durante todas as viagens.
+            </p>
+          </div>
+
+          <div style={{ padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Tolerância de Desvio de Rota (Metros)
+            </label>
+            <input
+              type="number"
+              min="150"
+              max="3000"
+              value={systemForm.rideCheckDeviationMeters ?? 450}
+              onChange={(e) => setSystemForm({ ...systemForm, rideCheckDeviationMeters: Number(e.target.value) })}
+              style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontWeight: 700 }}
+            />
+            <p style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '6px', marginBottom: 0 }}>
+              Distância máxima fora da rota antes de perguntar "Está tudo bem?" (Padrão: <strong>450m</strong>).
+            </p>
+          </div>
+
+          <div style={{ padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Parada Prolongada na Via (Minutos)
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="30"
+              value={systemForm.rideCheckStopMinutes ?? 3}
+              onChange={(e) => setSystemForm({ ...systemForm, rideCheckStopMinutes: Number(e.target.value) })}
+              style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontWeight: 700 }}
+            />
+            <p style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '6px', marginBottom: 0 }}>
+              Tempo parado em viagem ativa antes do alerta preventivo (Padrão: <strong>3 min</strong>).
+            </p>
+          </div>
+
+          <div style={{ padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Escalada Automática sem Resposta (Seg.)
+            </label>
+            <input
+              type="number"
+              min="15"
+              max="180"
+              value={systemForm.rideCheckEscalationSec ?? 45}
+              onChange={(e) => setSystemForm({ ...systemForm, rideCheckEscalationSec: Number(e.target.value) })}
+              style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontWeight: 700 }}
+            />
+            <p style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '6px', marginBottom: 0 }}>
+              Se não houver resposta em <strong>45s</strong>, dispara SOS automático para a Central.
             </p>
           </div>
         </div>

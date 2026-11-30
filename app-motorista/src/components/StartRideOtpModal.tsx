@@ -19,9 +19,12 @@ interface Props {
   visible: boolean;
   onSubmitOtp: (otp: string) => void;
   onCancel: () => void;
+  title?: string;
+  subtitle?: string;
+  confirmLabel?: string;
 }
 
-export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => {
+export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel, title, subtitle, confirmLabel }: Props) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [otp, setOtp] = useState('');
@@ -59,9 +62,9 @@ export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => 
                   <Ionicons name="shield-checkmark" size={26} color="#059669" />
                 </View>
 
-                <Text style={styles.title}>{t('enter_ride_pin', 'Digite o PIN da corrida')}</Text>
+                <Text style={styles.title}>{title || t('enter_ride_pin', 'Digite o PIN da corrida')}</Text>
                 <Text style={styles.subtitle}>
-                  Solicite o código de 4 dígitos ao passageiro para iniciar a viagem com segurança.
+                  {subtitle || 'Solicite o código de 4 dígitos ao passageiro para iniciar a viagem com segurança.'}
                 </Text>
                 
                 <TextInput
@@ -94,7 +97,7 @@ export const StartRideOtpModal = ({ visible, onSubmitOtp, onCancel }: Props) => 
                     disabled={!isReady}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.confirmText}>{t('start_trip_btn', 'Iniciar Viagem')}</Text>
+                    <Text style={styles.confirmText}>{confirmLabel || t('start_trip_btn', 'Iniciar Viagem')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>

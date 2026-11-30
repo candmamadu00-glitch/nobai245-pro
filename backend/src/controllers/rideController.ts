@@ -1,3 +1,4 @@
+import { blockUserPairing, getBlockedCounterpartIds } from '../services/safetyService';
 import { Request, Response } from 'express';
 import { safeRedis, getIo } from '../server';
 import { prisma } from '../config/prisma';
@@ -245,6 +246,8 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       durationMin: req.body.durationMin ? Number(req.body.durationMin) : undefined,
       couponCode: req.body.couponCode ? sanitizeText(req.body.couponCode, 40) : undefined,
       useCorporateAccount: Boolean(req.body.useCorporateAccount),
+      requireStartPin: req.body.requireStartPin !== undefined ? Boolean(req.body.requireStartPin) : true,
+      requireFinishPin: req.body.requireFinishPin !== undefined ? Boolean(req.body.requireFinishPin) : true,
       idempotencyKey: cleanIdempotencyKey || undefined,
     });
 
@@ -281,7 +284,9 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
         ? Math.max(ctrlMinOnline, ctrlEstimatedFee)
         : ctrlMinOnline;
 
+      const blockedDriverIds = await getBlockedCounterpartIds(passengerId);
       const nearbyDrivers = availableDrivers.filter(d => {
+        if (blockedDriverIds.has(d.id)) return false;
         if (d.lastLat === null || d.lastLng === null) return false;
         if (Number(d.walletBalance || 0) < ctrlMinRequired) return false;
         return calculateDistance(pLat, pLng, Number(d.lastLat), Number(d.lastLng)) <= 5.0;
@@ -436,12 +441,7 @@ export const startRide = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    if (!otp) {
-      res.status(400).json({ success: false, error: 'Código OTP é obrigatório para iniciar a corrida.' });
-      return;
-    }
-
-    const updatedRide = await startRideLogic(String(rideId), driverId, String(otp));
+    const updatedRide = await startRideLogic(String(rideId), driverId, String(otp || ''));
 
     if (!updatedRide) {
       res.status(400).json({ success: false, error: 'Corrida não encontrada ou OTP inválido.' });
@@ -812,7 +812,28 @@ export const rateRide = async (req: Request, res: Response): Promise<void> => {
       comment: sanitizeText(comment, 500)
     });
 
-    res.json({ success: true, message: 'Avaliação enviada com sucesso!', rating });
+    if (req.body?.blockUser === true || req.body?.blockDriver === true || req.body?.blockPassenger === true) {
+      await blockUserPairing({
+        blockerId: reviewerId,
+        blockerType: reviewerType === 'DRIVER' ? 'DRIVER' : 'PASSENGER',
+        blockedId: String(receiverId),
+        blockedType: reviewerType === 'DRIVER' ? 'PASSENGER' : 'DRIVER',
+        rideId: String(rideId),
+        reason: sanitizeText(req.body?.blockReason || comment || 'Bloqueado após corrida', 200) || 'Bloqueado após corrida',
+      }).catch(() => {});
+    }
+
+    const updatedTarget = reviewerType === 'PASSENGER'
+      ? await prisma.driver.findUnique({ where: { id: String(receiverId) }, select: { ratingAverage: true, totalRatings: true } }).catch(() => null)
+      : await prisma.passenger.findUnique({ where: { id: String(receiverId) }, select: { ratingAverage: true, totalRatings: true } }).catch(() => null);
+
+    res.json({
+      success: true,
+      message: 'Avaliação enviada com sucesso!',
+      rating,
+      updatedRatingAverage: updatedTarget ? Number(updatedTarget.ratingAverage) : undefined,
+      updatedTotalRatings: updatedTarget ? Number(updatedTarget.totalRatings) : undefined,
+    });
   } catch (error: any) {
     console.error('❌ Erro ao enviar avaliação:', error?.message || error);
     res.status(400).json({ success: false, error: error?.message || 'Falha ao registrar avaliação.' });
@@ -849,7 +870,15 @@ export const getDriverActiveRide = async (req: any, res: any) => {
     });
 
     if (activeRide) {
-      return res.json({ ride: activeRide, lastRide: null });
+      const { startOtp: _sOtp, finishOtp: _fOtp, ...driverSafeRide } = activeRide as any;
+      return res.json({
+        ride: {
+          ...driverSafeRide,
+          hasStartPin: Boolean(_sOtp),
+          hasFinishPin: Boolean(_fOtp),
+        },
+        lastRide: null
+      });
     }
 
     const lastRide = await prisma.ride.findFirst({
