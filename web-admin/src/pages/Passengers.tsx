@@ -16,13 +16,13 @@ const formatPassengerAvatarUrl = (path?: string | null): string | undefined => {
   const serverBase = API_URL.replace(/\/api\/?$/, '');
   if (trimmed.includes('/uploads/')) {
     const filename = trimmed.split('/uploads/')[1];
-    return `/uploads/`;
+    return filename ? `${serverBase}/uploads/${filename}` : undefined;
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
     return trimmed;
   }
-  const cleanPath = trimmed.startsWith('/') ? trimmed : `/`;
-  return ``;
+  const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${serverBase}${cleanPath}`;
 };
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -34,7 +34,6 @@ interface Passenger {
   phone: string;
   email?: string;
   avatarUrl?: string;
-  profilePicture?: string;
   profilePicture?: string;
   status: 'ACTIVE' | 'SUSPENDED';
   walletBalance: number;
