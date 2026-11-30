@@ -7,7 +7,23 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, API_URL } from '../services/api';
+
+const formatPassengerAvatarUrl = (path?: string | null): string | undefined => {
+  if (!path) return undefined;
+  const trimmed = String(path).trim();
+  if (!trimmed) return undefined;
+  const serverBase = API_URL.replace(/\/api\/?$/, '');
+  if (trimmed.includes('/uploads/')) {
+    const filename = trimmed.split('/uploads/')[1];
+    return `/uploads/`;
+  }
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  const cleanPath = trimmed.startsWith('/') ? trimmed : `/`;
+  return ``;
+};
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import './Passengers.css';
@@ -18,6 +34,8 @@ interface Passenger {
   phone: string;
   email?: string;
   avatarUrl?: string;
+  profilePicture?: string;
+  profilePicture?: string;
   status: 'ACTIVE' | 'SUSPENDED';
   walletBalance: number;
   ratingAverage: number;
@@ -36,6 +54,7 @@ export function Passengers() {
 
   const [selectedPassenger, setSelectedPassenger] = useState<Passenger | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
   // 👛 GESTÃO DE CARTEIRA / REEMBOLSO DO PASSAGEIRO
   const [walletPassenger, setWalletPassenger] = useState<Passenger | null>(null);
@@ -332,8 +351,14 @@ export function Passengers() {
                   <td>
                     <div className="flex items-center gap-3">
                       <div className="avatar-placeholder overflow-hidden">
-                        {passenger.avatarUrl ? (
-                          <img src={passenger.avatarUrl} alt={passenger.fullName} className="w-full h-full object-cover" />
+                        {formatPassengerAvatarUrl(passenger.avatarUrl || passenger.profilePicture) && !brokenAvatars[passenger.id] ? (
+                          <img
+                            src={formatPassengerAvatarUrl(passenger.avatarUrl || passenger.profilePicture)}
+                            alt={passenger.fullName}
+                            className="w-full h-full object-cover"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={() => setBrokenAvatars((prev) => ({ ...prev, [passenger.id]: true }))}
+                          />
                         ) : (
                           <span>{(passenger.fullName || 'P').charAt(0).toUpperCase()}</span>
                         )}
@@ -621,8 +646,14 @@ export function Passengers() {
             <div className="modal-body">
               <div className="profile-header">
                 <div className="avatar-large overflow-hidden">
-                  {selectedPassenger.avatarUrl ? (
-                    <img src={selectedPassenger.avatarUrl} alt={selectedPassenger.fullName} className="w-full h-full object-cover" />
+                  {formatPassengerAvatarUrl(selectedPassenger.avatarUrl || selectedPassenger.profilePicture) && !brokenAvatars[selectedPassenger.id] ? (
+                    <img
+                      src={formatPassengerAvatarUrl(selectedPassenger.avatarUrl || selectedPassenger.profilePicture)}
+                      alt={selectedPassenger.fullName}
+                      className="w-full h-full object-cover"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={() => setBrokenAvatars((prev) => ({ ...prev, [selectedPassenger.id]: true }))}
+                    />
                   ) : (
                     <span>{(selectedPassenger.fullName || 'P').charAt(0).toUpperCase()}</span>
                   )}

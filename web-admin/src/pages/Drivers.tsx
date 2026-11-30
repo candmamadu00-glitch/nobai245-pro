@@ -4,6 +4,7 @@ import {
   FileDown, X, Loader2, RefreshCw, Users, UserCheck, Clock, UserX, Car, AlertTriangle, Edit2, Save, CreditCard, Trash2, Wallet, PlusCircle, Sliders
 } from 'lucide-react';
 import { api, API_URL } from '../services/api';
+import { DocumentLightboxModal } from '../components/DocumentLightboxModal';
 import { jsPDF } from 'jspdf';
 import { FileSpreadsheet } from 'lucide-react';
 import { exportToExcel } from '../utils/excelExport';
@@ -71,6 +72,7 @@ export function Drivers() {
   
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Estados para edição de pagamento
   const [isEditingPayment, setIsEditingPayment] = useState(false);
@@ -1114,31 +1116,74 @@ export function Drivers() {
               </div>
               
               <div className="documents-grid-view" style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-                <div className="document-preview-card">
-                  <h3>Foto do Perfil / Selfie</h3>
-                  {selectedDriver.profilePicture ? (
-                    <img src={formatImageUrl(selectedDriver.profilePicture)} alt="Foto do Motorista" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px' }} />
-                  ) : (
-                    <div className="no-document-placeholder">Foto não enviada</div>
-                  )}
-                </div>
-                <div className="document-preview-card">
-                  <h3>Documento / CNH (Frente)</h3>
-                  {selectedDriver.licenseFrontPicture ? (
-                    <img src={formatImageUrl(selectedDriver.licenseFrontPicture)} alt="Frente do Documento" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px' }} />
-                  ) : (
-                    <div className="no-document-placeholder">Documento não enviado</div>
-                  )}
-                </div>
-                <div className="document-preview-card">
-                  <h3>Documento / CNH (Verso)</h3>
-                  {selectedDriver.licenseBackPicture ? (
-                    <img src={formatImageUrl(selectedDriver.licenseBackPicture)} alt="Verso do Documento" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px' }} />
-                  ) : (
-                    <div className="no-document-placeholder">Documento não enviado</div>
-                  )}
-                </div>
+                {[
+                  { label: 'Foto do Perfil / Selfie', url: formatImageUrl(selectedDriver.profilePicture), empty: 'Foto não enviada' },
+                  { label: 'Documento / CNH (Frente)', url: formatImageUrl(selectedDriver.licenseFrontPicture), empty: 'Documento não enviado' },
+                  { label: 'Documento / CNH (Verso)', url: formatImageUrl(selectedDriver.licenseBackPicture), empty: 'Documento não enviado' },
+                ].map((docItem, docIdx, allDocs) => {
+                  const validList = allDocs.filter((d) => Boolean(d.url));
+                  const validPos = validList.findIndex((d) => d.label === docItem.label);
+                  return (
+                    <div key={docItem.label} className="document-preview-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                        <h3 style={{ margin: 0 }}>{docItem.label}</h3>
+                        {docItem.url && (
+                          <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669' }}>
+                            Clique para ampliar
+                          </span>
+                        )}
+                      </div>
+                      {docItem.url ? (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setLightboxIndex(validPos >= 0 ? validPos : 0)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(validPos >= 0 ? validPos : 0);
+                          }}
+                          title="Clique para abrir em tela cheia com zoom"
+                          style={{ position: 'relative', cursor: 'zoom-in', borderRadius: '8px', overflow: 'hidden' }}
+                        >
+                          <img
+                            src={docItem.url}
+                            alt={docItem.label}
+                            style={{ width: '100%', height: '190px', objectFit: 'cover', borderRadius: '8px', display: 'block' }}
+                          />
+                          <div
+                            style={{
+                              position: 'absolute',
+                              bottom: '8px',
+                              right: '8px',
+                              backgroundColor: 'rgba(15, 23, 42, 0.82)',
+                              color: '#FFFFFF',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '4px 9px',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            🔍 Tela cheia
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="no-document-placeholder">{docItem.empty}</div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+
+              <DocumentLightboxModal
+                isOpen={lightboxIndex !== null}
+                initialIndex={lightboxIndex ?? 0}
+                subjectName={selectedDriver.fullName}
+                onClose={() => setLightboxIndex(null)}
+                documents={[
+                  { label: 'Foto do Perfil / Selfie', url: formatImageUrl(selectedDriver.profilePicture) },
+                  { label: 'Documento / CNH (Frente)', url: formatImageUrl(selectedDriver.licenseFrontPicture) },
+                  { label: 'Documento / CNH (Verso)', url: formatImageUrl(selectedDriver.licenseBackPicture) },
+                ]}
+              />
             </div>
 
             <div className="modal-footer-bar">
