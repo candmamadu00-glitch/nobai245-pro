@@ -594,8 +594,9 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
   const initialStatus = effectiveIsMobileMoney ? RideStatus.AWAITING_PAYMENT : RideStatus.SEARCHING;
   const initialTxStatus = TransactionStatus.PENDING;
 
+  const isDeliveryService = String(serviceType || '').toUpperCase() === 'DELIVERY';
   const useStartPin = data.requireStartPin !== undefined ? Boolean(data.requireStartPin) : true;
-  const useFinishPin = data.requireFinishPin !== undefined ? Boolean(data.requireFinishPin) : true;
+  const useFinishPin = isDeliveryService ? (data.requireFinishPin !== undefined ? Boolean(data.requireFinishPin) : true) : false;
   const startOtp = useStartPin ? Math.floor(1000 + Math.random() * 9000).toString() : null;
   const finishOtp = useFinishPin ? Math.floor(1000 + Math.random() * 9000).toString() : null;
 
@@ -1219,7 +1220,8 @@ export async function finalizeRideAndCharge(
     throw new Error('RIDE_CANCELLED: Esta corrida foi cancelada anteriormente.');
   }
 
-  const rideFinishOtp = (ride as any).finishOtp;
+  const isDeliveryRide = String((ride as any).serviceType || '').toUpperCase() === 'DELIVERY';
+  const rideFinishOtp = isDeliveryRide ? (ride as any).finishOtp : null;
   if (rideFinishOtp) {
     const cleanInputRaw = String(finishOtpInput || '').trim();
     if (!cleanInputRaw) {

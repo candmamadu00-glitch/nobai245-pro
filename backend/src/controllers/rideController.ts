@@ -247,7 +247,7 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       couponCode: req.body.couponCode ? sanitizeText(req.body.couponCode, 40) : undefined,
       useCorporateAccount: Boolean(req.body.useCorporateAccount),
       requireStartPin: req.body.requireStartPin !== undefined ? Boolean(req.body.requireStartPin) : true,
-      requireFinishPin: req.body.requireFinishPin !== undefined ? Boolean(req.body.requireFinishPin) : true,
+      requireFinishPin: String(req.body.serviceType || '').toUpperCase() === 'DELIVERY' ? (req.body.requireFinishPin !== undefined ? Boolean(req.body.requireFinishPin) : true) : false,
       idempotencyKey: cleanIdempotencyKey || undefined,
     });
 
@@ -875,7 +875,7 @@ export const getDriverActiveRide = async (req: any, res: any) => {
         ride: {
           ...driverSafeRide,
           hasStartPin: Boolean(_sOtp),
-          hasFinishPin: Boolean(_fOtp),
+          hasFinishPin: String((activeRide as any).serviceType || '').toUpperCase() === 'DELIVERY' && Boolean(_fOtp),
         },
         lastRide: null
       });

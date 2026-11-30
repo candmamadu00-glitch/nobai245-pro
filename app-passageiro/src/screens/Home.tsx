@@ -3006,7 +3006,7 @@ const handleOpenChat = () => {
         recipientName: mappedServiceType === 'DELIVERY' && isForAnotherPerson ? guestName : undefined,
         deliveryNotes: mappedServiceType === 'DELIVERY' ? (dropoffReferencePoint.trim() || pickupReferencePoint.trim() || undefined) : undefined,
         requireStartPin,
-        requireFinishPin,
+        requireFinishPin: mappedServiceType === 'DELIVERY' ? requireFinishPin : false,
 
         estimatedPrice: finalPriceXof,
         priceXof: finalPriceXof,
@@ -4336,32 +4336,34 @@ const handleOpenChat = () => {
                       <Ionicons name={requireStartPin ? 'checkbox' : 'square-outline'} size={18} color={requireStartPin ? '#10B981' : '#64748B'} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                      onPress={() => togglePinPreference('finish')}
-                      activeOpacity={0.8}
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backgroundColor: requireFinishPin ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.85)',
-                        borderWidth: 1,
-                        borderColor: requireFinishPin ? '#EAB308' : 'rgba(148, 163, 184, 0.3)',
-                        borderRadius: 10,
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                      }}
-                    >
-                      <View style={{ flex: 1, paddingRight: 4 }}>
-                        <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
-                          {serviceType === 'entrega' ? 'PIN Entrega' : 'PIN Chegada'}
-                        </Text>
-                        <Text style={{ color: requireFinishPin ? '#FACC15' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
-                          {requireFinishPin ? 'Ativo (Padrão)' : 'Desativado'}
-                        </Text>
-                      </View>
-                      <Ionicons name={requireFinishPin ? 'checkbox' : 'square-outline'} size={18} color={requireFinishPin ? '#EAB308' : '#64748B'} />
-                    </TouchableOpacity>
+                    {serviceType === 'entrega' && (
+                      <TouchableOpacity
+                        onPress={() => togglePinPreference('finish')}
+                        activeOpacity={0.8}
+                        style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          backgroundColor: requireFinishPin ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.85)',
+                          borderWidth: 1,
+                          borderColor: requireFinishPin ? '#EAB308' : 'rgba(148, 163, 184, 0.3)',
+                          borderRadius: 10,
+                          paddingHorizontal: 10,
+                          paddingVertical: 8,
+                        }}
+                      >
+                        <View style={{ flex: 1, paddingRight: 4 }}>
+                          <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
+                            PIN Entrega
+                          </Text>
+                          <Text style={{ color: requireFinishPin ? '#FACC15' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
+                            {requireFinishPin ? 'Ativo (Padrão)' : 'Desativado'}
+                          </Text>
+                        </View>
+                        <Ionicons name={requireFinishPin ? 'checkbox' : 'square-outline'} size={18} color={requireFinishPin ? '#EAB308' : '#64748B'} />
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
 
@@ -4453,7 +4455,7 @@ const handleOpenChat = () => {
             )}
 
             {/* 📦 PIN DE ENTREGA / CHEGADA */}
-            {Boolean(activeFinishOtpPin) && (rideStatus === 'in_progress' || ((rideStatus === 'accepted' || rideStatus === 'arrived') && serviceType === 'entrega')) && (
+            {Boolean(activeFinishOtpPin) && serviceType === 'entrega' && ['accepted', 'arrived', 'in_progress'].includes(rideStatus) && (
               <View style={[styles.pinCardContainer, { borderColor: 'rgba(234, 179, 8, 0.45)', backgroundColor: 'rgba(234, 179, 8, 0.12)' }]}>
                 <View style={[styles.pinHeader, { justifyContent: 'space-between', width: '100%' }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

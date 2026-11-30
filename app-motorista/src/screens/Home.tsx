@@ -767,7 +767,7 @@ export function Home() {
             vehicleType: activeRide.vehicleType || cached?.vehicleType,
             startOtp: activeRide.startOtp || activeRide.otpPin || cached?.startOtp,
             hasStartPin: activeRide.hasStartPin !== undefined ? Boolean(activeRide.hasStartPin) : (cached?.hasStartPin !== undefined ? Boolean(cached.hasStartPin) : true),
-            hasFinishPin: activeRide.hasFinishPin !== undefined ? Boolean(activeRide.hasFinishPin) : (cached?.hasFinishPin !== undefined ? Boolean(cached.hasFinishPin) : true),
+            hasFinishPin: (activeRide.serviceType || cached?.serviceType) === 'DELIVERY' ? (activeRide.hasFinishPin !== undefined ? Boolean(activeRide.hasFinishPin) : (cached?.hasFinishPin !== undefined ? Boolean(cached.hasFinishPin) : true)) : false,
             guestName: activeRide.guestName || cached?.guestName,
             guestPhone: activeRide.guestPhone || cached?.guestPhone,
             deliveryNotes: activeRide.deliveryNotes || cached?.deliveryNotes,
@@ -1814,6 +1814,8 @@ export function Home() {
       pickupLng: Number(data.pickupLng ?? (data as any).originLng),
       destinationLat: Number(data.destinationLat),
       destinationLng: Number(data.destinationLng),
+      hasStartPin: (data as any).hasStartPin !== undefined ? Boolean((data as any).hasStartPin) : true,
+      hasFinishPin: normalizedService === 'DELIVERY' ? ((data as any).hasFinishPin !== undefined ? Boolean((data as any).hasFinishPin) : true) : false,
       stops: stopsArray,
     };
 
@@ -2579,7 +2581,7 @@ export function Home() {
   async function handleFinishRide(finishOtpCode?: string) {
     if (!activeRideId) return;
 
-    if (incomingRide?.hasFinishPin !== false && !finishOtpCode) {
+    if (incomingRide?.serviceType === 'DELIVERY' && incomingRide?.hasFinishPin !== false && !finishOtpCode) {
       setShowFinishOtpModal(true);
       return;
     }
@@ -3852,7 +3854,7 @@ export function Home() {
       />
 
       <StartRideOtpModal
-        visible={showFinishOtpModal}
+        visible={showFinishOtpModal && incomingRide?.serviceType === 'DELIVERY'}
         title={incomingRide?.serviceType === 'DELIVERY' ? 'Digite o PIN de Entrega' : 'Digite o PIN de Chegada'}
         subtitle={
           incomingRide?.serviceType === 'DELIVERY'
