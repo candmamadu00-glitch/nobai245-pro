@@ -365,7 +365,7 @@ export function Earnings({ navigation }: any) {
               <Ionicons name="wallet-outline" size={22} color="#059669" />
               <Text style={styles.accountTitle}>{t('auto_payout_account', 'Conta de Repasse Automático')}</Text>
             </View>
-            <TouchableOpacity onPress={() => setIsModalVisible(true)} style={styles.editPillBtn}>
+            <TouchableOpacity onPress={() => { setAccountNumber(String(finance?.mobileMoneyAccount || '').replace(/\D/g, '').replace(/^245/, '').slice(0, 9)); setIsModalVisible(true); }} style={styles.editPillBtn}>
               <Text style={styles.editButtonText}>{t('change_btn', 'Alterar')}</Text>
             </TouchableOpacity>
           </View>
@@ -377,7 +377,7 @@ export function Earnings({ navigation }: any) {
           <View style={styles.accountBadge}>
             <Ionicons name="checkmark-circle" size={18} color="#059669" />
             <Text style={styles.accountBadgeText}>
-              {finance?.mobileMoneyAccount ? `+245 ${finance.mobileMoneyAccount}` : 'Telefone de Cadastro'}
+              {finance?.mobileMoneyAccount ? `+245 ${String(finance.mobileMoneyAccount).replace(/^\+?245\s*/, '')}` : 'Telefone de Cadastro'}
             </Text>
           </View>
         </View>
