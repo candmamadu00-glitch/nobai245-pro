@@ -494,9 +494,9 @@ export class DriverAuthController {
 
       sendAdminWebPush({
         title: 'Novo Motorista Cadastrado',
-        body: ${driver.fullName} () aguarda aprovação.,
+        body: `${driver.fullName} (${driver.vehiclePlate}) aguarda aprovação.`,
         route: '/driver-requests',
-        tag: drv-reg-,
+        tag: `drv-reg-${driver.id}`,
         urgent: false,
       }).catch(() => {});
 
@@ -1047,9 +1047,9 @@ export class DriverAuthController {
 
       sendAdminWebPush({
         title: 'Novo Motorista Cadastrado',
-        body: ${driver.fullName} () aguarda aprovação.,
+        body: `${driver.fullName} (${driver.vehiclePlate}) aguarda aprovação.`,
         route: '/driver-requests',
-        tag: drv-reg-,
+        tag: `drv-reg-${driver.id}`,
         urgent: false,
       }).catch(() => {});
 

@@ -83,9 +83,9 @@ export async function buildAndBroadcastSos(io: any, sosId: string) {
 
   sendAdminWebPush({
     title: 'EMERGÊNCIA SOS — NÔ BAI 245',
-    body: ${payload.passengerName || payload.driverName || 'Usuário'} acionou alerta de emergência!,
+    body: `${payload.passengerName || payload.driverName || 'Usuário'} acionou alerta de emergência!`,
     route: '/sos',
-    tag: sos-,
+    tag: `sos-${payload.id}`,
     urgent: true,
   }).catch(() => {});
 

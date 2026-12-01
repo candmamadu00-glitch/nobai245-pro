@@ -364,19 +364,19 @@ export function Passengers() {
 
       <div className="controls-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div className="enterprise-filter-pills">
-          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('ALL')}>
+          <button type="button" className={`enterprise-pill-tab ${statusFilter === 'ALL' ? 'active' : ''}`} onClick={() => setStatusFilter('ALL')}>
             <span>Todos</span>
             <span className="enterprise-tab-count">{passengerStats.total}</span>
           </button>
-          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('ACTIVE')}>
+          <button type="button" className={`enterprise-pill-tab ${statusFilter === 'ACTIVE' ? 'active' : ''}`} onClick={() => setStatusFilter('ACTIVE')}>
             <span>Ativos</span>
             <span className="enterprise-tab-count">{passengerStats.active}</span>
           </button>
-          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('WITH_BALANCE')}>
+          <button type="button" className={`enterprise-pill-tab ${statusFilter === 'WITH_BALANCE' ? 'active' : ''}`} onClick={() => setStatusFilter('WITH_BALANCE')}>
             <span>Com Saldo</span>
             <span className="enterprise-tab-count">{passengerStats.withBalance}</span>
           </button>
-          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('SUSPENDED')}>
+          <button type="button" className={`enterprise-pill-tab ${statusFilter === 'SUSPENDED' ? 'active' : ''}`} onClick={() => setStatusFilter('SUSPENDED')}>
             <span>Suspensos</span>
             <span className="enterprise-tab-count">{passengerStats.suspended}</span>
           </button>

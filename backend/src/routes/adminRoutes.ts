@@ -32,7 +32,7 @@ adminRoutes.post('/login', (req, res) => adminController.login(req, res));
 // ==========================================
 adminRoutes.use(authenticate);
 
-// 🔔 ENDPOINTS DE WEB PUSH EM SEGUNDO PLANO (ALARMES MESMO COM PAINEL FECHADO)
+// ENDPOINTS DE WEB PUSH EM SEGUNDO PLANO (ALARMES MESMO COM PAINEL FECHADO)
 adminRoutes.get('/push/vapid-public-key', (_req, res) => {
   res.json({ publicKey: getAdminVapidPublicKey() });
 });

@@ -57,9 +57,9 @@ export class TicketController {
 
       sendAdminWebPush({
         title: 'Novo Chamado de Suporte',
-        body: Ticket # aberto ().,
+        body: `Ticket #${String(ticket.id).slice(0, 8)} aberto (${ticket.category || 'Suporte'}).`,
         route: '/tickets',
-        tag: 	icket-,
+        tag: `ticket-${ticket.id}`,
         urgent: false,
       }).catch(() => {});
 

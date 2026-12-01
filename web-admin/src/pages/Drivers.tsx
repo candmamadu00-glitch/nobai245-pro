@@ -598,15 +598,49 @@ export function Drivers() {
 
       <div className="main-panel">
         <div className="controls-row">
-          <div className="status-tabs">
-            <button className={`tab-btn ${statusFilter === 'ALL' ? 'active' : ''}`} onClick={() => setStatusFilter('ALL')}>Todos</button>
-            <button className={`tab-btn ${statusFilter === 'APPROVED' ? 'active' : ''}`} onClick={() => setStatusFilter('APPROVED')}>Aprovados</button>
-            <button className={`tab-btn ${statusFilter === 'PENDING_APPROVAL' ? 'active' : ''}`} onClick={() => setStatusFilter('PENDING_APPROVAL')}>Pendentes</button>
-            <button className={`tab-btn ${statusFilter === 'SUSPENDED' ? 'active' : ''}`} onClick={() => setStatusFilter('SUSPENDED')}>Suspensos</button>
+          <div className="enterprise-filter-pills">
+            <button className={`enterprise-pill-tab ${statusFilter === 'ALL' ? 'active' : ''}`} onClick={() => setStatusFilter('ALL')}>
+              <span>Todos</span>
+              <span className="enterprise-tab-count">{driverCounts.all}</span>
+            </button>
+            <button className={`enterprise-pill-tab ${statusFilter === 'APPROVED' ? 'active' : ''}`} onClick={() => setStatusFilter('APPROVED')}>
+              <span>Aprovados</span>
+              <span className="enterprise-tab-count">{driverCounts.approved}</span>
+            </button>
+            <button className={`enterprise-pill-tab ${statusFilter === 'PENDING_APPROVAL' ? 'active' : ''}`} onClick={() => setStatusFilter('PENDING_APPROVAL')}>
+              <span>Pendentes</span>
+              <span className="enterprise-tab-count">{driverCounts.pending}</span>
+            </button>
+            <button className={`enterprise-pill-tab ${statusFilter === 'SUSPENDED' ? 'active' : ''}`} onClick={() => setStatusFilter('SUSPENDED')}>
+              <span>Suspensos</span>
+              <span className="enterprise-tab-count">{driverCounts.suspended}</span>
+            </button>
           </div>
-          <div className="search-bar-wrapper">
-            <Search size={18} className="search-icon" />
-            <input type="text" placeholder="Buscar por nome, placa ou telefone..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              className="enterprise-select-filter"
+              value={vehicleFilter}
+              onChange={(e) => setVehicleFilter(e.target.value as 'ALL' | 'CAR' | 'MOTO')}
+            >
+              <option value="ALL">Todos Veículos</option>
+              <option value="CAR">Carro / Táxi</option>
+              <option value="MOTO">Moto / Toca-Toca</option>
+            </select>
+
+            <select
+              className="enterprise-select-filter"
+              value={walletFilter}
+              onChange={(e) => setWalletFilter(e.target.value as 'ALL' | 'LOW_BALANCE')}
+            >
+              <option value="ALL">Todas Carteiras</option>
+              <option value="LOW_BALANCE">Saldo Zerado / Negativo ({driverCounts.lowBalance})</option>
+            </select>
+
+            <div className="search-bar-wrapper">
+              <Search size={18} className="search-icon" />
+              <input type="text" placeholder="Buscar por nome, placa ou telefone..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            </div>
           </div>
         </div>
 
