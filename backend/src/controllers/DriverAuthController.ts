@@ -1045,14 +1045,6 @@ export class DriverAuthController {
         });
       }
 
-      sendAdminWebPush({
-        title: 'Novo Motorista Cadastrado',
-        body: `${driver.fullName} (${driver.vehiclePlate}) aguarda aprovação.`,
-        route: '/driver-requests',
-        tag: `drv-reg-${driver.id}`,
-        urgent: false,
-      }).catch(() => {});
-
       return res.status(201).json({ success: true, message: 'Solicitação enviada com sucesso!', changeRequest });
     } catch (error: any) {
       console.error('❌ [SOLICITAÇÃO ALTERAÇÃO MOTORISTA]:', error?.message || error);
