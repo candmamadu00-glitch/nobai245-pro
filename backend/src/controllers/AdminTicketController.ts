@@ -138,11 +138,18 @@ export class AdminTicketController {
         io.to(`ticket_${ticketId}`).emit('ticket:receive_message', {
           ...newMessage,
           ticketId,
+          status: updatedTicket.status,
+        });
+
+        io.to(`ticket_${ticketId}`).emit('ticket:status_updated', {
+          ticketId,
+          status: updatedTicket.status,
         });
 
         io.to('admin_dashboard').emit('admin:ticket_updated', {
           ticketId,
           lastMessage: message,
+          status: updatedTicket.status,
           sender: 'ADMIN',
           updatedAt: new Date(),
         });

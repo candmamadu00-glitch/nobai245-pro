@@ -18,6 +18,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
 import { socket } from '../services/socket';
@@ -79,7 +80,13 @@ const activeSocket = socket?.connected ? socket : null;
   const fetchTickets = async () => {
     try {
       const response = await api.get('/drivers/tickets/my-tickets');
-      setTickets(response.data || []);
+      const list: Ticket[] = response.data || [];
+      setTickets(list);
+      setSelectedTicket((prev) => {
+        if (!prev) return prev;
+        const fresh = list.find((t) => t.id === prev.id);
+        return fresh ? fresh : prev;
+      });
     } catch (error: any) {
       console.log('Erro na requisição:', error);
       Alert.alert(
@@ -94,6 +101,12 @@ const activeSocket = socket?.connected ? socket : null;
   useEffect(() => {
     fetchTickets();
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchTickets();
+    }, [])
+  );
 
   useEffect(() => {
     if (!selectedTicket) return;
@@ -171,6 +184,10 @@ const activeSocket = socket?.connected ? socket : null;
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || !selectedTicket) return;
+    if (selectedTicket.status === 'RESOLVED' || selectedTicket.status === 'CLOSED') {
+      Alert.alert('Chamado Encerrado', 'Este chamado já foi resolvido e não aceita novas mensagens.');
+      return;
+    }
 
     const messageText = inputMessage.trim();
     const ticketId = selectedTicket.id;
@@ -421,19 +438,28 @@ const activeSocket = socket?.connected ? socket : null;
             }}
           />
 
-          <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding }]}>
-            <TextInput
-              style={styles.chatInput}
-              placeholder={t('write_message_ph', 'Escreva uma mensagem...')}
-              placeholderTextColor="#9CA3AF"
-              value={inputMessage}
-              onChangeText={setInputMessage}
-              multiline
-            />
-            <TouchableOpacity style={styles.sendButton} onPress={handleSendMessage} activeOpacity={0.85}>
-              <Ionicons name="send" size={18} color="#FFF" />
-            </TouchableOpacity>
-          </View>
+          {(selectedTicket?.status === 'RESOLVED' || selectedTicket?.status === 'CLOSED') ? (
+            <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#F3F4F6' }]}>
+              <Ionicons name="lock-closed-outline" size={16} color="#6B7280" style={{ marginRight: 6 }} />
+              <Text style={{ color: '#4B5563', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
+                Chamado encerrado pelo suporte. Para novo atendimento, abra outro chamado.
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding }]}>
+              <TextInput
+                style={styles.chatInput}
+                placeholder={t('write_message_ph', 'Escreva uma mensagem...')}
+                placeholderTextColor="#9CA3AF"
+                value={inputMessage}
+                onChangeText={setInputMessage}
+                multiline
+              />
+              <TouchableOpacity style={styles.sendButton} onPress={handleSendMessage} activeOpacity={0.85}>
+                <Ionicons name="send" size={18} color="#FFF" />
+              </TouchableOpacity>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </Modal>
     </View>

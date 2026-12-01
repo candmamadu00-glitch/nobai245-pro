@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { socket } from '../services/passengerSocket';
@@ -71,19 +71,31 @@ export function HelpCenter() {
     };
   }, []);
 
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchTickets();
+    }, [])
+  );
+
   // Escuta mensagens e atualizações do chamado via WebSockets em tempo real
   useEffect(() => {
     if (!activeTicket?.id || !socket) return;
 
     socket.emit('ticket:join', { ticketId: activeTicket.id });
 
-    const handleNewMessage = (payload: TicketMessage & { ticketId: string }) => {
+    const handleNewMessage = (payload: TicketMessage & { ticketId: string; status?: Ticket['status'] }) => {
       if (!isMountedRef.current) return;
 
       setTickets(prev => prev.map(t => {
         if (t.id === payload.ticketId) {
-          const updatedMessages = t.messages ? [...t.messages, payload] : [payload];
-          const updatedTicket = { ...t, messages: updatedMessages };
+          const existing = t.messages || [];
+          const alreadyExists = payload.id && existing.some(m => m.id === payload.id);
+          const updatedMessages = alreadyExists ? existing : [...existing, payload];
+          const updatedTicket = {
+            ...t,
+            status: payload.status || t.status,
+            messages: updatedMessages,
+          };
           if (activeTicket?.id === payload.ticketId) {
             setActiveTicket(updatedTicket);
           }
@@ -94,10 +106,27 @@ export function HelpCenter() {
       setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
     };
 
+    const handleStatusUpdated = (payload: { ticketId: string; status: Ticket['status'] }) => {
+      if (!isMountedRef.current || !payload?.ticketId) return;
+      setTickets(prev => prev.map(t => {
+        if (t.id === payload.ticketId) {
+          const updated = { ...t, status: payload.status };
+          if (activeTicket?.id === payload.ticketId) {
+            setActiveTicket(updated);
+          }
+          return updated;
+        }
+        return t;
+      }));
+    };
+
     socket.on('ticket:receive_message', handleNewMessage);
+    socket.on('ticket:status_updated', handleStatusUpdated);
 
     return () => {
+      socket.emit('ticket:leave', { ticketId: activeTicket.id });
       socket.off('ticket:receive_message', handleNewMessage);
+      socket.off('ticket:status_updated', handleStatusUpdated);
     };
   }, [activeTicket?.id]);
 
@@ -156,7 +185,7 @@ export function HelpCenter() {
   async function handleSubmitTicket() {
     const cleanDescription = description.trim();
     if (!cleanDescription || cleanDescription.length < 10) return;
-    if (!selectedRideId) {
+    if (rides.length > 0 && !selectedRideId) {
       Alert.alert('Atenção', 'Selecione uma corrida para vincular ao chamado.');
       return;
     }
@@ -168,12 +197,18 @@ export function HelpCenter() {
       const response = await api.post('/passengers/tickets', { 
         category: selectedCategory, 
         description: cleanDescription,
-        rideId: selectedRideId
+        ...(selectedRideId ? { rideId: selectedRideId } : {})
       });
 
+      const createdTicket: Ticket = response.data?.ticket || response.data;
+
       if (isMountedRef.current) {
-        setTickets(prev => [response.data, ...prev]);
+        if (createdTicket?.id) {
+          setTickets(prev => [createdTicket, ...prev.filter(t => t.id !== createdTicket.id)]);
+        }
         setCreateModalVisible(false);
+        setDescription('');
+        fetchTickets();
         Alert.alert(t('ticket_sent_title', 'Chamado Enviado'), t('ticket_sent_msg', 'Sua solicitação foi registrada.'));
       }
     } catch (error: any) {
@@ -185,6 +220,10 @@ export function HelpCenter() {
 
   async function handleSendReply() {
     if (!replyMessage.trim() || !activeTicket || isSendingReply) return;
+    if (activeTicket.status === 'RESOLVED' || activeTicket.status === 'CLOSED') {
+      Alert.alert('Chamado Encerrado', 'Este chamado já foi resolvido e não aceita novas mensagens.');
+      return;
+    }
     
     const messageText = replyMessage.trim();
     setReplyMessage('');
@@ -334,7 +373,7 @@ export function HelpCenter() {
         <Modal 
           visible={chatModalVisible} 
           animationType="slide" 
-          onRequestClose={() => setChatModalVisible(false)}
+          onRequestClose={() => { setChatModalVisible(false); fetchTickets(); }}
         >
           <KeyboardAvoidingView 
             style={styles.keyboardContainer}
@@ -343,7 +382,7 @@ export function HelpCenter() {
             <View style={styles.chatContainer}>
               <View style={[styles.chatHeader, { paddingTop: dynamicTopPadding }]}>
                 <TouchableOpacity 
-                  onPress={() => setChatModalVisible(false)} 
+                  onPress={() => { setChatModalVisible(false); fetchTickets(); }} 
                   style={styles.backButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   activeOpacity={0.7}
@@ -380,28 +419,37 @@ export function HelpCenter() {
                 })}
               </ScrollView>
 
-              <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding }]}>
-                <TextInput
-                  style={styles.chatInput}
-                  placeholder={t('type_reply_placeholder', 'Digite sua resposta...')}
-                  placeholderTextColor="#94A3B8"
-                  value={replyMessage}
-                  onChangeText={setReplyMessage}
-                  multiline
-                />
-                <TouchableOpacity 
-                  style={[styles.sendBtn, isSendingReply && { opacity: 0.6 }]} 
-                  onPress={handleSendReply}
-                  disabled={isSendingReply}
-                  activeOpacity={0.85}
-                >
-                  {isSendingReply ? (
-                    <ActivityIndicator size="small" color="#FFF" />
-                  ) : (
-                    <Ionicons name="send" size={18} color="#FFF" />
-                  )}
-                </TouchableOpacity>
-              </View>
+              {(activeTicket?.status === 'RESOLVED' || activeTicket?.status === 'CLOSED') ? (
+                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#F1F5F9' }]}>
+                  <Ionicons name="lock-closed-outline" size={16} color="#64748B" style={{ marginRight: 6 }} />
+                  <Text style={{ color: '#475569', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
+                    Chamado encerrado pelo suporte. Para novo atendimento, abra outro chamado.
+                  </Text>
+                </View>
+              ) : (
+                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding }]}>
+                  <TextInput
+                    style={styles.chatInput}
+                    placeholder={t('type_reply_placeholder', 'Digite sua resposta...')}
+                    placeholderTextColor="#94A3B8"
+                    value={replyMessage}
+                    onChangeText={setReplyMessage}
+                    multiline
+                  />
+                  <TouchableOpacity 
+                    style={[styles.sendBtn, isSendingReply && { opacity: 0.6 }]} 
+                    onPress={handleSendReply}
+                    disabled={isSendingReply}
+                    activeOpacity={0.85}
+                  >
+                    {isSendingReply ? (
+                      <ActivityIndicator size="small" color="#FFF" />
+                    ) : (
+                      <Ionicons name="send" size={18} color="#FFF" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </KeyboardAvoidingView>
         </Modal>
@@ -475,7 +523,7 @@ export function HelpCenter() {
                   <TouchableOpacity 
                     style={[styles.submitButton, (isSubmitting || description.trim().length < 10 || !selectedRideId) && styles.buttonDisabled]} 
                     onPress={handleSubmitTicket}
-                    disabled={isSubmitting || description.trim().length < 10 || !selectedRideId}
+                    disabled={isSubmitting || description.trim().length < 10 || (rides.length > 0 && !selectedRideId)}
                     activeOpacity={0.85}
                   >
                     {isSubmitting ? (

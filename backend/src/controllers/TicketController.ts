@@ -122,6 +122,10 @@ export class TicketController {
         return res.status(404).json({ error: 'Chamado não encontrado.' });
       }
 
+      if (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') {
+        return res.status(400).json({ error: 'Este chamado já foi encerrado e não aceita novas mensagens.' });
+      }
+
 
 const newMessage = await prisma.ticketMessage.create({
   data: {
