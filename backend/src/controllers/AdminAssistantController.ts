@@ -206,6 +206,24 @@ export class AdminAssistantController {
   ): Promise<{ reply: string; proposedAction?: ProposedAssistantAction }> {
     const lower = message.toLowerCase().trim();
 
+    // 0. Conhecimento institucional sobre No Bai 245 e Sistema de Pagamentos
+    if (/(sobre\s+(?:a\s+)?n[oô]\s*bai|o\s+que\s+[eé]\s+(?:a\s+)?n[oô]\s*bai|sistema\s+de\s+pagamento|como\s+funciona\s+(?:o\s+)?pagamento|orange\s+money|mtn|carteira|meios\s+de\s+pagamento)/.test(lower)) {
+      return {
+        reply:
+          `**Nô Bai 245 — Ecossistema de Mobilidade da Guiné-Bissau**\n\n` +
+          `A **Nô Bai 245** é a plataforma nacional de mobilidade urbana, entregas e transporte corporativo da Guiné-Bissau, operando em **Franco CFA (XOF / FCFA)**.\n\n` +
+          `**1. Serviços Disponíveis:**\n` +
+          `• **Corridas Urbanas e Moto-Táxi:** transporte rápido com rastreamento GPS em tempo real, código PIN de embarque e botão SOS ligado à central.\n` +
+          `• **Entregas e Encomendas:** envio seguro com foto de coleta e entrega.\n` +
+          `• **Aluguel por Hora ou Dia & Corporativo B2B:** faturamento empresarial para companhias e gestão de frotas parceiras.\n\n` +
+          `**2. Sistema de Pagamentos e Governança Financeira:**\n` +
+          `• **Mobile Money Integrado:** suporte nativo a **Orange Money** e **MTN MoMo** com webhooks validados e proteção contra duplicidade.\n` +
+          `• **Carteira Digital Nô Bai (XOF):** recargas e pagamentos instantâneos entre passageiro, motorista e plataforma.\n` +
+          `• **Dinheiro (Cash) com Taxa da Plataforma:** controle automático da comissão e bloqueio preventivo em caso de inadimplência.\n` +
+          `• **Retenção Segura (Escrow) e Fechamento Diário:** liquidação transparente dos ganhos aos motoristas com trilha completa de auditoria no painel administrativo.`,
+      };
+    }
+
     // 1. Comando para preparar aprovacao de motorista
     const approveMatch = message.match(/aprovar\s+(?:o\s+)?motorista\s+(.+)/i);
     if (approveMatch) {

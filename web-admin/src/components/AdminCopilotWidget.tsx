@@ -34,9 +34,9 @@ type VoiceStage = 'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'PAUSED';
 
 const QUICK_PROMPTS = [
   'Resumo operacional de hoje',
+  'Sobre a Nô Bai e pagamentos',
   'Motoristas pendentes',
   'Auditoria Mobile Money',
-  'Saldos negativos',
   'Status testes Google Play',
 ];
 
@@ -56,13 +56,13 @@ export function AdminCopilotWidget() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
 
-  // Estados do Estudio de Voz Continuo
   const [voiceStage, setVoiceStage] = useState<VoiceStage>('IDLE');
   const [continuousVoice, setContinuousVoice] = useState(true);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [audioBars, setAudioBars] = useState<number[]>(new Array(18).fill(18));
+  const [speechActivityBoost, setSpeechActivityBoost] = useState(0);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -70,16 +70,17 @@ export function AdminCopilotWidget() {
       sender: 'assistant',
       text:
         `Olá, **${admin?.name || 'Administrador'}**! Estou pronto em modo de voz ao vivo.\n\n` +
-        `Pode falar naturalmente comigo sobre corridas de hoje, motoristas pendentes, Mobile Money, saldos negativos ou testes da Google Play.`,
+        `Pode falar naturalmente comigo sobre a Nô Bai 245, pagamentos, corridas de hoje, motoristas pendentes ou testes da Google Play.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<any>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const micStreamRef = useRef<MediaStream | null>(null);
-  const animFrameRef = useRef<number | null>(null);
+  const silenceCommitTimerRef = useRef<number | null>(null);
+  const latestCapturedSpeechRef = useRef<string>('');
+  const committedThisTurnRef = useRef<boolean>(false);
+
   const isOpenRef = useRef(isOpen);
   const continuousVoiceRef = useRef(continuousVoice);
   const voiceStageRef = useRef<VoiceStage>(voiceStage);
@@ -104,95 +105,54 @@ export function AdminCopilotWidget() {
     }
   }, [messages, isOpen, viewMode]);
 
-  const stopAudioVisualizer = useCallback(() => {
-    if (animFrameRef.current) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((t) => t.stop());
-      micStreamRef.current = null;
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceCommitTimerRef.current) {
+      window.clearTimeout(silenceCommitTimerRef.current);
+      silenceCommitTimerRef.current = null;
     }
   }, []);
 
   const stopRecognition = useCallback(() => {
+    clearSilenceTimer();
     if (recognitionRef.current) {
       try {
         recognitionRef.current.onend = null;
         recognitionRef.current.onerror = null;
         recognitionRef.current.onresult = null;
         recognitionRef.current.abort();
-      } catch {
-        // ignore
-      }
+      } catch {}
       recognitionRef.current = null;
     }
-  }, []);
+  }, [clearSilenceTimer]);
 
   const stopAllVoice = useCallback(() => {
     stopRecognition();
-    stopAudioVisualizer();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setInterimTranscript('');
+    setSpeechActivityBoost(0);
     setVoiceStage('IDLE');
-  }, [stopAudioVisualizer, stopRecognition]);
+  }, [stopRecognition]);
 
-  // Animacao de ondas enquanto o Copiloto fala
+  // Ondas suaves durante escuta (sem abrir getUserMedia para nao bloquear o microfone no Android) e falando
   useEffect(() => {
-    if (voiceStage !== 'SPEAKING') return;
+    if (voiceStage !== 'SPEAKING' && voiceStage !== 'LISTENING') return;
     const timer = window.setInterval(() => {
       setAudioBars(
         Array.from({ length: 18 }, (_, i) => {
           const centerBoost = 1 - Math.abs(i - 8.5) / 10;
-          return Math.round(20 + Math.random() * 75 * Math.max(0.35, centerBoost));
+          if (voiceStage === 'SPEAKING') {
+            return Math.round(24 + Math.random() * 72 * Math.max(0.35, centerBoost));
+          }
+          const base = speechActivityBoost > 0 ? 32 : 14;
+          const amp = speechActivityBoost > 0 ? 58 : 22;
+          return Math.round(base + Math.random() * amp * Math.max(0.3, centerBoost));
         })
       );
-    }, 110);
+    }, 120);
     return () => window.clearInterval(timer);
-  }, [voiceStage]);
-
-  const startMicVisualizer = useCallback(async () => {
-    try {
-      stopAudioVisualizer();
-      if (!navigator.mediaDevices?.getUserMedia) return;
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micStreamRef.current = stream;
-
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
-
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-      const tick = () => {
-        if (voiceStageRef.current !== 'LISTENING') return;
-        analyser.getByteFrequencyData(dataArray);
-        const bars: number[] = [];
-        for (let i = 0; i < 18; i++) {
-          const val = dataArray[i % dataArray.length] || 0;
-          const scaled = Math.max(14, Math.min(96, Math.round((val / 255) * 100)));
-          bars.push(scaled);
-        }
-        setAudioBars(bars);
-        animFrameRef.current = requestAnimationFrame(tick);
-      };
-      animFrameRef.current = requestAnimationFrame(tick);
-    } catch {
-      // Fallback visual suave se getUserMedia nao estiver disponivel
-    }
-  }, [stopAudioVisualizer]);
+  }, [voiceStage, speechActivityBoost]);
 
   const startListeningLoopRef = useRef<() => void>(() => {});
 
@@ -208,7 +168,6 @@ export function AdminCopilotWidget() {
       }
 
       stopRecognition();
-      stopAudioVisualizer();
       window.speechSynthesis.cancel();
 
       const spoken = cleanTextForSpeech(rawText);
@@ -233,32 +192,34 @@ export function AdminCopilotWidget() {
       utterance.rate = 1.03;
       utterance.pitch = 1.0;
 
+      let safetyResumeTimer: number | null = null;
+      const finishSpeaking = () => {
+        if (safetyResumeTimer) {
+          window.clearTimeout(safetyResumeTimer);
+          safetyResumeTimer = null;
+        }
+        setAudioBars(new Array(18).fill(16));
+        if (isOpenRef.current && continuousVoiceRef.current) {
+          startListeningLoopRef.current();
+        } else {
+          setVoiceStage('PAUSED');
+        }
+      };
+
       utterance.onstart = () => {
         setVoiceStage('SPEAKING');
       };
+      utterance.onend = finishSpeaking;
+      utterance.onerror = finishSpeaking;
 
-      utterance.onend = () => {
-        setAudioBars(new Array(18).fill(16));
-        if (isOpenRef.current && continuousVoiceRef.current) {
-          startListeningLoopRef.current();
-        } else {
-          setVoiceStage('PAUSED');
-        }
-      };
-
-      utterance.onerror = () => {
-        setAudioBars(new Array(18).fill(16));
-        if (isOpenRef.current && continuousVoiceRef.current) {
-          startListeningLoopRef.current();
-        } else {
-          setVoiceStage('PAUSED');
-        }
-      };
+      // Garantia caso o navegador mobile nao dispare onend em textos longos
+      const estimatedMs = Math.max(4000, Math.min(28000, spoken.length * 75));
+      safetyResumeTimer = window.setTimeout(finishSpeaking, estimatedMs);
 
       setVoiceStage('SPEAKING');
       window.speechSynthesis.speak(utterance);
     },
-    [stopAudioVisualizer, stopRecognition, voiceMuted]
+    [stopRecognition, voiceMuted]
   );
 
   const handleConfirmAction = useCallback(
@@ -317,7 +278,6 @@ export function AdminCopilotWidget() {
       const text = (customText ?? input).trim();
       if (!text || sending) return;
 
-      // Suporte a confirmacao ou cancelamento por voz de acao pendente
       if (fromVoice) {
         const pendingMsg = [...messagesRef.current]
           .reverse()
@@ -427,8 +387,10 @@ export function AdminCopilotWidget() {
 
     setVoiceError(null);
     setInterimTranscript('');
+    setSpeechActivityBoost(0);
+    latestCapturedSpeechRef.current = '';
+    committedThisTurnRef.current = false;
     setVoiceStage('LISTENING');
-    startMicVisualizer();
 
     const recognition = new SpeechRec();
     recognition.lang = 'pt-PT';
@@ -436,48 +398,65 @@ export function AdminCopilotWidget() {
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
-    let finalCaptured = '';
+    const commitSpokenPhrase = () => {
+      if (committedThisTurnRef.current) return;
+      const phrase = latestCapturedSpeechRef.current.trim();
+      if (!phrase) return;
+      committedThisTurnRef.current = true;
+      clearSilenceTimer();
+      setInterimTranscript('');
+      setSpeechActivityBoost(0);
+      try {
+        recognition.stop();
+      } catch {}
+      handleSend(phrase, true);
+    };
 
     recognition.onresult = (event: any) => {
-      let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const res = event.results[i];
-        if (res.isFinal) {
-          finalCaptured += res[0].transcript;
-        } else {
-          interim += res[0].transcript;
-        }
+      let fullText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        fullText += event.results[i][0].transcript;
       }
-      setInterimTranscript((finalCaptured || interim).trim());
+      const cleaned = fullText.trim();
+      if (cleaned) {
+        latestCapturedSpeechRef.current = cleaned;
+        setInterimTranscript(cleaned);
+        setSpeechActivityBoost(1);
+
+        // Envia automaticamente 1,35s apos parar de falar (mesmo se o Android nao marcar isFinal)
+        clearSilenceTimer();
+        silenceCommitTimerRef.current = window.setTimeout(() => {
+          commitSpokenPhrase();
+        }, 1350);
+      }
     };
 
     recognition.onerror = (event: any) => {
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setVoiceError('Permissão do microfone bloqueada no navegador. Libere o cadeado ao lado da URL.');
         setContinuousVoice(false);
-        stopAudioVisualizer();
         setVoiceStage('PAUSED');
       }
     };
 
     recognition.onend = () => {
-      stopAudioVisualizer();
-      const spokenText = finalCaptured.trim();
-      setInterimTranscript('');
+      clearSilenceTimer();
+      setSpeechActivityBoost(0);
 
-      if (spokenText) {
-        handleSend(spokenText, true);
+      if (!committedThisTurnRef.current && latestCapturedSpeechRef.current.trim()) {
+        commitSpokenPhrase();
         return;
       }
 
-      // Silencio sem fala: reinicia escuta continua suavemente se ainda estiver aberto
-      if (isOpenRef.current && continuousVoiceRef.current && voiceStageRef.current === 'LISTENING') {
+      setInterimTranscript('');
+
+      if (!committedThisTurnRef.current && isOpenRef.current && continuousVoiceRef.current && voiceStageRef.current === 'LISTENING') {
         window.setTimeout(() => {
           if (isOpenRef.current && continuousVoiceRef.current && voiceStageRef.current === 'LISTENING') {
             startListeningLoopRef.current();
           }
-        }, 350);
-      } else {
+        }, 300);
+      } else if (!committedThisTurnRef.current) {
         setVoiceStage('PAUSED');
       }
     };
@@ -488,7 +467,7 @@ export function AdminCopilotWidget() {
     } catch {
       setVoiceStage('PAUSED');
     }
-  }, [handleSend, startMicVisualizer, stopAudioVisualizer, stopRecognition]);
+  }, [clearSilenceTimer, handleSend, stopRecognition]);
 
   useEffect(() => {
     startListeningLoopRef.current = startListeningLoop;
@@ -504,6 +483,15 @@ export function AdminCopilotWidget() {
   }, [stopAllVoice]);
 
   const handleOpenStudio = () => {
+    // Desbloqueia sintese de voz no Android/iOS dentro do gesto de clique do usuario
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const primer = new SpeechSynthesisUtterance('');
+        primer.volume = 0;
+        window.speechSynthesis.speak(primer);
+      } catch {}
+    }
+
     setIsOpen(true);
     setViewMode('STUDIO');
     setContinuousVoice(true);
@@ -568,7 +556,6 @@ export function AdminCopilotWidget() {
         }
       `}</style>
 
-      {/* BOTAO FLUTUANTE DE ABERTURA POR VOZ */}
       {!isOpen && (
         <button
           type="button"
@@ -607,7 +594,6 @@ export function AdminCopilotWidget() {
         </button>
       )}
 
-      {/* ESTUDIO DE VOZ E COMANDO DO COPILOTO */}
       {isOpen && (
         <div
           style={{
@@ -628,7 +614,6 @@ export function AdminCopilotWidget() {
             zIndex: 9995,
           }}
         >
-          {/* CABECALHO ESTUDIO */}
           <div
             style={{
               background: 'linear-gradient(135deg, #091526 0%, #102a49 100%)',
@@ -752,7 +737,6 @@ export function AdminCopilotWidget() {
             </div>
           </div>
 
-          {/* ATALHOS RAPIDOS */}
           <div
             style={{
               padding: '8px 10px',
@@ -787,7 +771,6 @@ export function AdminCopilotWidget() {
             ))}
           </div>
 
-          {/* MODO ESTUDIO DE VOZ AO VIVO */}
           {viewMode === 'STUDIO' ? (
             <div
               style={{
@@ -802,7 +785,6 @@ export function AdminCopilotWidget() {
                 gap: '12px',
               }}
             >
-              {/* ORBE CENTRAL E ONDAS SONORAS */}
               <div
                 style={{
                   display: 'flex',
@@ -825,7 +807,6 @@ export function AdminCopilotWidget() {
                     cursor: 'pointer',
                   }}
                 >
-                  {/* ANEL EXTERNO PULSANTE */}
                   <div
                     style={{
                       position: 'absolute',
@@ -854,7 +835,6 @@ export function AdminCopilotWidget() {
                     }}
                   />
 
-                  {/* NUCLEO DO ORBE */}
                   <div
                     style={{
                       width: '82px',
@@ -887,7 +867,6 @@ export function AdminCopilotWidget() {
                   </div>
                 </div>
 
-                {/* EQUALIZADOR DE ESPECTRO DE AUDIO */}
                 <div
                   style={{
                     height: '38px',
@@ -913,13 +892,12 @@ export function AdminCopilotWidget() {
                             : voiceStage === 'THINKING'
                             ? '#fbbf24'
                             : '#475569',
-                        transition: 'height 95ms ease-out',
+                        transition: 'height 110ms ease-out',
                       }}
                     />
                   ))}
                 </div>
 
-                {/* TRANSCRICAO AO VIVO DA FALA DO USUARIO */}
                 <div
                   style={{
                     marginTop: '8px',
@@ -936,7 +914,7 @@ export function AdminCopilotWidget() {
                     : voiceStage === 'LISTENING'
                     ? 'Pode falar agora — envio automaticamente ao terminar...'
                     : voiceStage === 'SPEAKING'
-                    ? 'Ouvindo resposta... (o microfone reabre ao concluir)'
+                    ? 'Respondendo em voz... (o microfone reabre ao concluir)'
                     : voiceStage === 'THINKING'
                     ? 'Consultando dados ao vivo do sistema...'
                     : 'Toque no círculo acima para ativar o microfone contínuo'}
@@ -960,7 +938,6 @@ export function AdminCopilotWidget() {
                 )}
               </div>
 
-              {/* LEGENDA / TELEPROMPTER DA RESPOSTA ATUAL */}
               {latestAssistantMsg && (
                 <div
                   style={{
@@ -1077,7 +1054,6 @@ export function AdminCopilotWidget() {
               )}
             </div>
           ) : (
-            /* MODO HISTORICO DE CHAT */
             <div
               ref={scrollRef}
               style={{
@@ -1110,90 +1086,6 @@ export function AdminCopilotWidget() {
                     }}
                   >
                     {renderFormattedText(m.text)}
-
-                    {m.proposedAction && (
-                      <div
-                        style={{
-                          marginTop: '10px',
-                          padding: '10px',
-                          borderRadius: '10px',
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #cbd5e1',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            fontWeight: 800,
-                            fontSize: '12px',
-                            color: '#0f172a',
-                            marginBottom: '4px',
-                          }}
-                        >
-                          <ShieldAlert size={15} color="#059669" />
-                          <span>{m.proposedAction.title}</span>
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: '#475569', marginBottom: '10px' }}>
-                          {m.proposedAction.description}
-                        </div>
-
-                        {m.actionStatus === 'PENDING' && (
-                          <div style={{ display: 'flex', gap: '8px' }}>
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmAction(m.id, m.proposedAction!)}
-                              style={{
-                                flex: 1,
-                                backgroundColor: '#059669',
-                                color: '#ffffff',
-                                border: 'none',
-                                borderRadius: '7px',
-                                padding: '7px 10px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '5px',
-                              }}
-                            >
-                              <CheckCircle2 size={14} /> Confirmar Execução
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCancelAction(m.id)}
-                              style={{
-                                backgroundColor: '#e2e8f0',
-                                color: '#334155',
-                                border: 'none',
-                                borderRadius: '7px',
-                                padding: '7px 10px',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        )}
-
-                        {m.actionStatus === 'DONE' && (
-                          <div style={{ fontSize: '11.5px', color: '#059669', fontWeight: 700 }}>
-                            Ação confirmada e executada
-                          </div>
-                        )}
-
-                        {m.actionStatus === 'CANCELLED' && (
-                          <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>
-                            Ação cancelada
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                   <div
                     style={{
@@ -1210,7 +1102,6 @@ export function AdminCopilotWidget() {
             </div>
           )}
 
-          {/* BARRA INFERIOR: CONTROLE DE MIC + CAMPO OPCIONAL DE TEXTO */}
           <form
             onSubmit={(e) => {
               e.preventDefault();

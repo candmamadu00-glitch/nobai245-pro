@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 const LIVE_RIDE_CHANNEL_ID = 'nobai245_live_ride_pill';
 const LIVE_RIDE_NOTIFICATION_ID = 'nobai245-active-ride-pill';
 const FloatingRidePill = NativeModules.FloatingRidePill;
+const RideNotificationCard = NativeModules.RideNotificationCard;
 
 let channelInitialized = false;
 let cachedPhotoUrl: string | null = null;
@@ -20,8 +21,11 @@ export interface LiveRidePillPayload {
   licensePlate?: string;
   carModel?: string;
   carColor?: string;
+  vehicleType?: string;
+  destinationAddress?: string;
   etaMinutes?: number | null;
   startOtp?: string | null;
+  showFloatingPill?: boolean;
 }
 
 export async function ensureOverlayPermissionOnce(): Promise<boolean> {
@@ -90,6 +94,7 @@ export async function updatePassengerLiveRidePill(
     const plate = (payload.licensePlate || 'NÔ BAI 245').toUpperCase();
     const carLabel = [payload.carModel, payload.carColor].filter(Boolean).join(' • ');
     const driverFirstName = (payload.driverName || 'Motorista').trim().split(' ')[0];
+    const destination = (payload.destinationAddress || 'Bissau').trim();
     const eta = typeof payload.etaMinutes === 'number' && payload.etaMinutes > 0
       ? Math.max(1, Math.round(payload.etaMinutes))
       : null;
@@ -99,55 +104,73 @@ export async function updatePassengerLiveRidePill(
     let notifTitle = plate;
     let notifBody = '';
 
-    if (payload.rideStatus === 'searching') {
+    if (normalizedStatus === 'searching') {
       pillTitle = 'Solicitando';
       pillSubtitle = 'Buscando motorista...';
       notifTitle = 'Solicitando corrida • Nô Bai 245';
-      notifBody = 'Aguarde, estamos encontrando o motorista mais próximo.';
-    } else if (payload.rideStatus === 'queued' || payload.rideStatus === 'accepted') {
-      const etaText = eta ? `Chegando em ${eta} min` : 'A caminho';
+      notifBody = `Destino: ${destination}`;
+    } else if (normalizedStatus === 'queued' || normalizedStatus === 'accepted') {
+      const etaText = eta ? `Chegando em ${eta} min` : 'Motorista a caminho';
       pillTitle = plate;
       pillSubtitle = etaText;
       notifTitle = `${plate} • ${etaText}`;
-      notifBody = `${driverFirstName}${carLabel ? ` (${carLabel})` : ''} está indo até você.`;
-    } else if (payload.rideStatus === 'arrived') {
+      notifBody = `${driverFirstName}${carLabel ? ` (${carLabel})` : ''} • Destino: ${destination}`;
+    } else if (normalizedStatus === 'arrived') {
       const otpSuffix = payload.startOtp ? ` • PIN ${payload.startOtp}` : '';
       pillTitle = plate;
       pillSubtitle = `Chegou!${otpSuffix}`;
       notifTitle = `${plate} • Motorista chegou!${otpSuffix}`;
-      notifBody = `${driverFirstName}${carLabel ? ` (${carLabel})` : ''} aguarda no embarque.`;
-    } else if (payload.rideStatus === 'in_progress') {
-      const etaText = eta ? `Chegada em ${eta} min` : 'Em viagem';
+      notifBody = `A caminho de: ${destination}`;
+    } else if (normalizedStatus === 'in_progress') {
+      const etaText = eta ? `Chegada em ${eta} min` : 'Viagem em andamento';
       pillTitle = plate;
       pillSubtitle = etaText;
       notifTitle = `${plate} • ${etaText}`;
-      notifBody = `Viagem em andamento com ${driverFirstName}.`;
+      notifBody = `A caminho de: ${destination}`;
     }
 
-    const signature = `${payload.rideId || 'search'}|${payload.rideStatus}|${pillTitle}|${pillSubtitle}|${payload.driverPhoto || ''}`;
+    const showOverlay = payload.showFloatingPill !== false;
+    const signature = `${payload.rideId || 'search'}|${normalizedStatus}|${pillTitle}|${pillSubtitle}|${destination}|${payload.driverPhoto || ''}|${showOverlay}`;
     if (!forceRefresh && signature === lastRenderedSignature) {
       return;
     }
     lastRenderedSignature = signature;
 
-    // 1. Pílula flutuante real sobre a tela inicial do Android (estilo 99)
-    if (Platform.OS === 'android' && FloatingRidePill?.showOrUpdate) {
+    // 1. Pílula flutuante quando app estiver em segundo plano
+    if (Platform.OS === 'android' && showOverlay && FloatingRidePill?.showOrUpdate) {
       FloatingRidePill.showOrUpdate(pillTitle, pillSubtitle, payload.driverPhoto || '');
     }
 
-    // 2. Fallback na barra de notificações caso o usuário ainda não tenha concedido Sobrepor Apps
+    // 2. Cartão Nativo Estilo Uber na Tela de Bloqueio e Central de Notificações (Compacto + Expandido)
+    if (Platform.OS === 'android' && RideNotificationCard?.showOrUpdateRideCard) {
+      RideNotificationCard.showOrUpdateRideCard({
+        rideStatus: normalizedStatus,
+        driverName: payload.driverName || 'Motorista Parceiro',
+        driverPhoto: payload.driverPhoto || '',
+        licensePlate: plate,
+        carModel: payload.carModel || 'Veículo Nô Bai',
+        carColor: payload.carColor || '',
+        vehicleType: payload.vehicleType || 'CAR',
+        destinationAddress: destination,
+        etaMinutes: eta,
+        startOtp: payload.startOtp || '',
+      });
+      return;
+    }
+
+    // 3. Fallback Expo Notifications caso o módulo nativo ainda não esteja compilado no APK atual
     await ensureLiveRideChannel();
     const localPhotoUri = await resolveDriverPhotoAttachment(payload.driverPhoto);
 
     await Notifications.scheduleNotificationAsync({
       identifier: LIVE_RIDE_NOTIFICATION_ID,
       content: {
-        title: notifTitle,
+        title: `🇬🇼 ${notifTitle}`,
         subtitle: pillSubtitle,
         body: notifBody,
         sticky: true,
         autoDismiss: false,
-        color: '#EAB308',
+        color: '#009E49',
         priority: Notifications.AndroidNotificationPriority.MAX,
         data: {
           type: 'LIVE_RIDE_PILL',
@@ -175,10 +198,14 @@ export async function updatePassengerLiveRidePill(
 
 export async function clearPassengerLiveRidePill(): Promise<void> {
   lastRenderedSignature = '';
-  lastRenderedSignature = '';
   try {
     if (Platform.OS === 'android' && FloatingRidePill?.hide) {
       FloatingRidePill.hide();
+    }
+  } catch {}
+  try {
+    if (Platform.OS === 'android' && RideNotificationCard?.dismissRideCard) {
+      RideNotificationCard.dismissRideCard();
     }
   } catch {}
   try {

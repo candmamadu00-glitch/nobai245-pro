@@ -2187,8 +2187,11 @@ const handleOpenChat = () => {
               licensePlate: driverInfo?.licensePlate,
               carModel: driverInfo?.carModel,
               carColor: driverInfo?.carColor,
+              vehicleType: (driverInfo as any)?.vehicleType,
+              destinationAddress: dropoffAddress,
               etaMinutes: driverEta,
               startOtp: startOtp || driverInfo?.startOtp,
+              showFloatingPill: true,
             },
             true
           );
@@ -2869,20 +2872,21 @@ const handleOpenChat = () => {
     if (rideStatus === 'searching') {
       ensureOverlayPermissionOnce();
     }
-    if (AppState.currentState !== 'active') {
-      updatePassengerLiveRidePill({
-        rideId: activeRideId || 'searching',
-        rideStatus,
-        driverName: driverInfo?.name,
-        driverPhoto: (driverInfo as any)?.photoUrl || (driverInfo as any)?.photo || (driverInfo as any)?.avatarUrl || (driverInfo as any)?.profilePhoto,
-        licensePlate: driverInfo?.licensePlate,
-        carModel: driverInfo?.carModel,
-        carColor: driverInfo?.carColor,
-        etaMinutes: driverEta,
-        startOtp: startOtp || driverInfo?.startOtp,
-      });
-    }
-  }, [activeRideId, rideStatus, driverInfo, driverEta, startOtp]);
+    updatePassengerLiveRidePill({
+      rideId: activeRideId || 'searching',
+      rideStatus,
+      driverName: driverInfo?.name,
+      driverPhoto: (driverInfo as any)?.photoUrl || (driverInfo as any)?.photo || (driverInfo as any)?.avatarUrl || (driverInfo as any)?.profilePhoto,
+      licensePlate: driverInfo?.licensePlate,
+      carModel: driverInfo?.carModel,
+      carColor: driverInfo?.carColor,
+      vehicleType: (driverInfo as any)?.vehicleType,
+      destinationAddress: dropoffAddress,
+      etaMinutes: driverEta,
+      startOtp: startOtp || driverInfo?.startOtp,
+      showFloatingPill: AppState.currentState !== 'active',
+    });
+  }, [activeRideId, rideStatus, driverInfo, driverEta, startOtp, dropoffAddress]);
 
   useEffect(() => {
     const activeRideStates = ['searching', 'accepted', 'arrived', 'in_progress'];

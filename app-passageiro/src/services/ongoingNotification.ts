@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 
 const ONGOING_RIDE_NOTIFICATION_ID = 'nobai245-active-ride-status';
 const ONGOING_CHANNEL_ID = 'active-ride-ongoing-silent';
+const RideNotificationCard = NativeModules.RideNotificationCard;
 
 let lastSignature = '';
 
@@ -20,6 +21,11 @@ export async function updateOngoingRideNotification({
   etaMinutes?: number | null;
 }) {
   if (Platform.OS !== 'android') return;
+
+  // Se o novo cartao nativo estilo Uber estiver ativo, evita duplicar notificacao na barra
+  if (RideNotificationCard?.showOrUpdateRideCard) {
+    return;
+  }
 
   try {
     await Notifications.setNotificationChannelAsync(ONGOING_CHANNEL_ID, {
@@ -54,16 +60,12 @@ export async function updateOngoingRideNotification({
       },
       trigger: null,
     });
-  } catch (e) {
-    // Falha silenciosa para nao interromper fluxo da corrida
-  }
+  } catch {}
 }
 
 export async function dismissOngoingRideNotification() {
   lastSignature = '';
   try {
     await Notifications.dismissNotificationAsync(ONGOING_RIDE_NOTIFICATION_ID);
-  } catch (e) {
-    // Ignora erro se nao existir notificacao ativa
-  }
+  } catch {}
 }
