@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
 import axios from 'axios';
-import { Expo } from 'expo-server-sdk';
 import { prisma } from '../lib/prisma';
 import { getGooglePlayTestingReport } from '../services/appTesterTracker';
-
-const expo = new Expo();
+import { sendPushNotification } from '../services/pushNotifications';
 
 export interface ProposedAssistantAction {
   id: string;
@@ -182,7 +180,7 @@ export class AdminAssistantController {
       return (
         '🔒 **Ação Bloqueada na Fase 1 (Segurança Financeira)**\n\n' +
         'Por política de governança, o Copiloto não executa movimentações financeiras, liquidações Mobile Money (Orange/MTN) nem ajustes manuais de carteira.\n\n' +
-        '👉 Para realizar essa operação com segurança, acesse diretamente **Financeiro & Repasses** ou o botão **Carteira** na lista de Motoristas/Passageiros.'
+        'Para realizar essa operação com segurança, acesse diretamente Financeiro e Repasses ou o botão Carteira na lista de Motoristas ou Passageiros.'
       );
     }
 
@@ -194,7 +192,7 @@ export class AdminAssistantController {
       return (
         '🔒 **Ação Bloqueada na Fase 1 (Segurança Crítica)**\n\n' +
         'Exclusão definitiva de contas, gestão de administradores e alteração de tarifas globais exigem execução manual direta no painel.\n\n' +
-        '👉 Utilize os módulos **Gestão da Equipe** ou **Configurações Globais** no menu lateral.'
+        'Utilize os módulos Gestão da Equipe ou Configurações Globais no menu lateral.'
       );
     }
 
@@ -209,14 +207,14 @@ export class AdminAssistantController {
     const lower = message.toLowerCase().trim();
 
     // 1. Comando para preparar aprovacao de motorista
-    const approveMatch = message.match(/aprovar\s+motorista\s+(.+)/i);
+    const approveMatch = message.match(/aprovar\s+(?:o\s+)?motorista\s+(.+)/i);
     if (approveMatch) {
       if (!['SUPER_ADMIN', 'OPERATOR'].includes(role)) {
         return {
-          reply: `Seu perfil (**${role}**) não possui permissão para aprovar motoristas. Apenas **SUPER_ADMIN** ou **OPERATOR** podem confirmar essa ação.`,
+          reply: `Seu perfil (${role}) não possui permissão para aprovar motoristas. Apenas SUPER_ADMIN ou OPERATOR podem confirmar essa ação.`,
         };
       }
-      const query = approveMatch[1].trim().toLowerCase();
+      const query = approveMatch[1].trim().replace(/[.!?]+$/, '').toLowerCase();
       const found = snapshot.pendingDrivers.find(
         (d) =>
           d.fullName.toLowerCase().includes(query) ||
@@ -230,7 +228,7 @@ export class AdminAssistantController {
             ? snapshot.pendingDrivers.map((d) => `• **${d.fullName}** (${d.phone} — Placa ${d.vehiclePlate})`).join('\n')
             : 'Nenhum motorista pendente no momento.';
         return {
-          reply: `Não encontrei nenhum motorista pendente correspondente a **"${approveMatch[1].trim()}"**.\n\n**Fila pendente atual:**\n${list}`,
+          reply: `Não encontrei nenhum motorista pendente correspondente a "${approveMatch[1].trim()}".\n\n**Fila pendente atual:**\n${list}`,
         };
       }
 
@@ -240,8 +238,8 @@ export class AdminAssistantController {
           `Localizei o cadastro pendente de **${found.fullName}**:\n` +
           `• **Telefone:** ${found.phone}\n` +
           `• **Veículo:** ${found.vehicleBrand} (${found.vehicleType}) — Placa **${found.vehiclePlate}**\n` +
-          `• **Documentos:** ${docsOk ? 'Selfie + BI/CNH frente e verso anexados ✅' : '⚠️ Atenção: falta selfie ou frente/verso do documento'}\n\n` +
-          `Clique em **Confirmar Execução** abaixo para ativar este motorista na plataforma:`,
+          `• **Documentos:** ${docsOk ? 'Selfie e documento frente e verso anexados' : 'Atenção: falta selfie ou frente e verso do documento'}\n\n` +
+          `Diga **Confirmar** ou clique no botão abaixo para ativar este motorista agora.`,
         proposedAction: {
           id: `approve_${found.id}`,
           type: 'APPROVE_DRIVER',
@@ -254,11 +252,11 @@ export class AdminAssistantController {
     }
 
     // 2. Comando para criar cupom promocional
-    const promoMatch = message.match(/criar\s+cupom\s+([a-zA-Z0-9_-]+)\s+(\d+)(%)?/i);
+    const promoMatch = message.match(/criar\s+(?:um\s+)?cupom\s+([a-zA-Z0-9_-]+)\s+(?:de\s+)?(\d+)(%)?/i);
     if (promoMatch) {
       if (!['SUPER_ADMIN', 'FINANCE'].includes(role)) {
         return {
-          reply: `Seu perfil (**${role}**) não possui permissão para criar cupons. Apenas **SUPER_ADMIN** ou **FINANCE** podem confirmar essa ação.`,
+          reply: `Seu perfil (${role}) não possui permissão para criar cupons. Apenas SUPER_ADMIN ou FINANCE podem confirmar essa ação.`,
         };
       }
       const code = promoMatch[1].toUpperCase();
@@ -268,7 +266,7 @@ export class AdminAssistantController {
       return {
         reply:
           `Preparei o cupom promocional **${code}** (${isPercent ? `${amount}% de desconto` : `${amount} FCFA de desconto`}, limite de 100 usos).\n\n` +
-          `Confirme no cartão abaixo para ativar no sistema:`,
+          `Diga **Confirmar** ou clique no botão abaixo para ativar no sistema.`,
         proposedAction: {
           id: `promo_${code}_${Date.now()}`,
           type: 'CREATE_PROMO',
@@ -288,11 +286,11 @@ export class AdminAssistantController {
     }
 
     // 3. Comando para preparar comunicado push
-    const broadcastMatch = message.match(/(?:enviar\s+comunicado|disparar\s+push)\s+(motoristas|passageiros|todos)\s*:\s*(.+)/i);
+    const broadcastMatch = message.match(/(?:enviar\s+comunicado|disparar\s+push)\s+(?:para\s+)?(motoristas|passageiros|todos)\s*[:,-]\s*(.+)/i);
     if (broadcastMatch) {
       if (!['SUPER_ADMIN', 'OPERATOR'].includes(role)) {
         return {
-          reply: `Seu perfil (**${role}**) não possui permissão para enviar comunicados em massa.`,
+          reply: `Seu perfil (${role}) não possui permissão para enviar comunicados em massa.`,
         };
       }
       const targetRaw = broadcastMatch[1].toLowerCase();
@@ -303,8 +301,8 @@ export class AdminAssistantController {
       return {
         reply:
           `Preparei o envio de notificação push para **${targetRaw.toUpperCase()}**:\n` +
-          `> "${bodyText}"\n\n` +
-          `Confirme no cartão abaixo para disparar agora:`,
+          `"${bodyText}"\n\n` +
+          `Diga **Confirmar** ou clique no botão abaixo para disparar agora.`,
         proposedAction: {
           id: `broadcast_${Date.now()}`,
           type: 'SEND_BROADCAST',
@@ -324,21 +322,21 @@ export class AdminAssistantController {
     if (/(pendente|aprova|cadastro|fila)/.test(lower)) {
       if (snapshot.pendingDrivers.length === 0) {
         return {
-          reply: '✅ **Fila limpa:** Não há nenhum motorista aguardando aprovação no momento.',
+          reply: 'Fila limpa: não há nenhum motorista aguardando aprovação no momento.',
         };
       }
       const lines = snapshot.pendingDrivers.map((d) => {
         const docs =
           d.profilePicture && d.licenseFrontPicture && d.licenseBackPicture
-            ? 'Docs completos ✅'
-            : 'Docs incompletos ⚠️';
+            ? 'Documentos completos'
+            : 'Documentos incompletos';
         return `• **${d.fullName}** — ${d.phone} | ${d.vehicleBrand} (${d.vehiclePlate}) | ${docs}`;
       });
       return {
         reply:
-          `📋 **Motoristas Aguardando Aprovação (${snapshot.pendingDrivers.length}):**\n\n` +
+          `**Motoristas Aguardando Aprovação (${snapshot.pendingDrivers.length}):**\n\n` +
           lines.join('\n') +
-          `\n\n💡 *Dica:* Para aprovar algum deles agora, escreva: \`aprovar motorista Nome\``,
+          `\n\nPara aprovar algum deles agora, diga ou escreva: aprovar motorista Nome.`,
       };
     }
 
@@ -346,7 +344,7 @@ export class AdminAssistantController {
     if (/(mobile money|orange|mtn|repasse|conta)/.test(lower)) {
       if (snapshot.approvedDriversNoMobileMoney.length === 0) {
         return {
-          reply: '✅ Todos os motoristas aprovados possuem número **Orange Money** ou **MTN MoMo** cadastrado.',
+          reply: 'Todos os motoristas aprovados possuem número Orange Money ou MTN MoMo cadastrado.',
         };
       }
       const lines = snapshot.approvedDriversNoMobileMoney.map(
@@ -354,7 +352,7 @@ export class AdminAssistantController {
       );
       return {
         reply:
-          `⚠️ **Motoristas Aprovados sem Mobile Money (${snapshot.approvedDriversNoMobileMoney.length}):**\n\n` +
+          `**Motoristas Aprovados sem Mobile Money (${snapshot.approvedDriversNoMobileMoney.length}):**\n\n` +
           lines.join('\n') +
           `\n\nSolicite a esses motoristas que atualizem o número Orange Money ou MTN no aplicativo antes do próximo fechamento.`,
       };
@@ -374,7 +372,7 @@ export class AdminAssistantController {
 
       return {
         reply:
-          `💳 **Auditoria de Saldos Negativos (XOF)**\n\n` +
+          `**Auditoria de Saldos Negativos (XOF)**\n\n` +
           `**Passageiros (${snapshot.negativePassengers.length}):**\n${pLines.join('\n')}\n\n` +
           `**Motoristas (${snapshot.negativeDrivers.length}):**\n${dLines.join('\n')}`,
       };
@@ -388,13 +386,13 @@ export class AdminAssistantController {
       const { driver, passenger, todayDate } = snapshot.playReport;
       return {
         reply:
-          `📱 **Status dos Testes Fechados Google Play (${todayDate})**\n\n` +
+          `**Status dos Testes Fechados Google Play (${todayDate})**\n\n` +
           `**App Motorista:**\n` +
-          `• Ativos hoje: **${driver.todayActiveTesters}** | Únicos (14d): **${driver.uniqueTestersLast14Days}** | Concluíram 14 dias: **${driver.testersCompleted14Days}**\n` +
-          `• Faltam abrir hoje: ${driver.inactiveTodayNames.length > 0 ? driver.inactiveTodayNames.slice(0, 8).join(', ') : 'Todos ativos ✅'}\n\n` +
+          `• Ativos hoje: **${driver.todayActiveTesters}** | Únicos (14 dias): **${driver.uniqueTestersLast14Days}** | Concluíram 14 dias: **${driver.testersCompleted14Days}**\n` +
+          `• Faltam abrir hoje: ${driver.inactiveTodayNames.length > 0 ? driver.inactiveTodayNames.slice(0, 6).join(', ') : 'Todos ativos'}\n\n` +
           `**App Passageiro:**\n` +
-          `• Ativos hoje: **${passenger.todayActiveTesters}** | Únicos (14d): **${passenger.uniqueTestersLast14Days}** | Concluíram 14 dias: **${passenger.testersCompleted14Days}**\n` +
-          `• Faltam abrir hoje: ${passenger.inactiveTodayNames.length > 0 ? passenger.inactiveTodayNames.slice(0, 8).join(', ') : 'Todos ativos ✅'}`,
+          `• Ativos hoje: **${passenger.todayActiveTesters}** | Únicos (14 dias): **${passenger.uniqueTestersLast14Days}** | Concluíram 14 dias: **${passenger.testersCompleted14Days}**\n` +
+          `• Faltam abrir hoje: ${passenger.inactiveTodayNames.length > 0 ? passenger.inactiveTodayNames.slice(0, 6).join(', ') : 'Todos ativos'}`,
       };
     }
 
@@ -405,10 +403,10 @@ export class AdminAssistantController {
           ? snapshot.activeSosAlerts
               .map(
                 (s) =>
-                  `• 🚨 **${s.userType}**: ${s.driver?.fullName || s.passenger?.fullName || 'Usuário'} (${s.driver?.phone || s.passenger?.phone || 'Sem fone'})`
+                  `• **${s.userType}**: ${s.driver?.fullName || s.passenger?.fullName || 'Usuário'} (${s.driver?.phone || s.passenger?.phone || 'Sem fone'})`
               )
               .join('\n')
-          : '• Nenhum alerta SOS ativo no momento ✅';
+          : '• Nenhum alerta SOS ativo no momento.';
 
       const ticketText =
         snapshot.openTickets.length > 0
@@ -416,35 +414,30 @@ export class AdminAssistantController {
               .slice(0, 8)
               .map(
                 (t) =>
-                  `• **[${t.priority}] ${t.category}** — ${t.driver?.fullName || t.passenger?.fullName || 'Usuário'}: "${t.description.slice(0, 75)}..."`
+                  `• **[${t.priority}] ${t.category}** — ${t.driver?.fullName || t.passenger?.fullName || 'Usuário'}: "${t.description.slice(0, 75)}"`
               )
               .join('\n')
-          : '• Nenhum chamado pendente na fila ✅';
+          : '• Nenhum chamado pendente na fila.';
 
       return {
         reply:
-          `🛡️ **Central de Segurança & Suporte**\n\n` +
+          `**Central de Segurança e Suporte**\n\n` +
           `**Alertas SOS Ativos (${snapshot.activeSosAlerts.length}):**\n${sosText}\n\n` +
-          `**Tickets Abertos / Em Andamento (${snapshot.openTickets.length}):**\n${ticketText}`,
+          `**Tickets Abertos ou Em Andamento (${snapshot.openTickets.length}):**\n${ticketText}`,
       };
     }
 
     // 9. Resumo Operacional Geral (Default)
     return {
       reply:
-        `📊 **Resumo Operacional Nô Bai 245 (Hoje)**\n\n` +
+        `**Resumo Operacional Nô Bai 245 (Hoje)**\n\n` +
         `• **Corridas hoje:** ${snapshot.ridesToday} (${snapshot.activeRides} em andamento agora)\n` +
         `• **Motoristas online:** ${snapshot.onlineDrivers}\n` +
         `• **Aprovações pendentes:** ${snapshot.pendingDrivers.length}\n` +
         `• **Aprovados sem Mobile Money:** ${snapshot.approvedDriversNoMobileMoney.length}\n` +
-        `• **Carteiras negativas:** ${snapshot.negativePassengers.length} passageiros | ${snapshot.negativeDrivers.length} motoristas\n` +
+        `• **Carteiras negativas:** ${snapshot.negativePassengers.length} passageiros e ${snapshot.negativeDrivers.length} motoristas\n` +
         `• **Alertas SOS ativos:** ${snapshot.activeSosAlerts.length} | **Tickets abertos:** ${snapshot.openTickets.length}\n\n` +
-        `**Comandos rápidos que você pode pedir:**\n` +
-        `• *"Motoristas pendentes"* ou *"aprovar motorista Nome"*\n` +
-        `• *"Auditoria Mobile Money"* ou *"Saldos negativos"*\n` +
-        `• *"Status testes Google Play"*\n` +
-        `• *"Criar cupom NOBAI20 20%"*\n` +
-        `• *"Enviar comunicado motoristas: Boa noite, demanda alta em Bissau!"*`,
+        `Pode me pedir por voz ou texto: motoristas pendentes, auditoria Mobile Money, saldos negativos, status testes Google Play, ou aprovar motorista Nome.`,
     };
   }
 
@@ -487,10 +480,10 @@ export class AdminAssistantController {
             `Você é o Copiloto Administrativo Oficial da Nô Bai 245 (plataforma de mobilidade urbana na Guiné-Bissau, moeda FCFA / XOF).\n` +
             `Perfil do administrador logado: ${role}.\n` +
             `Regras da Fase 1:\n` +
-            `- Você responde em português claro, executivo e objetivo.\n` +
+            `- Responda em português claro, executivo, direto e agradável de ouvir por voz.\n` +
             `- Nunca invente números; use exclusivamente o JSON de telemetria real abaixo.\n` +
             `- Você NÃO executa transferências financeiras, ajustes de carteira, exclusão de usuários nem alteração de tarifas.\n` +
-            `- Para aprovar motorista, criar cupom ou disparar push, oriente o admin a usar o comando direto (ex: "aprovar motorista Nome", "criar cupom CODIGO 15%", "enviar comunicado motoristas: texto") para gerar o botão de confirmação segura.\n\n` +
+            `- Para aprovar motorista, criar cupom ou disparar push, oriente o admin a dizer ou escrever o comando direto (ex: "aprovar motorista Nome", "criar cupom CODIGO 15%", "enviar comunicado motoristas: texto") para gerar a confirmação segura.\n\n` +
             `DADOS REAIS DO SISTEMA AGORA:\n${JSON.stringify(snapshot)}`;
 
           const aiResp = await axios.post(
@@ -504,7 +497,7 @@ export class AdminAssistantController {
               ],
               generationConfig: {
                 temperature: 0.25,
-                maxOutputTokens: 900,
+                maxOutputTokens: 700,
               },
             },
             { timeout: 15000 }
@@ -557,7 +550,7 @@ export class AdminAssistantController {
         });
         return res.json({
           success: true,
-          message: `✅ Motorista **${driver.fullName}** (${driver.vehiclePlate}) aprovado com sucesso e registrado na auditoria.`,
+          message: `Motorista **${driver.fullName}** (${driver.vehiclePlate}) aprovado com sucesso e registrado na auditoria.`,
         });
       }
 
@@ -591,7 +584,7 @@ export class AdminAssistantController {
         });
         return res.json({
           success: true,
-          message: `✅ Cupom **${created.code}** criado e ativado com sucesso!`,
+          message: `Cupom **${created.code}** criado e ativado com sucesso!`,
         });
       }
 
@@ -613,7 +606,7 @@ export class AdminAssistantController {
             select: { deviceToken: true },
           });
           drivers.forEach((d) => {
-            if (d.deviceToken && Expo.isExpoPushToken(d.deviceToken)) tokens.push(d.deviceToken);
+            if (d.deviceToken) tokens.push(d.deviceToken);
           });
         }
         if (targetAudience === 'PASSENGERS' || targetAudience === 'ALL') {
@@ -622,22 +615,13 @@ export class AdminAssistantController {
             select: { deviceToken: true },
           });
           passengers.forEach((p) => {
-            if (p.deviceToken && Expo.isExpoPushToken(p.deviceToken)) tokens.push(p.deviceToken);
+            if (p.deviceToken) tokens.push(p.deviceToken);
           });
         }
 
         const uniqueTokens = Array.from(new Set(tokens));
-        const chunks = expo.chunkPushNotifications(
-          uniqueTokens.map((to) => ({
-            to,
-            sound: 'default' as const,
-            title,
-            body: msgBody,
-          }))
-        );
-
-        for (const chunk of chunks) {
-          await expo.sendPushNotificationsAsync(chunk).catch((e) => console.error('[CopilotPush]', e));
+        for (const to of uniqueTokens) {
+          await sendPushNotification(to, title, msgBody, { type: 'ADMIN_BROADCAST' });
         }
 
         await AdminAssistantController.writeAudit(req, 'COPILOT_SEND_BROADCAST', 'Broadcast', null, {
@@ -648,7 +632,7 @@ export class AdminAssistantController {
 
         return res.json({
           success: true,
-          message: `✅ Comunicado enviado para **${uniqueTokens.length}** dispositivos (${targetAudience}) e registrado na auditoria.`,
+          message: `Comunicado enviado para **${uniqueTokens.length}** dispositivos (${targetAudience}) e registrado na auditoria.`,
         });
       }
 
