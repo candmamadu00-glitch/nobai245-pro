@@ -107,13 +107,13 @@ export class DriverAuthController {
       const accessToken = jwt.sign(
         { id: driver.id, role: 'DRIVER', status: driver.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
 
       const refreshToken = jwt.sign(
         { id: driver.id, role: 'DRIVER' },
         JWT_REFRESH_SECRET!,
-        { expiresIn: '7d' }
+        { expiresIn: '3650d' }
       );
 
       const cleanDeviceToken = deviceToken ? sanitizeText(String(deviceToken), 255) : undefined;
@@ -595,7 +595,7 @@ export class DriverAuthController {
       const accessToken = jwt.sign(
         { id: driver.id, role: 'DRIVER', status: driver.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
 
       return res.json({ success: true, accessToken });

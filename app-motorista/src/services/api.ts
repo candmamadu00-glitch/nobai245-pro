@@ -153,10 +153,13 @@ api.interceptors.response.use(
 
         processQueue(null, accessToken);
         return api(originalRequest);
-      } catch (refreshErr) {
+      } catch (refreshErr: any) {
         processQueue(refreshErr, null);
-        await storage.clearAuth();
-        if (onUnauthorizedCallback) onUnauthorizedCallback();
+        const status = refreshErr?.response?.status;
+        if (status === 401 || status === 403) {
+          await storage.clearAuth();
+          if (onUnauthorizedCallback) onUnauthorizedCallback();
+        }
         return Promise.reject(refreshErr);
       } finally {
         isRefreshing = false;

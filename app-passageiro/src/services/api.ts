@@ -156,15 +156,17 @@ api.interceptors.response.use(
 
         processQueue(null, accessToken);
         return api(originalRequest);
-      } catch (refreshErr) {
+      } catch (refreshErr: any) {
         processQueue(refreshErr, null);
-        Sentry.captureException(refreshErr);
-
-        await SecureStorage.removeItem('@bai245:accessToken');
-        await SecureStorage.removeItem('@bai245:refreshToken');
-        delete api.defaults.headers.common['Authorization'];
-
-        if (onSignOutHandler) onSignOutHandler();
+        const status = refreshErr?.response?.status;
+        if (status === 401 || status === 403) {
+          await SecureStorage.removeItem('@bai245:accessToken');
+          await SecureStorage.removeItem('@bai245:refreshToken');
+          delete api.defaults.headers.common['Authorization'];
+          if (onSignOutHandler) onSignOutHandler();
+        } else {
+          Sentry.captureException(refreshErr);
+        }
 
         return Promise.reject(refreshErr);
       } finally {

@@ -232,13 +232,13 @@ export class PassengerAuthController {
       const accessToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER', status: passenger.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
 
       const refreshToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER' },
         JWT_REFRESH_SECRET!,
-        { expiresIn: '7d' }
+        { expiresIn: '3650d' }
       );
 
       const cleanDeviceToken = deviceToken ? sanitizeText(String(deviceToken), 255) : undefined;
@@ -463,7 +463,7 @@ export class PassengerAuthController {
       const accessToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER', status: passenger.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
 
       return res.json({ success: true, accessToken });
@@ -986,13 +986,13 @@ if (uploadedFile) {
       const accessToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER', status: passenger.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
 
       const refreshToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER' },
         JWT_REFRESH_SECRET!,
-        { expiresIn: '7d' }
+        { expiresIn: '3650d' }
       );
 
       const cleanDeviceToken = deviceToken ? sanitizeText(String(deviceToken), 255) : undefined;
@@ -1085,12 +1085,12 @@ if (uploadedFile) {
       const accessToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER', status: passenger.status },
         JWT_SECRET!,
-        { expiresIn: '1h' }
+        { expiresIn: '365d' }
       );
       const refreshToken = jwt.sign(
         { id: passenger.id, role: 'PASSENGER' },
         JWT_REFRESH_SECRET!,
-        { expiresIn: '7d' }
+        { expiresIn: '3650d' }
       );
 
       await prisma.passenger.update({
