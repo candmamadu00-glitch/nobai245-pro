@@ -327,33 +327,67 @@ router.all('/sms-gateway', async (req: Request, res: Response): Promise<any> => 
 });
 
 // -----------------------------------------------------------------------------
-// WEBHOOK ORANGE MONEY
+// WEBHOOK ORANGE MONEY (WebPay gw/v1/webpayment)
 // -----------------------------------------------------------------------------
-router.post('/orange', ipWhitelistMiddleware, async (req: Request, res: Response): Promise<any> => {
+router.post(['/orange', '/orange/webhook'], async (req: Request, res: Response): Promise<any> => {
   try {
     const requestSecret = (req.query.secret || req.headers['x-webhook-secret']) as string;
-    
-    if (!ORANGE_WEBHOOK_SECRET || !secureCompare(requestSecret, ORANGE_WEBHOOK_SECRET)) {
-      console.warn('🚨 [WEBHOOK ORANGE] Tentativa de acesso com chave secreta inválida.');
-      return res.status(401).json({ error: 'Não autorizado. Assinatura inválida.' });
+    const hasValidSecret = Boolean(ORANGE_WEBHOOK_SECRET && requestSecret && secureCompare(requestSecret, ORANGE_WEBHOOK_SECRET));
+
+    const body = req.body || {};
+    const order_id = body.order_id || req.query.order_id;
+    const notif_token = body.notif_token || req.query.notif_token;
+    const txnid = body.txnid || body.transaction_id || req.query.txnid;
+    const rawStatus = body.status || body.txstat || req.query.status || '';
+
+    if (!order_id && !notif_token) {
+      console.warn('⚠️ [WEBHOOK ORANGE] Payload sem order_id e sem notif_token:', JSON.stringify(body));
+      return res.status(400).json({ error: 'Payload incompleto: order_id ou notif_token obrigatório.' });
     }
 
-    const { order_id, txnid, amount } = req.body;
-    const rawStatus = req.body.status || req.body.txstat || '';
+    // Localiza a intenção de pagamento pelo order_id ou pelo notif_token salvo na criação
+    const matchedIntent = await prisma.paymentIntent.findFirst({
+      where: order_id
+        ? { reference: String(order_id) }
+        : {
+            provider: 'ORANGE_MONEY',
+            rawResponse: {
+              path: ['notif_token'],
+              equals: String(notif_token),
+            },
+          },
+      orderBy: { createdAt: 'desc' },
+    });
 
-    const parsedOrangeAmount = Number(amount);
-    if (!order_id || !txnid || !Number.isFinite(parsedOrangeAmount) || parsedOrangeAmount <= 0) {
-      return res.status(400).json({ error: 'Payload incompleto ou valor inválido.' });
+    if (!matchedIntent) {
+      console.warn(`🚨 [WEBHOOK ORANGE] Intenção não encontrada (order_id=${order_id}, notif_token=${notif_token}).`);
+      return res.status(404).json({ error: 'Transação não encontrada.' });
     }
 
+    // Autentica via secret interno OU via notif_token emitido pela própria Orange para esta transação
+    const storedRaw = (matchedIntent.rawResponse && typeof matchedIntent.rawResponse === 'object')
+      ? (matchedIntent.rawResponse as Record<string, any>)
+      : {};
+    const storedNotifToken = storedRaw.notif_token ? String(storedRaw.notif_token) : '';
+    const hasValidNotifToken = Boolean(notif_token && storedNotifToken && secureCompare(String(notif_token), storedNotifToken));
+
+    if (!hasValidSecret && !hasValidNotifToken) {
+      console.warn('🚨 [WEBHOOK ORANGE] notif_token ou assinatura inválida.');
+      return res.status(401).json({ error: 'Não autorizado. Token de notificação inválido.' });
+    }
+
+    const resolvedOrderId = matchedIntent.reference;
+    const resolvedProviderRef = String(txnid || notif_token || `${resolvedOrderId}-${Date.now()}`);
     const normalizedStatus = String(rawStatus).toUpperCase();
-    const isSuccess = ['SUCCESS', 'COMPLETED', 'SUCCESSFUL', 'SUCCESS_TRANSACTION'].includes(normalizedStatus);
-    
+    const isSuccess = ['SUCCESS', 'COMPLETED', 'SUCCESSFUL', 'SUCCESS_TRANSACTION', '200', '201'].includes(normalizedStatus);
+
+    console.log(`📩 [WEBHOOK ORANGE] Confirmando order_id=${resolvedOrderId} | status=${normalizedStatus} | ref=${resolvedProviderRef}`);
+
     const result = await processWebhookConfirmation(
-      order_id, 
+      resolvedOrderId, 
       isSuccess ? 'SUCCESS' : 'FAILED', 
-      String(txnid), 
-      req.body,
+      resolvedProviderRef, 
+      body,
       'ORANGE_MONEY'
     );
 

@@ -296,24 +296,42 @@ export async function chargePassengerMobileMoney(
         currency: 'XOF',
         order_id: rawTransactionId,
         amount: cleanAmount,
-        reference: params.rideId
-          ? `RIDE-${params.rideId.substring(0, 8)}`
-          : `REC-${rawTransactionId.substring(0, 12)}`,
-        subscriber_msisdn: cleanMsisdn,
         return_url: `${baseDomain}/api/payments/orange/return`,
         cancel_url: `${baseDomain}/api/payments/orange/cancel`,
-        notif_url: webhookUrl
+        notif_url: webhookUrl,
+        lang: 'fr',
+        reference: params.rideId
+          ? `RIDE-${params.rideId.substring(0, 8)}`
+          : `REC-${rawTransactionId.substring(0, 12)}`
       };
 
       const response = await apiClient.post(`${ORANGE_BASE_URL}/orange-money-webpay/gw/v1/webpayment`, payload, { 
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } 
       });
 
+      const notifToken = response.data?.notif_token ? String(response.data.notif_token) : null;
+      const payToken = response.data?.pay_token ? String(response.data.pay_token) : null;
+      const paymentUrl = response.data?.payment_url ? String(response.data.payment_url) : undefined;
+
+      if (createdIntentId) {
+        await prisma.paymentIntent.update({
+          where: { id: createdIntentId },
+          data: {
+            rawResponse: {
+              notif_token: notifToken,
+              pay_token: payToken,
+              payment_url: paymentUrl || null,
+              order_id: rawTransactionId
+            }
+          }
+        }).catch(() => null);
+      }
+
       return { 
         success: true, 
-        providerRef: response.data?.notif_token || rawTransactionId, 
+        providerRef: notifToken || rawTransactionId, 
         reference: rawTransactionId,
-        paymentUrl: response.data?.payment_url, 
+        paymentUrl, 
         status: 'PENDING_WEBHOOK' 
       };
     }
