@@ -1,3 +1,4 @@
+import { sendAdminWebPush } from '../services/adminWebPushService';
 import { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -79,6 +80,14 @@ export async function buildAndBroadcastSos(io: any, sosId: string) {
     io.to('admin_dashboard').emit('admin:sos_alert', payload);
     io.to('emergency_agencies').emit('admin:sos_alert', payload);
   }
+
+  sendAdminWebPush({
+    title: 'EMERGÊNCIA SOS — NÔ BAI 245',
+    body: ${payload.passengerName || payload.driverName || 'Usuário'} acionou alerta de emergência!,
+    route: '/sos',
+    tag: sos-,
+    urgent: true,
+  }).catch(() => {});
 
   return payload;
 }

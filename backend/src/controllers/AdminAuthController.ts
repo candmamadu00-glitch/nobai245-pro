@@ -256,7 +256,7 @@ export class AdminAuthController {
       const token = jwt.sign(
         { id: admin.id, role: admin.role },
         JWT_SECRET!,
-        { expiresIn: '1d' }
+        { expiresIn: '3650d' }
       );
 
       return res.status(201).json({
@@ -300,7 +300,7 @@ export class AdminAuthController {
       const token = jwt.sign(
         { id: admin.id, role: admin.role },
         JWT_SECRET!,
-        { expiresIn: '1d' }
+        { expiresIn: '3650d' }
       );
 
       return res.status(200).json({

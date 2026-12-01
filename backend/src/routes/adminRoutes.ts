@@ -1,3 +1,4 @@
+import { getAdminVapidPublicKey, saveAdminPushSubscription, removeAdminPushSubscription, sendAdminWebPush } from '../services/adminWebPushService';
 import { AdminAssistantController } from '../controllers/AdminAssistantController';
 import { Router } from 'express';
 import { AdminAuthController } from '../controllers/AdminAuthController';
@@ -30,6 +31,37 @@ adminRoutes.post('/login', (req, res) => adminController.login(req, res));
 // 🔒 ROTAS PROTEGIDAS (EXIGE TOKEN VÁLIDO)
 // ==========================================
 adminRoutes.use(authenticate);
+
+// 🔔 ENDPOINTS DE WEB PUSH EM SEGUNDO PLANO (ALARMES MESMO COM PAINEL FECHADO)
+adminRoutes.get('/push/vapid-public-key', (_req, res) => {
+  res.json({ publicKey: getAdminVapidPublicKey() });
+});
+
+adminRoutes.post('/push/subscribe', (req, res) => {
+  try {
+    const adminId = (req as any).user?.id;
+    const total = saveAdminPushSubscription(req.body?.subscription, adminId, req.headers['user-agent']);
+    res.json({ success: true, totalDevices: total });
+  } catch (err: any) {
+    res.status(400).json({ error: err?.message || 'Falha ao registrar dispositivo.' });
+  }
+});
+
+adminRoutes.post('/push/unsubscribe', (req, res) => {
+  removeAdminPushSubscription(req.body?.endpoint);
+  res.json({ success: true });
+});
+
+adminRoutes.post('/push/test', async (_req, res) => {
+  const result = await sendAdminWebPush({
+    title: 'Teste de Alarme Nô Bai 245',
+    body: 'Seu dispositivo está configurado para receber alertas SOS, cadastros e tickets mesmo com o sistema fechado!',
+    route: '/sos',
+    tag: 'nobai-test-alarm',
+    urgent: true,
+  });
+  res.json({ success: true, ...result });
+});
 
 // 🛡️ TRILHA DE AUDITORIA AUTOMÁTICA PARA AÇÕES DOS COLABORADORES
 adminRoutes.use((req, res, next) => {

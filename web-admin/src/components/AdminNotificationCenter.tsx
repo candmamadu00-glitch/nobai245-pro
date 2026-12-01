@@ -1,3 +1,4 @@
+import { syncAdminWebPushSubscription, triggerTestAdminAlarm } from '../services/webPush';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -56,6 +57,12 @@ export function AdminNotificationCenter({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (pushPermission === 'granted') {
+      syncAdminWebPushSubscription();
+    }
+  }, [pushPermission]);
+
   const handleEnableBrowserPush = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
       alert('Este navegador não suporta notificações Push.');
@@ -64,10 +71,23 @@ export function AdminNotificationCenter({
     const perm = await Notification.requestPermission();
     setPushPermission(perm);
     if (perm === 'granted') {
-      new Notification('Nô Bai 245 Admin • Push Ativado ✅', {
-        body: 'Você receberá alertas em tempo real sempre que motoristas ou passageiros solicitarem ações.',
+      await syncAdminWebPushSubscription();
+      new Notification('Nô Bai 245 Admin • Alarmes em Segundo Plano Ativos', {
+        body: 'Você receberá alertas SOS, cadastros e tickets mesmo com o navegador ou aplicativo fechado.',
         icon: '/logo-pwa.png',
       });
+    }
+  };
+
+  const handleTestBackgroundAlarm = async () => {
+    try {
+      if (Notification.permission !== 'granted') {
+        await handleEnableBrowserPush();
+      }
+      const res = await triggerTestAdminAlarm();
+      alert(`Alarme enviado para ${res.sent} dispositivo(s) registrado(s)! Você pode fechar o sistema agora para testar.`);
+    } catch {
+      alert('Permita as notificações do navegador primeiro para testar o alarme em segundo plano.');
     }
   };
 
@@ -129,6 +149,15 @@ export function AdminNotificationCenter({
             </div>
 
             <div className="notif-header-actions">
+              <button
+                type="button"
+                onClick={handleTestBackgroundAlarm}
+                className="notif-icon-action"
+                title="Enviar alarme de teste em segundo plano"
+                style={{ fontSize: '11px', fontWeight: 700, padding: '4px 8px', width: 'auto' }}
+              >
+                Testar Alarme
+              </button>
               <button
                 type="button"
                 onClick={onToggleMute}

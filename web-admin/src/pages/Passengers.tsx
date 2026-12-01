@@ -217,14 +217,35 @@ export function Passengers() {
     return (Number(rating) || 0).toFixed(1);
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, pageSize]);
+
+  const passengerStats = {
+    total: passengers.length,
+    active: passengers.filter((p) => p.status === 'ACTIVE').length,
+    suspended: passengers.filter((p) => p.status === 'SUSPENDED').length,
+    withBalance: passengers.filter((p) => Number(p.walletBalance || 0) > 0).length,
+    totalWalletXof: passengers.reduce((acc, p) => acc + Math.max(0, Number(p.walletBalance || 0)), 0),
+  };
+
   const filteredPassengers = passengers.filter((passenger) => {
     const term = searchTerm.toLowerCase();
     const name = (passenger.fullName || '').toLowerCase();
     const phone = (passenger.phone || '').toLowerCase();
-    return name.includes(term) || phone.includes(term);
+    const matchesSearch = name.includes(term) || phone.includes(term);
+    const matchesTab =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'ACTIVE' && passenger.status === 'ACTIVE') ||
+      (statusFilter === 'SUSPENDED' && passenger.status === 'SUSPENDED') ||
+      (statusFilter === 'WITH_BALANCE' && Number(passenger.walletBalance || 0) > 0);
+    return matchesSearch && matchesTab;
   });
 
-  const displayedPassengers = filteredPassengers.slice(0, 50);
+  const totalPaxPages = Math.max(1, Math.ceil(filteredPassengers.length / pageSize));
+  const safePaxPage = Math.min(currentPage, totalPaxPages);
+  const paxStartIdx = (safePaxPage - 1) * pageSize;
+  const displayedPassengers = filteredPassengers.slice(paxStartIdx, paxStartIdx + pageSize);
 
   const handleExportAllPDF = () => {
     if (filteredPassengers.length === 0) {
@@ -314,7 +335,53 @@ export function Passengers() {
         </div>
       </div>
 
-      <div className="controls-bar">
+      <div className="enterprise-kpi-strip">
+        <div className="enterprise-kpi-box">
+          <span className="enterprise-kpi-label">Base Total de Passageiros</span>
+          <span className="enterprise-kpi-value">{passengerStats.total.toLocaleString('pt-BR')}</span>
+          <span className="enterprise-kpi-sub">Contas registradas no app</span>
+        </div>
+        <div className="enterprise-kpi-box">
+          <span className="enterprise-kpi-label">Passageiros Ativos</span>
+          <span className="enterprise-kpi-value" style={{ color: '#059669' }}>{passengerStats.active.toLocaleString('pt-BR')}</span>
+          <span className="enterprise-kpi-sub">Liberados para solicitar corridas</span>
+        </div>
+        <div className="enterprise-kpi-box">
+          <span className="enterprise-kpi-label">Suspensos / Bloqueados</span>
+          <span className="enterprise-kpi-value" style={{ color: passengerStats.suspended > 0 ? '#dc2626' : '#0f172a' }}>
+            {passengerStats.suspended.toLocaleString('pt-BR')}
+          </span>
+          <span className="enterprise-kpi-sub">Contas sob restrição</span>
+        </div>
+        <div className="enterprise-kpi-box">
+          <span className="enterprise-kpi-label">Custódia em Carteiras</span>
+          <span className="enterprise-kpi-value" style={{ color: '#0284c7' }}>
+            {Math.round(passengerStats.totalWalletXof).toLocaleString('pt-BR')} XOF
+          </span>
+          <span className="enterprise-kpi-sub">{passengerStats.withBalance} passageiro(s) com saldo</span>
+        </div>
+      </div>
+
+      <div className="controls-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
+        <div className="enterprise-filter-pills">
+          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('ALL')}>
+            <span>Todos</span>
+            <span className="enterprise-tab-count">{passengerStats.total}</span>
+          </button>
+          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('ACTIVE')}>
+            <span>Ativos</span>
+            <span className="enterprise-tab-count">{passengerStats.active}</span>
+          </button>
+          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('WITH_BALANCE')}>
+            <span>Com Saldo</span>
+            <span className="enterprise-tab-count">{passengerStats.withBalance}</span>
+          </button>
+          <button type="button" className={nterprise-pill-tab } onClick={() => setStatusFilter('SUSPENDED')}>
+            <span>Suspensos</span>
+            <span className="enterprise-tab-count">{passengerStats.suspended}</span>
+          </button>
+        </div>
+
         <div className="search-box">
           <Search size={18} className="search-icon" />
           <input 
@@ -323,9 +390,6 @@ export function Passengers() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-        </div>
-        <div className="results-info">
-          Exibindo {displayedPassengers.length} de {filteredPassengers.length} passageiro(s)
         </div>
       </div>
 
@@ -459,6 +523,44 @@ export function Passengers() {
             )}
           </tbody>
         </table>
+
+        {filteredPassengers.length > 0 && (
+          <div className="enterprise-pagination-bar">
+            <div className="enterprise-pagination-info">
+              Exibindo <strong>{paxStartIdx + 1}–{Math.min(paxStartIdx + pageSize, filteredPassengers.length)}</strong> de <strong>{filteredPassengers.length}</strong> passageiro(s)
+            </div>
+            <div className="enterprise-pagination-controls">
+              <select
+                className="enterprise-select-filter"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+              >
+                <option value={25}>25 / página</option>
+                <option value={50}>50 / página</option>
+                <option value={100}>100 / página</option>
+              </select>
+              <button
+                type="button"
+                className="enterprise-page-btn"
+                disabled={safePaxPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </button>
+              <span className="enterprise-page-indicator">
+                Página {safePaxPage} de {totalPaxPages}
+              </span>
+              <button
+                type="button"
+                className="enterprise-page-btn"
+                disabled={safePaxPage >= totalPaxPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPaxPages, p + 1))}
+              >
+                Próxima
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
 

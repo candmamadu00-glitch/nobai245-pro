@@ -69,6 +69,10 @@ export function Drivers() {
   const [isExporting, setIsExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | Driver['status']>('ALL');
+  const [vehicleFilter, setVehicleFilter] = useState<'ALL' | 'CAR' | 'MOTO'>('ALL');
+  const [walletFilter, setWalletFilter] = useState<'ALL' | 'LOW_BALANCE'>('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -401,6 +405,18 @@ export function Drivers() {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, vehicleFilter, walletFilter, pageSize]);
+
+  const driverCounts = useMemo(() => ({
+    all: drivers.length,
+    approved: drivers.filter((d) => d.status === 'APPROVED').length,
+    pending: drivers.filter((d) => d.status === 'PENDING_APPROVAL').length,
+    suspended: drivers.filter((d) => d.status === 'SUSPENDED').length,
+    lowBalance: drivers.filter((d) => Number(d.walletBalance || 0) <= 0).length,
+  }), [drivers]);
+
   const filteredDrivers = drivers.filter((driver) => {
     const term = searchTerm.toLowerCase();
     const matchesSearch = 
@@ -410,11 +426,20 @@ export function Drivers() {
       driver.vehicleType?.toLowerCase().includes(term);
 
     const matchesStatus = statusFilter === 'ALL' || driver.status === statusFilter;
+    const isCarOrTaxi = driver.vehicleType === 'TAXI' || driver.vehicleType === 'CAR';
+    const matchesVehicle =
+      vehicleFilter === 'ALL' ||
+      (vehicleFilter === 'CAR' && isCarOrTaxi) ||
+      (vehicleFilter === 'MOTO' && !isCarOrTaxi);
+    const matchesWallet = walletFilter === 'ALL' || Number(driver.walletBalance || 0) <= 0;
 
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesStatus && matchesVehicle && matchesWallet;
   });
 
-  const displayedDrivers = filteredDrivers.slice(0, 50);
+  const totalDriverPages = Math.max(1, Math.ceil(filteredDrivers.length / pageSize));
+  const safeDriverPage = Math.min(currentPage, totalDriverPages);
+  const driverStartIdx = (safeDriverPage - 1) * pageSize;
+  const displayedDrivers = filteredDrivers.slice(driverStartIdx, driverStartIdx + pageSize);
 
   const handleExportAllPDF = () => {
     if (filteredDrivers.length === 0) return alert('Nenhum dado para exportar.');
@@ -720,6 +745,44 @@ export function Drivers() {
             </table>
           )}
         </div>
+
+        {!loading && filteredDrivers.length > 0 && (
+          <div className="enterprise-pagination-bar">
+            <div className="enterprise-pagination-info">
+              Exibindo <strong>{driverStartIdx + 1}–{Math.min(driverStartIdx + pageSize, filteredDrivers.length)}</strong> de <strong>{filteredDrivers.length}</strong> motoristas
+            </div>
+            <div className="enterprise-pagination-controls">
+              <select
+                className="enterprise-select-filter"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+              >
+                <option value={25}>25 / página</option>
+                <option value={50}>50 / página</option>
+                <option value={100}>100 / página</option>
+              </select>
+              <button
+                type="button"
+                className="enterprise-page-btn"
+                disabled={safeDriverPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </button>
+              <span className="enterprise-page-indicator">
+                Página {safeDriverPage} de {totalDriverPages}
+              </span>
+              <button
+                type="button"
+                className="enterprise-page-btn"
+                disabled={safeDriverPage >= totalDriverPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalDriverPages, p + 1))}
+              >
+                Próxima
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ========================================== */}

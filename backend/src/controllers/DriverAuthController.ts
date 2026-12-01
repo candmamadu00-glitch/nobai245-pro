@@ -1,3 +1,4 @@
+import { sendAdminWebPush } from '../services/adminWebPushService';
 import { buildAndBroadcastSos } from './AdminSosController';
 import fs from 'fs';
 import path from 'path';
@@ -490,6 +491,14 @@ export class DriverAuthController {
           createdAt: new Date().toISOString(),
         });
       }
+
+      sendAdminWebPush({
+        title: 'Novo Motorista Cadastrado',
+        body: ${driver.fullName} () aguarda aprovação.,
+        route: '/driver-requests',
+        tag: drv-reg-,
+        urgent: false,
+      }).catch(() => {});
 
       return res.status(201).json({
         success: true,
@@ -1035,6 +1044,14 @@ export class DriverAuthController {
           createdAt: new Date().toISOString(),
         });
       }
+
+      sendAdminWebPush({
+        title: 'Novo Motorista Cadastrado',
+        body: ${driver.fullName} () aguarda aprovação.,
+        route: '/driver-requests',
+        tag: drv-reg-,
+        urgent: false,
+      }).catch(() => {});
 
       return res.status(201).json({ success: true, message: 'Solicitação enviada com sucesso!', changeRequest });
     } catch (error: any) {

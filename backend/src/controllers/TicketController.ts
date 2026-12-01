@@ -1,3 +1,4 @@
+import { sendAdminWebPush } from '../services/adminWebPushService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { getIo } from '../server';
@@ -53,6 +54,14 @@ export class TicketController {
           message: 'Novo ticket criado',
         });
       } catch (err) {}
+
+      sendAdminWebPush({
+        title: 'Novo Chamado de Suporte',
+        body: Ticket # aberto ().,
+        route: '/tickets',
+        tag: 	icket-,
+        urgent: false,
+      }).catch(() => {});
 
       return res.status(201).json(ticket);
     } catch (error: any) {
