@@ -50,6 +50,9 @@ export function Passengers() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED' | 'WITH_BALANCE'>('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const [selectedPassenger, setSelectedPassenger] = useState<Passenger | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

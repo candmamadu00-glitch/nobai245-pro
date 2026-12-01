@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getSystemHealth } from '../services/api';
+import { api, getSystemHealth } from '../services/api';
 import type { SystemHealthResponse } from '../services/api';
 import { adminSocket } from '../services/adminSocket';
 import { useAdminSocket } from '../hooks/useAdminSocket';
@@ -39,17 +39,29 @@ import {
 } from 'lucide-react';
 import './Layout.css';
 
+interface LiveNavBadges {
+  activeRides: number;
+  pendingDrivers: number;
+  openTickets: number;
+  activeSos: number;
+}
+
 export function Layout() {
   const { signOut, admin, token, inactivityCountdown, resetInactivityTimer } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [socketConnected, setSocketConnected] = useState<boolean>(adminSocket.connected);
+  const [navBadges, setNavBadges] = useState<LiveNavBadges>({
+    activeRides: 0,
+    pendingDrivers: 0,
+    openTickets: 0,
+    activeSos: 0,
+  });
 
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Monitoramento global em tempo real (SOS, chats, tickets, cadastros, alterações, financeiro)
   const {
     incomingSosAlert,
     notifications,
@@ -79,7 +91,6 @@ export function Layout() {
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
   }, []);
 
-  // Monitoramento ao vivo da conexão WebSocket e Deep Healthcheck (/health)
   useEffect(() => {
     const onConnect = () => setSocketConnected(true);
     const onDisconnect = () => setSocketConnected(false);
@@ -89,17 +100,29 @@ export function Layout() {
     setSocketConnected(adminSocket.connected);
 
     let mounted = true;
-    const checkHealth = async () => {
+    const checkHealthAndBadges = async () => {
       try {
         const res = await getSystemHealth();
         if (mounted) setHealth(res);
       } catch {
         if (mounted) setHealth({ status: 'degraded' });
       }
+
+      try {
+        const metricsRes = await api.get('/admin/dashboard/metrics');
+        if (mounted && metricsRes?.data) {
+          setNavBadges({
+            activeRides: Number(metricsRes.data.corridasEmAndamento || 0),
+            pendingDrivers: Number(metricsRes.data.motoristasPendentes || 0),
+            openTickets: Number(metricsRes.data.ticketsAbertos || 0),
+            activeSos: Number(metricsRes.data.alertasSosAtivos || 0),
+          });
+        }
+      } catch {}
     };
 
-    checkHealth();
-    const healthTimer = window.setInterval(checkHealth, 30000);
+    checkHealthAndBadges();
+    const healthTimer = window.setInterval(checkHealthAndBadges, 35000);
 
     return () => {
       mounted = false;
@@ -171,25 +194,24 @@ export function Layout() {
         />
       )}
 
-      {/* MENU LATERAL */}
+      {/* MENU LATERAL ENTERPRISE (4 DOMÍNIOS OPERACIONAIS) */}
       <aside className={`sidebar-drawer ${isMobileMenuOpen ? 'drawer-open' : ''}`}>
         <div className="sidebar-brand-box">
           <div className="brand-logo-row">
             <div className="brand-icon" style={{ background: 'transparent', padding: 0 }}>
               <img
                 src="/logo-pwa.png"
-                alt="BAI 245"
+                alt="Nô Bai 245"
                 style={{ width: 32, height: 32, objectFit: 'contain' }}
               />
             </div>
             <div>
-              <h1 className="brand-title">BAI 245</h1>
-              <p className="brand-subtitle">PAINEL ADMINISTRATIVO</p>
+              <h1 className="brand-title">NÔ BAI 245</h1>
+              <p className="brand-subtitle">CENTRAL ENTERPRISE</p>
             </div>
           </div>
           {admin?.role && <span className="admin-role-pill">{admin.role}</span>}
 
-          {/* INDICADORES DE TELEMETRIA AO VIVO (API/DB + SOCKET) */}
           <div
             style={{
               marginTop: '10px',
@@ -240,7 +262,7 @@ export function Layout() {
 
         <nav className="sidebar-menu">
           <div className="menu-category">
-            <span className="category-label">OPERACIONAL</span>
+            <span className="category-label">1. OPERAÇÃO AO VIVO</span>
             <NavLink to="/" end className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <LayoutDashboard size={18} />
               <span>Centro de Comando</span>
@@ -253,32 +275,27 @@ export function Layout() {
             <NavLink to="/rides" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Car size={18} />
               <span>Gestão de Corridas</span>
-            </NavLink>
-            <NavLink to="/landmarks" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
-              <MapPin size={18} />
-              <span>Bairros & Pontos</span>
-            </NavLink>
-            <NavLink to="/analytics" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
-              <BarChart3 size={18} />
-              <span>Inteligência & BI</span>
-            </NavLink>
-            <NavLink to="/google-play-tests" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
-              <Smartphone size={18} />
-              <span>Testes Google Play</span>
-              <span className="pill-badge pill-live">PLAY</span>
+              {navBadges.activeRides > 0 && (
+                <span className="pill-badge pill-live">{navBadges.activeRides}</span>
+              )}
             </NavLink>
             <NavLink to="/sos" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <ShieldAlert size={18} />
               <span>Alertas SOS</span>
-              <span className="pill-badge pill-sos">SOS</span>
+              <span className="pill-badge pill-sos">
+                {navBadges.activeSos > 0 ? navBadges.activeSos : 'SOS'}
+              </span>
             </NavLink>
           </div>
 
           <div className="menu-category">
-            <span className="category-label">GESTÃO DE USUÁRIOS</span>
+            <span className="category-label">2. FROTA & PASSAGEIROS</span>
             <NavLink to="/driver-requests" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <UserCheck size={18} />
               <span>Solicitações de Motorista</span>
+              {navBadges.pendingDrivers > 0 && (
+                <span className="pill-badge pill-warn">{navBadges.pendingDrivers}</span>
+              )}
             </NavLink>
             <NavLink to="/drivers" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Users size={18} />
@@ -291,7 +308,7 @@ export function Layout() {
             {canAccessFinance && (
               <NavLink to="/corporate" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
                 <Building2 size={18} />
-                <span>Corporativo & Frotas</span>
+                <span>Corporativo & B2B</span>
               </NavLink>
             )}
             {canAccessSystemAdmin && (
@@ -303,16 +320,37 @@ export function Layout() {
           </div>
 
           <div className="menu-category">
-            <span className="category-label">FINANCEIRO & SUPORTE</span>
+            <span className="category-label">3. FINANCEIRO & GOVERNANÇA</span>
             {canAccessFinance && (
               <NavLink to="/financial" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
                 <DollarSign size={18} />
                 <span>Financeiro & Repasses</span>
               </NavLink>
             )}
+            {canAccessFinance && (
+              <NavLink to="/governance" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+                <Award size={18} />
+                <span>Antifraude, Zonas & DRE</span>
+              </NavLink>
+            )}
+            <NavLink to="/landmarks" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <MapPin size={18} />
+              <span>Bairros & Pontos</span>
+            </NavLink>
+            <NavLink to="/analytics" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <BarChart3 size={18} />
+              <span>Inteligência & BI</span>
+            </NavLink>
+          </div>
+
+          <div className="menu-category">
+            <span className="category-label">4. ATENDIMENTO & SISTEMA</span>
             <NavLink to="/tickets" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Ticket size={18} />
               <span>Chamados de Suporte</span>
+              {navBadges.openTickets > 0 && (
+                <span className="pill-badge pill-sos">{navBadges.openTickets}</span>
+              )}
             </NavLink>
             <NavLink to="/ratings" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Star size={18} />
@@ -326,12 +364,11 @@ export function Layout() {
               <Megaphone size={18} />
               <span>Comunicados & Push</span>
             </NavLink>
-            {canAccessFinance && (
-              <NavLink to="/governance" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
-                <Award size={18} />
-                <span>Antifraude, Zonas & DRE</span>
-              </NavLink>
-            )}
+            <NavLink to="/google-play-tests" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <Smartphone size={18} />
+              <span>Testes Google Play</span>
+              <span className="pill-badge pill-live">PLAY</span>
+            </NavLink>
             {canAccessSystemAdmin && (
               <NavLink to="/settings" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
                 <Settings size={18} />
@@ -360,7 +397,6 @@ export function Layout() {
 
       {/* ÁREA PRINCIPAL DO CONTEÚDO */}
       <main className="main-content-wrapper">
-        {/* BARRA SUPERIOR GLOBAL DESKTOP COM TELEMETRIA E CENTRAL DE NOTIFICAÇÕES */}
         <header className="desktop-topbar">
           <div className="desktop-topbar-left">
             <span className="topbar-live-pill">
@@ -391,7 +427,7 @@ export function Layout() {
             </div>
           </div>
         </header>
-        {/* AVISO DE BLOQUEIO POR INATIVIDADE (PADRÃO BANCÁRIO) */}
+
         {inactivityCountdown !== null && (
           <div
             role="alert"
@@ -436,7 +472,6 @@ export function Layout() {
           </div>
         )}
 
-        {/* BANNER GLOBAL DE ALERTA SOS EM TEMPO REAL */}
         {activeGlobalSos && incomingSosAlert && (
           <div
             role="alert"
@@ -508,4 +543,3 @@ export function Layout() {
     </div>
   );
 }
-
