@@ -96,9 +96,16 @@ export function HelpCenter() {
             status: payload.status || t.status,
             messages: updatedMessages,
           };
-          if (activeTicket?.id === payload.ticketId) {
-            setActiveTicket(updatedTicket);
-          }
+          setActiveTicket(curr => {
+            if (!curr || curr.id !== payload.ticketId) return curr;
+            const currMsgs = curr.messages || [];
+            const existsInCurr = payload.id && currMsgs.some(m => m.id === payload.id);
+            return {
+              ...curr,
+              status: payload.status || curr.status,
+              messages: existsInCurr ? currMsgs : [...currMsgs, payload],
+            };
+          });
           return updatedTicket;
         }
         return t;
@@ -239,21 +246,19 @@ export function HelpCenter() {
 
       if (!isMountedRef.current) return;
 
-      // 2. Atualiza os estados locais instantaneamente
-      const updatedMessages = [...(activeTicket.messages || []), newMsg];
-      const updatedTicket = { ...activeTicket, messages: updatedMessages };
+      // 2. Atualiza os estados locais instantaneamente (sem duplicar caso o socket chegue antes)
+      const addUniqueMessage = (list: TicketMessage[] = []) =>
+        newMsg.id && list.some(m => m.id === newMsg.id) ? list : [...list, newMsg];
 
-      setActiveTicket(updatedTicket);
-      setTickets(prev => prev.map(t => t.id === activeTicket.id ? updatedTicket : t));
-
-      // 3. Emite o evento Socket para o Admin receber em tempo real
-      if (socket) {
-        socket.emit('ticket:send_message', {
-          ticketId: activeTicket.id,
-          message: messageText,
-          sender: 'PASSENGER'
-        });
-      }
+      setActiveTicket(prev => {
+        if (!prev || prev.id !== activeTicket.id) return prev;
+        return { ...prev, messages: addUniqueMessage(prev.messages || []) };
+      });
+      setTickets(prev => prev.map(t =>
+        t.id === activeTicket.id
+          ? { ...t, messages: addUniqueMessage(t.messages || []) }
+          : t
+      ));
 
       setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (error) {
