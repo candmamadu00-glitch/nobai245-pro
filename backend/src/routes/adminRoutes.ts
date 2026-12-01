@@ -1,3 +1,4 @@
+import { AdminAssistantController } from '../controllers/AdminAssistantController';
 import { Router } from 'express';
 import { AdminAuthController } from '../controllers/AdminAuthController';
 import { AdminTicketController } from '../controllers/AdminTicketController';
@@ -488,6 +489,21 @@ adminRoutes.get(
       res.status(500).json({ error: 'Falha ao carregar métricas de testes dos aplicativos.' });
     }
   }
+);
+
+// ------------------------------------------
+// 🤖 COPILOTO ADMINISTRATIVO NÔ BAI 245 (FASE 1)
+// ------------------------------------------
+adminRoutes.post(
+  '/assistant/chat',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE']),
+  (req, res) => AdminAssistantController.chat(req, res)
+);
+
+adminRoutes.post(
+  '/assistant/execute',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE']),
+  (req, res) => AdminAssistantController.executeAction(req, res)
 );
 
 export { adminRoutes };

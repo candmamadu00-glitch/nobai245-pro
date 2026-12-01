@@ -7,6 +7,7 @@ import { adminSocket } from '../services/adminSocket';
 import { useAdminSocket } from '../hooks/useAdminSocket';
 import { AdminNotificationCenter } from './AdminNotificationCenter';
 import { GlobalCommandSearch } from './GlobalCommandSearch';
+import { AdminCopilotWidget } from './AdminCopilotWidget';
 import {
   LayoutDashboard,
   Radio,
@@ -502,6 +503,7 @@ export function Layout() {
         )}
 
         <Outlet />
+        <AdminCopilotWidget />
       </main>
     </div>
   );

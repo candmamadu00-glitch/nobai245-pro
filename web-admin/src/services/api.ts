@@ -182,3 +182,37 @@ export const getGooglePlayTestingReport = async (targetTesters: 12 | 20 = 12): P
   });
   return response.data;
 };
+
+// ==========================================
+// 🤖 COPILOTO ADMINISTRATIVO NÔ BAI 245
+// ==========================================
+export interface ProposedAssistantAction {
+  id: string;
+  type: 'APPROVE_DRIVER' | 'CREATE_PROMO' | 'SEND_BROADCAST' | 'REPLY_TICKET';
+  title: string;
+  description: string;
+  riskLevel: 'LOW' | 'MEDIUM';
+  payload: Record<string, any>;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  mode?: string;
+  proposedAction?: ProposedAssistantAction;
+}
+
+export const sendAssistantMessage = async (message: string): Promise<AssistantChatResponse> => {
+  const response = await api.post<AssistantChatResponse>('/admin/assistant/chat', { message });
+  return response.data;
+};
+
+export const executeAssistantAction = async (
+  type: ProposedAssistantAction['type'],
+  payload: Record<string, any>
+): Promise<{ success: boolean; message: string }> => {
+  const response = await api.post<{ success: boolean; message: string }>('/admin/assistant/execute', {
+    type,
+    payload,
+  });
+  return response.data;
+};
