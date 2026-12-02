@@ -1263,19 +1263,31 @@ export async function finalizeRideAndCharge(
   const platformFee = Math.round(calculatedFare * commissionRate);
   const driverEarnings = calculatedFare - platformFee;
 
-  const isDigitalRide = ride.paymentMethod === PaymentMethod.ORANGE_MONEY || ride.paymentMethod === PaymentMethod.MTN_MOMO;
+  const isWalletRide = ride.paymentMethod === PaymentMethod.WALLET;
+  const isDigitalRide =
+    ride.paymentMethod === PaymentMethod.ORANGE_MONEY ||
+    ride.paymentMethod === PaymentMethod.MTN_MOMO ||
+    isWalletRide;
   let driverPayoutPhone = '';
   let driverPayoutProvider: PaymentMethod = ride.paymentMethod === PaymentMethod.MTN_MOMO ? PaymentMethod.MTN_MOMO : PaymentMethod.ORANGE_MONEY;
 
   if (isDigitalRide && ride.driver) {
-    if (ride.paymentMethod === PaymentMethod.ORANGE_MONEY && ride.driver.orangeNumber) {
-      driverPayoutPhone = ride.driver.orangeNumber;
-      driverPayoutProvider = PaymentMethod.ORANGE_MONEY;
-    } else if (ride.paymentMethod === PaymentMethod.MTN_MOMO && ride.driver.mtnNumber) {
+    const cleanAcc = String(ride.driver.paymentAccountNumber || '').replace(/\D/g, '');
+    const cleanPhone = String(ride.driver.phone || '').replace(/\D/g, '');
+    const isAccOrange = cleanAcc.startsWith("95") || cleanAcc.startsWith("24595");
+    const isPhoneOrange = cleanPhone.startsWith("95") || cleanPhone.startsWith("24595");
+
+    if (ride.paymentMethod === PaymentMethod.MTN_MOMO && ride.driver.mtnNumber) {
       driverPayoutPhone = ride.driver.mtnNumber;
       driverPayoutProvider = PaymentMethod.MTN_MOMO;
     } else if (ride.driver.orangeNumber) {
       driverPayoutPhone = ride.driver.orangeNumber;
+      driverPayoutProvider = PaymentMethod.ORANGE_MONEY;
+    } else if (isAccOrange) {
+      driverPayoutPhone = ride.driver.paymentAccountNumber!;
+      driverPayoutProvider = PaymentMethod.ORANGE_MONEY;
+    } else if (isPhoneOrange) {
+      driverPayoutPhone = ride.driver.phone!;
       driverPayoutProvider = PaymentMethod.ORANGE_MONEY;
     } else if (ride.driver.mtnNumber) {
       driverPayoutPhone = ride.driver.mtnNumber;
@@ -1283,7 +1295,7 @@ export async function finalizeRideAndCharge(
     } else {
       const fb = ride.driver.paymentAccountNumber || ride.driver.phone || '';
       driverPayoutPhone = fb;
-      driverPayoutProvider = detectProviderFromPhone(fb) || driverPayoutProvider;
+      driverPayoutProvider = isWalletRide ? PaymentMethod.ORANGE_MONEY : (detectProviderFromPhone(fb) || driverPayoutProvider);
     }
   }
 
@@ -1420,6 +1432,9 @@ export async function finalizeRideAndCharge(
 
     if (isDigitalRide && !isCorporateRide && driverEarnings > 0) {
       const hasValidPhone = Boolean(driverPayoutPhone && driverPayoutPhone.replace(/\D/g, '').length >= 9);
+      const payoutLabel = isWalletRide
+        ? `Repasse Carteira -> ${formatPaymentMethodLabel(driverPayoutProvider)} (${driverPayoutPhone})`
+        : `Split automático (${formatPaymentMethodLabel(driverPayoutProvider)}) para ${driverPayoutPhone}`;
       const payoutTx = await tx.transaction.create({
         data: {
           rideId: ride.id,
@@ -1429,26 +1444,41 @@ export async function finalizeRideAndCharge(
           paymentMethod: driverPayoutProvider,
           amount: driverEarnings,
           reference: `PAYOUT-${ride.id.slice(0, 8)}-${Date.now()}`,
-          description: hasValidPhone ? `Split automático (${formatPaymentMethodLabel(driverPayoutProvider)}) para ${driverPayoutPhone}` : 'Motorista sem número Mobile Money cadastrado',
+          description: hasValidPhone ? payoutLabel : 'Motorista sem conta Orange Money cadastrada',
           failureReason: hasValidPhone ? null : 'MISSING_DRIVER_MOBILE_MONEY_PHONE',
         }
       });
       if (hasValidPhone) payoutTransactionId = payoutTx.id;
     }
 
-    await tx.companyWallet.upsert({
-      where: { id: 'bai245-main-wallet' },
-      update: {
-        balance: { increment: platformFee },
-        totalCollected: { increment: calculatedFare },
-        version: { increment: 1 }
-      },
-      create: {
-        id: 'bai245-main-wallet',
-        balance: platformFee,
-        totalCollected: calculatedFare
-      }
-    });
+    if (isWalletRide) {
+      await tx.companyWallet.upsert({
+        where: { id: 'bai245-main-wallet' },
+        update: {
+          balance: { decrement: driverEarnings },
+          version: { increment: 1 }
+        },
+        create: {
+          id: 'bai245-main-wallet',
+          balance: 0,
+          totalCollected: 0
+        }
+      });
+    } else {
+      await tx.companyWallet.upsert({
+        where: { id: 'bai245-main-wallet' },
+        update: {
+          balance: { increment: platformFee },
+          totalCollected: { increment: calculatedFare },
+          version: { increment: 1 }
+        },
+        create: {
+          id: 'bai245-main-wallet',
+          balance: platformFee,
+          totalCollected: calculatedFare
+        }
+      });
+    }
   });
 
   if (isDigitalRide && payoutTransactionId && driverPayoutPhone) {
