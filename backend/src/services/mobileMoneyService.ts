@@ -299,14 +299,14 @@ export async function chargePassengerMobileMoney(
         return_url: `${baseDomain}/api/payments/orange/return`,
         cancel_url: `${baseDomain}/api/payments/orange/cancel`,
         notif_url: webhookUrl,
-        lang: 'fr',
+        lang: 'pt',
         reference: params.rideId
           ? `RIDE-${params.rideId.substring(0, 8)}`
           : `REC-${rawTransactionId.substring(0, 12)}`
       };
 
-      const response = await apiClient.post(`${ORANGE_BASE_URL}/orange-money-webpay/gw/v1/webpayment`, payload, { 
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } 
+      const response = await apiClient.post(`${ORANGE_BASE_URL}/orange-money-webpay/gw/v1/webpayment`, payload, {
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
       });
 
       const notifToken = response.data?.notif_token ? String(response.data.notif_token) : null;
@@ -327,12 +327,12 @@ export async function chargePassengerMobileMoney(
         }).catch(() => null);
       }
 
-      return { 
-        success: true, 
-        providerRef: notifToken || rawTransactionId, 
+      return {
+        success: true,
+        providerRef: notifToken || rawTransactionId,
         reference: rawTransactionId,
-        paymentUrl, 
-        status: 'PENDING_WEBHOOK' 
+        paymentUrl,
+        status: 'PENDING_WEBHOOK'
       };
     }
 
