@@ -356,12 +356,12 @@ export function Wallet() {
         {/* PILLS DE AÇÕES RÁPIDAS */}
         <View style={styles.quickPillRow}>
           <TouchableOpacity
-            style={[styles.quickPill, { backgroundColor: 'rgba(255, 255, 255, 0.14)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.22)' }]}
-            onPress={showRechargeUnavailableAlert}
+            style={[styles.quickPill, { backgroundColor: '#FF7900', borderWidth: 1, borderColor: '#FB923C' }]}
+            onPress={() => toggleRechargeModal(true, 'AUTO')}
             activeOpacity={0.85}
           >
-            <Ionicons name="lock-closed" size={15} color="#E2E8F0" />
-            <Text style={[styles.quickPillText, { color: '#E2E8F0', fontWeight: '800' }]}>{t('recharge_wallet', 'Recarregar Saldo')} (Em breve)</Text>
+            <Ionicons name="flash" size={15} color="#FFFFFF" />
+            <Text style={[styles.quickPillText, { color: '#FFFFFF', fontWeight: '800' }]}>{t('recharge_wallet', 'Recarregar Saldo')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -431,11 +431,11 @@ export function Wallet() {
                     </Text>
                   </View>
                   <TouchableOpacity
-                    style={[styles.rechargeBtn, { backgroundColor: '#64748B' }]}
-                    onPress={showRechargeUnavailableAlert}
+                    style={[styles.rechargeBtn, { backgroundColor: '#FF7900' }]}
+                    onPress={() => toggleRechargeModal(true, 'AUTO')}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name="lock-closed" size={16} color="#FFF" />
+                    <Ionicons name="flash" size={16} color="#FFF" />
                     <Text style={styles.rechargeBtnText}>{t('recharge_now', 'Recarregar')}</Text>
                   </TouchableOpacity>
                 </View>
