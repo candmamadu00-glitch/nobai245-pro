@@ -1352,11 +1352,32 @@ export function Home() {
 
       const waypointsString = validWaypoints.length > 0 ? `${validWaypoints.join(';')};` : '';
       const token = MAPBOX_TOKEN || process.env.EXPO_PUBLIC_MAPBOX_TOKEN || '';
-      const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${startLng},${startLat};${waypointsString}${endLng},${endLat}?geometries=geojson&overview=full&steps=true&voice_instructions=true&banner_instructions=true&language=pt&access_token=${token}`;
+      const coordsPath = `${startLng},${startLat};${waypointsString}${endLng},${endLat}`;
+      const primaryUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=full&steps=true&voice_instructions=true&banner_instructions=true&language=pt&access_token=${token}`;
+      const simpleMapboxUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=full&steps=true&access_token=${token}`;
+      const osrmFallbackUrl = `https://router.project-osrm.org/route/v1/driving/${coordsPath}?overview=full&geometries=geojson&steps=true`;
 
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Falha rota Mapbox: ${response.status}`);
-      const data = await response.json();
+      let data: any = null;
+      for (const candidateUrl of [primaryUrl, simpleMapboxUrl, osrmFallbackUrl]) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 8000);
+          const response = await fetch(candidateUrl, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!response.ok) continue;
+          const parsed = await response.json();
+          if (parsed?.routes && parsed.routes.length > 0 && Array.isArray(parsed.routes[0]?.geometry?.coordinates) && parsed.routes[0].geometry.coordinates.length >= 2) {
+            data = parsed;
+            break;
+          }
+        } catch {
+          // Tenta o proximo provedor de ruas
+        }
+      }
+
+      if (!data || !data.routes || data.routes.length === 0) {
+        throw new Error('Nenhuma rota de ruas retornada pelos provedores');
+      }
 
       if (data.routes && data.routes.length > 0 && isMountedRef.current) {
         if (rideStateRef.current === 'idle' && !incomingRideRef.current) return;
@@ -1442,7 +1463,10 @@ export function Home() {
       }
     } catch (err) {
       if (isMountedRef.current && !(rideStateRef.current === 'idle' && !incomingRideRef.current)) {
-        setRouteCoordinates([[startLng, startLat], [endLng, endLat]]);
+        const hasValidStreetRoute = Array.isArray(routeCoordinatesRef.current) && routeCoordinatesRef.current.length > 2;
+        if (!hasValidStreetRoute) {
+          setRouteCoordinates([[startLng, startLat], [endLng, endLat]]);
+        }
         const distKm = calculateDirectDistance(startLat, startLng, endLat, endLng);
         setDriverEta(Math.max(1, Math.ceil((distKm / 30) * 60)));
       }

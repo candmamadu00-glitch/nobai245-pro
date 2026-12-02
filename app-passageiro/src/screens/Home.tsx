@@ -4196,44 +4196,44 @@ const handleOpenChat = () => {
                     <Ionicons name={(paymentMethod === 'CASH' && !useCorporateAccount) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={(paymentMethod === 'CASH' && !useCorporateAccount) ? '#10B981' : '#64748B'} />
                   </TouchableOpacity>
 
-                  {/* OPÇÃO 2: ORANGE MONEY (TEMPORARIAMENTE INDISPONÍVEL) */}
+                  {/* OPÇÃO 2: ORANGE MONEY (ATIVO EM PRODUÇÃO) */}
                   <TouchableOpacity
                     style={[
                       styles.paymentBtn,
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(30, 41, 59, 0.45)',
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        backgroundColor: paymentMethod === 'ORANGE_MONEY' ? 'rgba(255, 121, 0, 0.16)' : 'rgba(30, 41, 59, 0.8)',
+                        borderColor: paymentMethod === 'ORANGE_MONEY' ? '#FF7900' : 'rgba(255,255,255,0.12)',
                         borderWidth: 1.5,
                         paddingVertical: 12,
                         paddingHorizontal: 12,
-                        opacity: 0.72,
+                        borderRadius: 14,
                       }
                     ]}
                     onPress={() => {
-                      setPaymentMethod('CASH');
-                      showTopNotice(
-                        'Orange Money em Breve',
-                        'Estamos finalizando a integração oficial com a Orange Money para garantir máxima segurança nas suas transações. Por enquanto, utilize o pagamento em Dinheiro diretamente ao motorista.',
-                        [{ text: 'Entendi', style: 'default' }]
-                      );
+                      setPaymentMethod('ORANGE_MONEY');
+                      setUseCorporateAccount(false);
                     }}
                     activeOpacity={0.85}
                   >
-                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255, 121, 0, 0.14)', justifyContent: 'center', alignItems: 'center' }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255, 121, 0, 0.18)', justifyContent: 'center', alignItems: 'center' }}>
                       <Ionicons name="phone-portrait" size={18} color="#FF7900" />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Orange Money</Text>
-                        <View style={{ backgroundColor: 'rgba(255, 121, 0, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                          <Text style={{ color: '#FB923C', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
+                        <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Orange Money</Text>
+                        <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ color: '#34D399', fontSize: 9, fontWeight: '800' }}>{t('instant_upper', 'AUTOMÁTICO')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('available_after_setup', 'Disponível após conclusão da configuração')}</Text>
+                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>{t('pay_orange_instant', 'Pagamento digital instantâneo (+245 95...)')}</Text>
                     </View>
-                    <Ionicons name="lock-closed" size={18} color="#64748B" />
+                    <Ionicons
+                      name={paymentMethod === 'ORANGE_MONEY' ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={paymentMethod === 'ORANGE_MONEY' ? '#FF7900' : '#64748B'}
+                    />
                   </TouchableOpacity>
 
                   {/* OPÇÃO 3: TELECEL / MTN (TEMPORARIAMENTE INDISPONÍVEL) */}

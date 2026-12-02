@@ -165,12 +165,14 @@ export function Wallet() {
   };
 
   async function handleRecharge() {
-    Alert.alert(
-      'Recarga Digital em Breve',
-      'As recargas via Orange Money e Telecel (MTN) estão em fase final de configuração com as operadoras e serão liberadas muito em breve. Enquanto isso, você pode solicitar suas viagens normalmente pagando em Dinheiro ao motorista.',
-      [{ text: 'Entendi', style: 'default' }]
-    );
-    return;
+    if (rechargeProvider === 'MTN_MOMO') {
+      Alert.alert(
+        'Telecel (MTN) em Breve',
+        'A integração automática com a Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money para recarregar sua carteira imediatamente.',
+        [{ text: 'Entendi', style: 'default' }]
+      );
+      return;
+    }
     const amountNum = Math.round(Number(rechargeAmount.replace(/\D/g, '')));
     if (!amountNum || amountNum < 500) {
       return Alert.alert('Valor Inválido', 'O valor mínimo para recarga é de 500 XOF.');
@@ -427,17 +429,30 @@ export function Wallet() {
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: '#334155', opacity: 0.85 }]}
+            style={[
+              styles.primaryBtn,
+              rechargeProvider === 'ORANGE_MONEY'
+                ? { backgroundColor: '#FF7900' }
+                : { backgroundColor: '#334155', opacity: 0.85 }
+            ]}
             onPress={handleRecharge}
+            disabled={submittingRecharge}
             activeOpacity={0.85}
           >
             {submittingRecharge ? (
-              <ActivityIndicator color="#0F172A" />
+              <ActivityIndicator color="#FFFFFF" />
+            ) : rechargeProvider === 'ORANGE_MONEY' ? (
+              <>
+                <Ionicons name="flash" size={17} color="#FFFFFF" />
+                <Text style={[styles.primaryBtnText, { color: '#FFFFFF' }]}>
+                  Recarregar com Orange Money
+                </Text>
+              </>
             ) : (
               <>
                 <Ionicons name="lock-closed" size={17} color="#E2E8F0" />
                 <Text style={[styles.primaryBtnText, { color: '#E2E8F0' }]}>
-                  Recarga Indisponível (Em Breve)
+                  Telecel / MTN (Em Breve)
                 </Text>
               </>
             )}

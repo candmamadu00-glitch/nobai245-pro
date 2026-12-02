@@ -41,7 +41,7 @@
         "POST_NOTIFICATIONS",
         "USE_FULL_SCREEN_INTENT"
       ],
-      "versionCode": 35
+      "versionCode": 36
     },
     "web": {
       "favicon": "./assets/favicon.png"

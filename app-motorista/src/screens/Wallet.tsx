@@ -169,10 +169,6 @@ export function Wallet() {
   };
 
   const toggleRechargeModal = (visible: boolean, defaultTab: RechargeTab = 'AUTO') => {
-    if (visible) {
-      showRechargeUnavailableAlert();
-      return;
-    }
     setRechargeTab(defaultTab);
     setIsRechargeModalVisible(visible);
     if (!visible) {
@@ -215,6 +211,12 @@ export function Wallet() {
   };
 
   async function handleAutoRecharge() {
+    if (rechargeProvider === 'MTN_MOMO') {
+      return Alert.alert(
+        'Telecel (MTN) em Breve',
+        'A recarga automática via Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money para recarregar sua carteira agora.'
+      );
+    }
     const amountNum = Math.round(Number(rechargeAmount.replace(/\D/g, '')));
     if (!amountNum || amountNum < 500) {
       return Alert.alert('Valor Inválido', 'O valor mínimo para recarga automática é de 500 XOF.');
