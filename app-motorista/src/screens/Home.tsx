@@ -3100,6 +3100,11 @@ export function Home() {
             {...panResponder.panHandlers}
           >
             <View style={styles.dragHandle} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+                <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: '#CE1126' }} />
+                <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: '#FCD116' }} />
+                <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: '#009E49' }} />
+              </View>
             <Text style={styles.dragHintText}>
               {isSheetExpanded ? '▼ Arraste para recolher' : '▲ Toque para expandir'}
             </Text>
@@ -4175,19 +4180,19 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   bottomSheet: {
-    backgroundColor: '#162032',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    backgroundColor: '#0F172A',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     paddingHorizontal: 20,
     paddingTop: 8,
-    borderTopWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    elevation: 24,
-    minHeight: 180,
+    borderTopWidth: 1.5,
+    borderColor: 'rgba(234, 179, 8, 0.28)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 26,
+    minHeight: 185,
   },
   dragHandleArea: {
     width: '100%',
@@ -4225,11 +4230,18 @@ const styles = StyleSheet.create({
   },
   goOnlineBtn: {
     backgroundColor: '#EAB308',
-    paddingVertical: 14,
+    paddingVertical: 16,
     paddingHorizontal: 32,
-    borderRadius: 16,
+    borderRadius: 18,
     width: '100%',
     alignItems: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: '#CA8A04',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.38,
+    shadowRadius: 12,
+    elevation: 10,
   },
   goOnlineText: {
     color: '#0F172A',
@@ -4312,16 +4324,16 @@ const styles = StyleSheet.create({
   passengerProfileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#1E293B',
     padding: 14,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(234, 179, 8, 0.25)',
     shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.32,
+    shadowRadius: 10,
+    elevation: 6,
     marginBottom: 12,
   },
   passengerPhotoContainer: {
@@ -4368,12 +4380,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   routeAddressesContainer: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#162032',
     borderRadius: 20,
-    padding: 14,
+    padding: 15,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.09)',
-    gap: 10,
+    borderColor: 'rgba(148, 163, 184, 0.18)',
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
+    elevation: 4,
+    gap: 12,
     marginBottom: 14,
   },
   addressItem: {
@@ -4866,15 +4883,22 @@ const styles = StyleSheet.create({
   },
   acceptBtn: {
     flex: 2,
-    backgroundColor: '#EAB308',
-    paddingVertical: 12,
-    borderRadius: 14,
+    backgroundColor: '#059669',
+    paddingVertical: 15,
+    borderRadius: 16,
     alignItems: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: '#047857',
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
   },
   acceptText: {
-    color: '#0F172A',
+    color: '#FFFFFF',
     fontWeight: '900',
-    fontSize: 14,
+    fontSize: 15,
   },
 });
 

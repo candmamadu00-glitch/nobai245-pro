@@ -165,14 +165,7 @@ export function Wallet() {
   };
 
   async function handleRecharge() {
-    if (rechargeProvider === 'MTN_MOMO') {
-      Alert.alert(
-        'Telecel (MTN) em Breve',
-        'A integração automática com a Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money para recarregar sua carteira imediatamente.',
-        [{ text: 'Entendi', style: 'default' }]
-      );
-      return;
-    }
+    
     const amountNum = Math.round(Number(rechargeAmount.replace(/\D/g, '')));
     if (!amountNum || amountNum < 500) {
       return Alert.alert('Valor Inválido', 'O valor mínimo para recarga é de 500 XOF.');
@@ -432,15 +425,33 @@ export function Wallet() {
             style={[
               styles.primaryBtn,
               rechargeProvider === 'ORANGE_MONEY'
-                ? { backgroundColor: '#FF7900' }
-                : { backgroundColor: '#334155', opacity: 0.85 }
+                ? {
+                    backgroundColor: '#FF7900',
+                    borderBottomWidth: 3,
+                    borderBottomColor: '#C2410C',
+                    shadowColor: '#FF7900',
+                    shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: 0.35,
+                    shadowRadius: 10,
+                    elevation: 8,
+                  }
+                : {
+                    backgroundColor: '#EAB308',
+                    borderBottomWidth: 3,
+                    borderBottomColor: '#CA8A04',
+                    shadowColor: '#EAB308',
+                    shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: 0.35,
+                    shadowRadius: 10,
+                    elevation: 8,
+                  }
             ]}
             onPress={handleRecharge}
             disabled={submittingRecharge}
             activeOpacity={0.85}
           >
             {submittingRecharge ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={rechargeProvider === 'ORANGE_MONEY' ? '#FFFFFF' : '#0F172A'} />
             ) : rechargeProvider === 'ORANGE_MONEY' ? (
               <>
                 <Ionicons name="flash" size={17} color="#FFFFFF" />
@@ -450,9 +461,9 @@ export function Wallet() {
               </>
             ) : (
               <>
-                <Ionicons name="lock-closed" size={17} color="#E2E8F0" />
-                <Text style={[styles.primaryBtnText, { color: '#E2E8F0' }]}>
-                  Telecel / MTN (Em Breve)
+                <Ionicons name="flash" size={17} color="#0F172A" />
+                <Text style={[styles.primaryBtnText, { color: '#0F172A' }]}>
+                  Recarregar com Telecel / MTN
                 </Text>
               </>
             )}
@@ -470,18 +481,28 @@ export function Wallet() {
               <Text style={styles.officialLabel}>{t('orange_money_official', 'Orange Money Oficial')}</Text>
               <Text style={styles.officialNumber}>+{adminOrange}</Text>
             </View>
-            <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminOrange, 'OR')}>
-              <Text style={styles.copyOfficialText}>{copiedOp === 'OR' ? 'Copiado ✓' : 'Copiar'}</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => Linking.openURL('tel:%23144%23').catch(() => {})}>
+                <Text style={[styles.copyOfficialText, { color: '#FF7900' }]}>#144#</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminOrange, 'OR')}>
+                <Text style={styles.copyOfficialText}>{copiedOp === 'OR' ? 'Copiado ✓' : 'Copiar'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <View style={[styles.officialRow, { borderBottomWidth: 0, paddingBottom: 0, marginBottom: 0 }]}>
             <View>
               <Text style={styles.officialLabel}>{t('telecel_mtn_official', 'Telecel / MTN MoMo Oficial')}</Text>
               <Text style={styles.officialNumber}>+{adminMtn}</Text>
             </View>
-            <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminMtn, 'MTN')}>
-              <Text style={styles.copyOfficialText}>{copiedOp === 'MTN' ? 'Copiado ✓' : 'Copiar'}</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => Linking.openURL('tel:*156%23').catch(() => {})}>
+                <Text style={[styles.copyOfficialText, { color: '#38BDF8' }]}>*156#</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.copyOfficialBtn} onPress={() => copyOfficial(adminMtn, 'MTN')}>
+                <Text style={styles.copyOfficialText}>{copiedOp === 'MTN' ? 'Copiado ✓' : 'Copiar'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 

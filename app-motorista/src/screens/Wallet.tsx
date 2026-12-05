@@ -211,12 +211,7 @@ export function Wallet() {
   };
 
   async function handleAutoRecharge() {
-    if (rechargeProvider === 'MTN_MOMO') {
-      return Alert.alert(
-        'Telecel (MTN) em Breve',
-        'A recarga automática via Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money para recarregar sua carteira agora.'
-      );
-    }
+    
     const amountNum = Math.round(Number(rechargeAmount.replace(/\D/g, '')));
     if (!amountNum || amountNum < 500) {
       return Alert.alert('Valor Inválido', 'O valor mínimo para recarga automática é de 500 XOF.');
@@ -667,7 +662,7 @@ export function Wallet() {
                       color={copiedProvider === 'ORANGE_CARD' ? '#059669' : '#1E293B'}
                     />
                     <Text style={styles.copySmallText}>
-                      {copiedProvider === 'ORANGE_CARD' ? 'Copiado' : 'Copiar'}
+                      {copiedProvider === 'ORANGE_CARD' ? 'Copiado ✓' : 'Copiar'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -688,7 +683,7 @@ export function Wallet() {
                       color={copiedProvider === 'MTN_CARD' ? '#059669' : '#1E293B'}
                     />
                     <Text style={styles.copySmallText}>
-                      {copiedProvider === 'MTN_CARD' ? 'Copiado' : 'Copiar'}
+                      {copiedProvider === 'MTN_CARD' ? 'Copiado ✓' : 'Copiar'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1074,7 +1069,9 @@ const styles = StyleSheet.create({
   creditBalance: { fontSize: 24, fontWeight: '900', marginTop: 4 },
   rechargeBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#059669', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+    backgroundColor: '#059669', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 14,
+    borderBottomWidth: 2.5, borderBottomColor: '#047857',
+    shadowColor: '#059669', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.32, shadowRadius: 8, elevation: 6,
   },
   rechargeBtnText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
   warningBox: {
@@ -1192,7 +1189,9 @@ const styles = StyleSheet.create({
   fieldInput: { flex: 1, color: '#0F172A', fontSize: 15, fontWeight: '700' },
   submitPrimaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: theme.colors.primaryDark, height: 48, borderRadius: 12, marginTop: 10, marginBottom: 10,
+    backgroundColor: '#059669', height: 52, borderRadius: 16, marginTop: 12, marginBottom: 10,
+    borderBottomWidth: 3, borderBottomColor: '#047857',
+    shadowColor: '#059669', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.34, shadowRadius: 10, elevation: 8,
   },
   submitPrimaryText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
   smsHelper: { color: '#475569', fontSize: 12, lineHeight: 18, marginBottom: 12 },

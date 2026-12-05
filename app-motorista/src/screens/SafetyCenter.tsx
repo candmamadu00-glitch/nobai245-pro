@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput,
-  Alert, ActivityIndicator, Linking, Share, Platform, StatusBar, Modal
+  Alert, ActivityIndicator, Linking, Share, Platform, StatusBar, Modal, KeyboardAvoidingView, Keyboard
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -305,36 +305,61 @@ export function SafetyCenter() {
       )}
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => { Keyboard.dismiss(); setModalOpen(false); }} />
           <View style={styles.modalCard}>
+            <View style={styles.sheetHandle} />
             <Text style={styles.modalTitle}>Novo Contato de Confiança</Text>
+            <Text style={styles.modalSub}>Receberá sua localização em tempo real com um toque.</Text>
+
+            <Text style={styles.inputLabel}>Nome completo</Text>
             <TextInput
               style={styles.input}
-              placeholder="Nome completo"
+              placeholder="Ex: Bacar Camará"
+              placeholderTextColor="#64748B"
+              selectionColor="#059669"
               value={name}
               onChangeText={setName}
             />
+
+            <Text style={styles.inputLabel}>Telefone Guiné-Bissau (+245)</Text>
             <TextInput
               style={styles.input}
-              placeholder="Telefone Guiné-Bissau (ex: 955123456)"
+              placeholder="Ex: 955123456"
+              placeholderTextColor="#64748B"
+              selectionColor="#059669"
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
             />
+
+            <Text style={styles.inputLabel}>Parentesco / Relação</Text>
             <TextInput
               style={styles.input}
-              placeholder="Parentesco (ex: Irmão, Mãe, Amigo)"
+              placeholder="Ex: Irmão, Mãe, Amigo"
+              placeholderTextColor="#64748B"
+              selectionColor="#059669"
               value={relationship}
               onChangeText={setRelationship}
             />
-            <TouchableOpacity style={styles.primaryBtn} onPress={handleAddContact} disabled={saving}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryBtnText}>Salvar Contato</Text>}
+
+            <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.85} onPress={handleAddContact} disabled={saving}>
+              {saving ? <ActivityIndicator color="#FFFFFF" /> : (
+                <>
+                  <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>Salvar Contato Seguro</Text>
+                </>
+              )}
             </TouchableOpacity>
-            <TouchableOpacity style={{ paddingVertical: 12, alignItems: 'center' }} onPress={() => setModalOpen(false)}>
-              <Text style={{ color: '#64748B', fontWeight: '700' }}>Cancelar</Text>
+
+            <TouchableOpacity style={styles.cancelBtn} activeOpacity={0.75} onPress={() => { Keyboard.dismiss(); setModalOpen(false); }}>
+              <Text style={styles.cancelBtnText}>Cancelar</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -389,23 +414,33 @@ const styles = StyleSheet.create({
   bannerSub: { fontSize: 12.5, color: '#047857', lineHeight: 17 },
   primaryBtn: {
     backgroundColor: '#059669',
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: 16,
+    paddingVertical: 15,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 14,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 6,
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14.5 },
   emptyText: { textAlign: 'center', color: '#64748B', marginTop: 24, fontSize: 14 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 18,
+    padding: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     marginBottom: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
   },
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   cardTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 3 },
@@ -414,12 +449,17 @@ const styles = StyleSheet.create({
   waBtn: {
     flex: 1,
     backgroundColor: '#16A34A',
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 12,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 6,
+    elevation: 3,
   },
   waBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
   callBtn: {
@@ -443,19 +483,50 @@ const styles = StyleSheet.create({
   unblockBtnText: { color: '#92400E', fontWeight: '800', fontSize: 12 },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.75)',
-    justifyContent: 'center',
-    padding: 20,
+    backgroundColor: 'rgba(15,23,42,0.68)',
+    justifyContent: 'flex-end',
   },
-  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20 },
-  modalTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 14 },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 14,
+  },
+  sheetHandle: {
+    width: 44,
+    height: 5,
+    borderRadius: 99,
+    backgroundColor: '#CBD5E1',
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  modalTitle: { fontSize: 19, fontWeight: '900', color: '#0F172A', marginBottom: 4 },
+  modalSub: { fontSize: 13, color: '#64748B', marginBottom: 16 },
+  inputLabel: { fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 6, marginLeft: 2 },
   input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1.5,
     borderColor: '#CBD5E1',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginBottom: 13,
+    fontSize: 15,
+    fontWeight: '600',
     color: '#0F172A',
   },
+  cancelBtn: {
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+  },
+  cancelBtnText: { color: '#475569', fontWeight: '800', fontSize: 14 },
 });

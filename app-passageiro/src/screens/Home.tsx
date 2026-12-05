@@ -3815,6 +3815,11 @@ const handleOpenChat = () => {
               style={{ alignItems: 'center', paddingVertical: 2, paddingHorizontal: 24 }}
             >
               <View style={styles.dragIndicator} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+                <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: '#CE1126' }} />
+                <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: '#FCD116' }} />
+                <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: '#009E49' }} />
+              </View>
               {['accepted', 'arrived', 'in_progress'].includes(rideStatus) && (
                 <Text style={{ color: '#94A3B8', fontSize: 10, fontWeight: '700', marginTop: 4, letterSpacing: 0.4 }}>
                   {isSheetCollapsed ? '▲ Arraste ou toque para ver detalhes' : '▼ Deslize para baixo para ver o mapa'}
@@ -4236,44 +4241,44 @@ const handleOpenChat = () => {
                     />
                   </TouchableOpacity>
 
-                  {/* OPÇÃO 3: TELECEL / MTN (TEMPORARIAMENTE INDISPONÍVEL) */}
+                  {/* OPÇÃO 3: TELECEL / MTN (ATIVO) */}
                   <TouchableOpacity
                     style={[
                       styles.paymentBtn,
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(30, 41, 59, 0.45)',
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        backgroundColor: paymentMethod === 'MTN_MOMO' ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.8)',
+                        borderColor: paymentMethod === 'MTN_MOMO' ? '#EAB308' : 'rgba(255,255,255,0.12)',
                         borderWidth: 1.5,
                         paddingVertical: 12,
                         paddingHorizontal: 12,
-                        opacity: 0.72,
+                        borderRadius: 14,
                       }
                     ]}
                     onPress={() => {
-                      setPaymentMethod('CASH');
-                      showTopNotice(
-                        'Telecel (MTN) em Breve',
-                        'Estamos finalizando a integração oficial com a Telecel / MTN MoMo para garantir máxima segurança nas suas transações. Por enquanto, utilize o pagamento em Dinheiro diretamente ao motorista.',
-                        [{ text: 'Entendi', style: 'default' }]
-                      );
+                      setPaymentMethod('MTN_MOMO');
+                      setUseCorporateAccount(false);
                     }}
                     activeOpacity={0.85}
                   >
-                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(234, 179, 8, 0.14)', justifyContent: 'center', alignItems: 'center' }}>
-                      <Ionicons name="wallet" size={18} color="#EAB308" />
+                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(234, 179, 8, 0.18)', justifyContent: 'center', alignItems: 'center' }}>
+                      <Ionicons name="phone-portrait" size={18} color="#EAB308" />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
-                        <View style={{ backgroundColor: 'rgba(234, 179, 8, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                          <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
+                        <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
+                        <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ color: '#34D399', fontSize: 9, fontWeight: '800' }}>{t('instant_upper', 'AUTOMÁTICO')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('available_after_setup', 'Disponível após conclusão da configuração')}</Text>
+                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>Pagamento digital instantâneo (+245 96 ou 97...)</Text>
                     </View>
-                    <Ionicons name="lock-closed" size={18} color="#64748B" />
+                    <Ionicons
+                      name={paymentMethod === 'MTN_MOMO' ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={paymentMethod === 'MTN_MOMO' ? '#EAB308' : '#64748B'}
+                    />
                   </TouchableOpacity>
                 </View>
 
@@ -6631,17 +6636,17 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   bottomSheet: {
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    backgroundColor: 'rgba(15, 23, 42, 0.97)',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     paddingHorizontal: 18,
-    borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    elevation: 22,
+    borderTopWidth: 1.5,
+    borderColor: 'rgba(234, 179, 8, 0.28)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.48,
+    shadowRadius: 18,
+    elevation: 24,
   },
   dragHandlerArea: {
     width: '100%',
@@ -6663,17 +6668,17 @@ const styles = StyleSheet.create({
   mainSearchInput: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.92)',
+    backgroundColor: '#1E293B',
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.32)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 4,
+    paddingVertical: 15,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(234, 179, 8, 0.42)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 7,
   },
   mainSearchText: {
     color: '#F8FAFC',
@@ -6703,11 +6708,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 16,
+    borderBottomWidth: 3,
+    borderBottomColor: '#CA8A04',
     shadowColor: '#EAB308',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.38,
+    shadowRadius: 12,
+    elevation: 10,
   },
   requestButtonText: {
     color: '#0F172A',
@@ -6917,16 +6924,16 @@ const styles = StyleSheet.create({
   driverCardCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.92)',
-    padding: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.26,
-    shadowRadius: 8,
-    elevation: 5,
+    backgroundColor: '#1E293B',
+    padding: 15,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(234, 179, 8, 0.32)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.32,
+    shadowRadius: 10,
+    elevation: 7,
   },
   driverAvatarCompact: {
     width: 46,
@@ -6962,13 +6969,18 @@ const styles = StyleSheet.create({
   },
   actionBtnSecondary: {
     flex: 1,
-    backgroundColor: 'rgba(30, 41, 59, 0.9)',
-    paddingVertical: 12,
-    borderRadius: 15,
+    backgroundColor: '#1E293B',
+    paddingVertical: 13,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 4,
   },
   actionBtnText: {
     fontSize: 11,
@@ -6978,12 +6990,19 @@ const styles = StyleSheet.create({
   actionBtnPrimary: {
     flex: 1.2,
     backgroundColor: '#EAB308',
-    paddingVertical: 12,
-    borderRadius: 15,
+    paddingVertical: 13,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 6,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#CA8A04',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 6,
   },
   actionBtnPrimaryText: {
     color: '#0F172A',
@@ -7453,16 +7472,21 @@ const styles = StyleSheet.create({
   confirmRouteMiniBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EAB308',
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    backgroundColor: '#059669',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
     borderRadius: 999,
     gap: 5,
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
   confirmRouteMiniBtnText: {
-    color: '#0F172A',
+    color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   sectionHeaderRow: {
     flexDirection: 'row',

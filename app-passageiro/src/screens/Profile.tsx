@@ -186,7 +186,7 @@ export function Profile() {
     try {
       await Share.share({
         message:
-          '🚕 Viaje rápido e com segurança em Bissau com a Nô Bai 245! Baixe o app agora: https://play.google.com/store/apps/details?id=com.mamadubalde.nobai245passageiro',
+          '🚕 Viaje rápido e com segurança em Bissau com a Nô Bai 245! Baixe o app agora: https://nobai245.com/baixar',
       });
     } catch {}
   }
@@ -674,23 +674,12 @@ export function Profile() {
               >
                 <View style={styles.menuRowLeft}>
                   <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="shield" size={20} color="#059669" />
+                    <Ionicons name="shield-checkmark" size={20} color="#059669" />
                   </View>
-                  <Text style={styles.menuRowTitle}>Central de Segurança & Bloqueios</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.menuRowCard}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('EmergencyContacts')}
-              >
-                <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#FEE2E2' }]}>
-                    <Ionicons name="shield-checkmark" size={20} color="#EF4444" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuRowTitle}>Central de Segurança & Contatos</Text>
+                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>Contatos de confiança, PIN duplo e emergência 112</Text>
                   </View>
-                  <Text style={styles.menuRowTitle}>{t('emergency_contacts', 'Contatos de Emergência')}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
