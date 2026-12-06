@@ -179,7 +179,7 @@ export function MerchantPortal() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
+        <TouchableOpacity onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
@@ -192,6 +192,31 @@ export function MerchantPortal() {
           </TouchableOpacity>
         )}
       </View>
+
+      {!(typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com') && (
+        <TouchableOpacity
+          onPress={() => Linking.openURL('https://lojas.nobai245.com')}
+          activeOpacity={0.85}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: 'rgba(250, 204, 21, 0.12)',
+            borderBottomWidth: 1,
+            borderBottomColor: 'rgba(250, 204, 21, 0.25)',
+            paddingHorizontal: 16,
+            paddingVertical: 9,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <Ionicons name="lock-closed" size={14} color="#FACC15" />
+            <Text style={{ color: '#FDE047', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+              Portal Web Seguro (PC / Balcão): lojas.nobai245.com
+            </Text>
+          </View>
+          <Ionicons name="open-outline" size={15} color="#FACC15" />
+        </TouchableOpacity>
+      )}
 
       {loading ? (
         <ActivityIndicator color="#FACC15" size="large" style={{ marginTop: 50 }} />

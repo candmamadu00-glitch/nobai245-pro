@@ -111,14 +111,14 @@ const allowedOrigins = rawOrigins
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin) || origin === 'https://app.nobai245.com' || origin === 'https://admin.nobai245.com') {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin) || origin === 'https://app.nobai245.com' || origin === 'https://admin.nobai245.com' || origin === 'https://lojas.nobai245.com') {
       callback(null, true);
     } else {
       callback(null, false);
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-install-source', 'X-Install-Source', 'x-version-code', 'x-device-unique-id', 'x-app-package', 'x-requested-with'],
   credentials: true,
   optionsSuccessStatus: 200
 }));

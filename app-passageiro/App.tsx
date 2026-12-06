@@ -141,8 +141,10 @@ function Rotas() {
     let isMounted = true;
     async function checkOnboarding() {
       try {
+        const isMerchantHost = typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com';
         const completed = await AsyncStorage.getItem('@bai245:onboarding_complete');
-        if (isMounted) setIsOnboarded(completed === 'true');
+        if (isMerchantHost && typeof document !== 'undefined') { document.title = 'Nô Bai Lojas — Portal do Parceiro'; }
+        if (isMounted) setIsOnboarded(isMerchantHost ? true : completed === 'true');
       } catch (error) {
         if (isMounted) setIsOnboarded(false);
       }
@@ -166,6 +168,7 @@ function Rotas() {
 
   return (
     <Stack.Navigator
+      initialRouteName={user ? (typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com' ? 'MerchantPortal' : 'Home') : undefined}
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
@@ -186,7 +189,7 @@ function Rotas() {
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
           <Stack.Screen name="MarketplaceHub" component={MarketplaceHub} />
-          <Stack.Screen name="MerchantPortal" component={MerchantPortal} />
+          <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: "Nô Bai Lojas — Portal do Parceiro" }} />
         </Stack.Group>
       ) : (
         <Stack.Group screenOptions={{ animation: 'fade' }}>

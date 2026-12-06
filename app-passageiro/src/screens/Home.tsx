@@ -1834,7 +1834,7 @@ const handleOpenChat = () => {
         if (!resolvedGpsAddress && MAPBOX_ACCESS_TOKEN && isMountedRef.current) {
           try {
             let features: any[] = [];
-            const gwUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?country=gw&types=address,poi,neighborhood,locality,place&limit=5&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`;
+            const gwUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?country=gw&types=address,poi,neighborhood,locality,place&limit=1&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`;
             const resGw = await fetch(gwUrl);
             if (resGw.ok) {
               const dataGw = await resGw.json();
@@ -1842,7 +1842,7 @@ const handleOpenChat = () => {
             }
 
             if (features.length === 0) {
-              const globalUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?types=address,poi,neighborhood,locality,place&limit=5&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`;
+              const globalUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?types=address,poi,neighborhood,locality,place&limit=1&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`;
               const resGlobal = await fetch(globalUrl);
               if (resGlobal.ok) {
                 const dataGlobal = await resGlobal.json();
