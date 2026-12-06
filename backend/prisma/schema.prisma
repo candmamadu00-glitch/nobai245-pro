@@ -1017,3 +1017,221 @@ model UserBlock {
   @@index([blockerId, isActive])
   @@index([blockedId, isActive])
 }
+
+
+// =========================================================
+// 🛍️ NÔ BAI FOOD & SHOP — MARKETPLACE MULTI-LOJAS & MARCAS
+// =========================================================
+enum StoreVertical {
+  RESTAURANT
+  GROCERY
+  PHARMACY
+  ELECTRONICS
+  COSMETICS
+  FASHION
+  GENERAL
+}
+
+enum StoreOrderStatus {
+  PENDING_PAYMENT
+  AWAITING_STORE
+  PREPARING
+  READY_FOR_PICKUP
+  DRIVER_ASSIGNED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED_BY_CUSTOMER
+  CANCELLED_BY_STORE
+  CANCELLED_TIMEOUT
+}
+
+model StoreBrand {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String        @db.VarChar(120)
+  slug        String        @unique @db.VarChar(140)
+  vertical    StoreVertical @default(RESTAURANT)
+  logoUrl     String?       @db.Text
+  bannerUrl   String?       @db.Text
+  description String?       @db.Text
+  isVerified  Boolean       @default(true)
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  stores      Store[]
+}
+
+model Store {
+  id                 String              @id @default(uuid()) @db.Uuid
+  ownerPassengerId   String              @db.Uuid
+  ownerName          String              @db.VarChar(120)
+  ownerPhone         String              @db.VarChar(30)
+  whatsappPhone      String              @db.VarChar(30)
+  brandId            String?             @db.Uuid
+  name               String              @db.VarChar(140)
+  slug               String              @unique @db.VarChar(160)
+  vertical           StoreVertical       @default(RESTAURANT)
+  description        String?             @db.Text
+  logoUrl            String?             @db.Text
+  bannerUrl          String?             @db.Text
+  address            String              @db.VarChar(255)
+  neighborhood       String              @default("Centro") @db.VarChar(100)
+  city               String              @default("Bissau") @db.VarChar(80)
+  latitude           Float               @default(11.8636)
+  longitude          Float               @default(-15.5977)
+  isApproved         Boolean             @default(false)
+  isOpen             Boolean             @default(true)
+  acceptsCash        Boolean             @default(true)
+  acceptsOrangeMoney Boolean             @default(true)
+  acceptsMtnMomo     Boolean             @default(false)
+  payoutProvider     MobileMoneyProvider @default(ORANGE_MONEY)
+  payoutPhone        String              @db.VarChar(30)
+  payoutAccountName  String?             @db.VarChar(120)
+  commissionRate     Decimal             @default(12.00) @db.Decimal(5, 2)
+  minOrderXof        Decimal             @default(1000.00) @db.Decimal(12, 2)
+  deliveryRadiusKm   Float               @default(12.0)
+  prepTimeMinutes    Int                 @default(25)
+  openHoursJson      String?             @db.Text
+  walletBalanceXof   Decimal             @default(0.00) @db.Decimal(12, 2)
+  totalSalesXof      Decimal             @default(0.00) @db.Decimal(12, 2)
+  ratingAvg          Float               @default(5.0)
+  ratingCount        Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  brand              StoreBrand?         @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  categories         StoreCategory[]
+  products           StoreProduct[]
+  orders             StoreOrder[]
+  payouts            StorePayout[]
+
+  @@index([ownerPassengerId])
+  @@index([vertical, isApproved, isOpen])
+  @@index([brandId])
+}
+
+model StoreCategory {
+  id        String         @id @default(uuid()) @db.Uuid
+  storeId   String         @db.Uuid
+  name      String         @db.VarChar(100)
+  sortOrder Int            @default(0)
+  isActive  Boolean        @default(true)
+  createdAt DateTime       @default(now())
+
+  store     Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products  StoreProduct[]
+
+  @@index([storeId, sortOrder])
+}
+
+model StoreProduct {
+  id              String           @id @default(uuid()) @db.Uuid
+  storeId         String           @db.Uuid
+  categoryId      String?          @db.Uuid
+  name            String           @db.VarChar(140)
+  description     String?          @db.Text
+  priceXof        Decimal          @db.Decimal(12, 2)
+  promoPriceXof   Decimal?         @db.Decimal(12, 2)
+  imageUrl        String?          @db.Text
+  isPerishable    Boolean          @default(true)
+  stockQuantity   Int?
+  isAvailable     Boolean          @default(true)
+  prepTimeMinutes Int              @default(15)
+  optionsJson     String?          @db.Text
+  salesCount      Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  store           Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category        StoreCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems      StoreOrderItem[]
+
+  @@index([storeId, isAvailable])
+  @@index([categoryId])
+}
+
+model StoreOrder {
+  id                   String           @id @default(uuid()) @db.Uuid
+  orderCode            String           @unique @db.VarChar(20)
+  storeId              String           @db.Uuid
+  passengerId          String           @db.Uuid
+  driverId             String?          @db.Uuid
+  status               StoreOrderStatus @default(PENDING_PAYMENT)
+  paymentMethod        String           @default("ORANGE_MONEY") @db.VarChar(30)
+  paymentProvider      String?          @db.VarChar(30)
+  paymentPhone         String?          @db.VarChar(30)
+  paymentStatus        String           @default("PENDING") @db.VarChar(30)
+  externalPaymentRef   String?          @db.VarChar(120)
+  subtotalXof          Decimal          @db.Decimal(12, 2)
+  deliveryFeeXof       Decimal          @db.Decimal(12, 2)
+  discountXof          Decimal          @default(0.00) @db.Decimal(12, 2)
+  totalXof             Decimal          @db.Decimal(12, 2)
+  storeNetXof          Decimal          @db.Decimal(12, 2)
+  driverFeeXof         Decimal          @db.Decimal(12, 2)
+  platformFeeXof       Decimal          @db.Decimal(12, 2)
+  pickupPin            String           @db.VarChar(6)
+  deliveryPin          String           @db.VarChar(6)
+  deliveryAddress      String           @db.VarChar(255)
+  deliveryNeighborhood String?          @db.VarChar(100)
+  deliveryReference    String?          @db.VarChar(160)
+  deliveryLat          Float
+  deliveryLng          Float
+  distanceKm           Float            @default(2.0)
+  customerName         String           @db.VarChar(120)
+  customerPhone        String           @db.VarChar(30)
+  customerNotes        String?          @db.VarChar(255)
+  cancelReason         String?          @db.VarChar(255)
+  cancelledBy          String?          @db.VarChar(30)
+  refundedAmountXof    Decimal          @default(0.00) @db.Decimal(12, 2)
+  whatsappNotifiedAt   DateTime?
+  acceptedAt           DateTime?
+  readyAt              DateTime?
+  pickedUpAt           DateTime?
+  deliveredAt          DateTime?
+  cancelledAt          DateTime?
+  ratingStars          Int?
+  ratingComment        String?          @db.VarChar(255)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  store                Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items                StoreOrderItem[]
+
+  @@index([storeId, status, createdAt])
+  @@index([passengerId, createdAt])
+  @@index([driverId, status])
+}
+
+model StoreOrderItem {
+  id              String       @id @default(uuid()) @db.Uuid
+  orderId         String       @db.Uuid
+  productId       String?      @db.Uuid
+  productName     String       @db.VarChar(140)
+  unitPriceXof    Decimal      @db.Decimal(12, 2)
+  quantity        Int          @default(1)
+  totalPriceXof   Decimal      @db.Decimal(12, 2)
+  selectedOptions String?      @db.Text
+  notes           String?      @db.VarChar(200)
+  isPerishable    Boolean      @default(true)
+
+  order           StoreOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         StoreProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model StorePayout {
+  id               String              @id @default(uuid()) @db.Uuid
+  storeId          String              @db.Uuid
+  amountXof        Decimal             @db.Decimal(12, 2)
+  provider         MobileMoneyProvider @default(ORANGE_MONEY)
+  destinationPhone String              @db.VarChar(30)
+  status           String              @default("PENDING") @db.VarChar(30)
+  reference        String?             @db.VarChar(120)
+  processedAt      DateTime?
+  createdAt        DateTime            @default(now())
+
+  store            Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}

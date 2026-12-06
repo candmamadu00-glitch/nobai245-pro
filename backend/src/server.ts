@@ -18,6 +18,8 @@ import { adminRoutes } from './routes/adminRoutes';
 import webhookRoutes from './routes/webhookRoutes';
 import rideRoutes from './routes/rideRoutes';
 import b2bRoutes from './routes/b2bRoutes';
+import marketplaceRoutes from './routes/marketplaceRoutes';
+import { ensureMarketplaceTables, setMarketplaceSocketServer } from './services/marketplaceService';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { setupTicketSocketHandlers } from './sockets/ticketSocket';
 import { sendPushNotification, PUSH_CHANNELS } from './services/pushNotifications';
@@ -89,6 +91,7 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 startCronJobs();
 startOutboxWorker();
 ensureAppTesterTable().catch(() => {});
+ensureMarketplaceTables().catch(() => {});
 
 const app = express();
 const server = http.createServer(app);
@@ -243,6 +246,7 @@ app.use('/api/drivers', driverRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/b2b', b2bRoutes);
+app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api', locationRoutes);
 
 const deepHealthHandler = async (_req: Request, res: Response) => {

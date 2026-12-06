@@ -34,6 +34,8 @@ import { SafetyCenter } from './src/screens/SafetyCenter';
 import { Onboarding } from './src/components/Onboarding';
 import { HelpCenter } from './src/screens/HelpCenter';
 import { MapScreen } from './src/screens/MapScreen';
+import { MarketplaceHub } from './src/screens/MarketplaceHub';
+import { MerchantPortal } from './src/screens/MerchantPortal';
 import './src/services/i18n';
 
 // Configuração do Mapbox
@@ -183,6 +185,8 @@ function Rotas() {
           <Stack.Screen name="EmergencyContacts" component={EmergencyContacts} />
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
+          <Stack.Screen name="MarketplaceHub" component={MarketplaceHub} />
+          <Stack.Screen name="MerchantPortal" component={MerchantPortal} />
         </Stack.Group>
       ) : (
         <Stack.Group screenOptions={{ animation: 'fade' }}>

@@ -21,3 +21,4 @@ backend/dist/
 web-admin/.env
 web-admin/src/.env
 web-admin/dist/
+.backups_etapa*

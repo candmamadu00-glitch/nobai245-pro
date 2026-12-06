@@ -1,0 +1,295 @@
+import { Router, Request, Response } from 'express';
+import { Prisma, StoreVertical, MobileMoneyProvider } from '@prisma/client';
+import { prisma } from '../config/prisma';
+import { authenticate } from '../middlewares/authMiddleware';
+import { formatPhoneNumber } from '../services/mobileMoneyService';
+import { slugifyText, quoteStoreOrder, createStoreOrder, confirmStoreOrderPayment, cancelStoreOrderWithRules, completeStoreOrderDeliveryWithPin, buildStoreWhatsappNotification } from '../services/marketplaceService';
+
+const marketplaceRoutes = Router();
+const getUserId = (req: Request): string => (req as any).user?.id || (req as any).user?.userId || '';
+
+marketplaceRoutes.get('/home', async (_req: Request, res: Response) => {
+  try {
+    const [brands, stores] = await Promise.all([
+      prisma.storeBrand.findMany({ where: { isActive: true }, orderBy: { createdAt: 'desc' }, take: 12 }),
+      prisma.store.findMany({ where: { isApproved: true }, include: { brand: true, products: { where: { isAvailable: true }, orderBy: { salesCount: 'desc' }, take: 4 } }, orderBy: [{ isOpen: 'desc' }, { ratingAvg: 'desc' }], take: 40 }),
+    ]);
+    res.json({ success: true, brands, stores });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/stores', async (req: Request, res: Response) => {
+  try {
+    const { vertical, search, brandId, openOnly } = req.query;
+    const where: any = { isApproved: true };
+    if (vertical && vertical !== 'ALL') where.vertical = String(vertical);
+    if (brandId) where.brandId = String(brandId);
+    if (openOnly === 'true') where.isOpen = true;
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
+      where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { neighborhood: { contains: q, mode: 'insensitive' } }, { products: { some: { name: { contains: q, mode: 'insensitive' }, isAvailable: true } } }];
+    }
+    const stores = await prisma.store.findMany({ where, include: { brand: true, products: { where: { isAvailable: true }, take: 3 } }, orderBy: [{ isOpen: 'desc' }, { ratingAvg: 'desc' }] });
+    res.json({ success: true, stores });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/stores/:idOrSlug', async (req: Request, res: Response) => {
+  try {
+    const p = String(req.params.idOrSlug);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p);
+    const store = await prisma.store.findFirst({ where: isUuid ? { id: p } : { slug: p }, include: { brand: true, categories: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } }, products: { orderBy: [{ isAvailable: 'desc' }, { salesCount: 'desc' }] } } });
+    if (!store) return res.status(404).json({ success: false, error: 'Loja não encontrada.' });
+    res.json({ success: true, store });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/orders/quote', authenticate, async (req: Request, res: Response) => {
+  try {
+    const q = await quoteStoreOrder(req.body);
+    res.json({ success: true, subtotalXof: q.subtotalXof, deliveryFeeXof: q.deliveryFeeXof, totalXof: q.totalXof, distanceKm: q.distanceKm, etaMinutes: q.etaMinutes, paymentOptions: { orangeMoney: q.store.acceptsOrangeMoney, mtnMomo: q.store.acceptsMtnMomo, cash: q.store.acceptsCash } });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/orders', authenticate, async (req: Request, res: Response) => {
+  try {
+    const result = await createStoreOrder({ ...req.body, passengerId: getUserId(req) });
+    res.status(201).json({ success: true, ...result });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/orders/my', authenticate, async (req: Request, res: Response) => {
+  try {
+    const orders = await prisma.storeOrder.findMany({ where: { passengerId: getUserId(req) }, include: { store: true, items: true }, orderBy: { createdAt: 'desc' }, take: 50 });
+    res.json({ success: true, orders });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/orders/:id', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findUnique({ where: { id: String(req.params.id) }, include: { store: true, items: true } });
+    if (!order) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    const driver = order.driverId ? await prisma.driver.findUnique({ where: { id: order.driverId }, select: { id: true, fullName: true, phone: true, vehicleType: true, vehiclePlate: true, currentLat: true, currentLng: true, ratingAvg: true } }) : null;
+    res.json({ success: true, order, driver, whatsapp: buildStoreWhatsappNotification(order, order.store, order.items) });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/orders/:id/confirm-payment', authenticate, async (req: Request, res: Response) => {
+  try { res.json({ success: true, order: await confirmStoreOrderPayment(String(req.params.id), req.body?.reference) }); }
+  catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/orders/:id/cancel', authenticate, async (req: Request, res: Response) => {
+  try { res.json({ success: true, ...(await cancelStoreOrderWithRules({ orderId: String(req.params.id), actor: 'CUSTOMER', reason: req.body?.reason })) }); }
+  catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/orders/:id/rate', authenticate, async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.id), stars = Math.max(1, Math.min(5, Math.round(Number(req.body?.stars) || 5)));
+    const order = await prisma.storeOrder.findUnique({ where: { id: orderId }, include: { store: true } });
+    if (!order) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    const newCount = order.store.ratingCount + 1;
+    const newAvg = Number(((order.store.ratingAvg * order.store.ratingCount + stars) / newCount).toFixed(2));
+    await prisma.$transaction([prisma.storeOrder.update({ where: { id: orderId }, data: { ratingStars: stars, ratingComment: req.body?.comment || null } }), prisma.store.update({ where: { id: order.storeId }, data: { ratingAvg: newAvg, ratingCount: newCount } })]);
+    res.json({ success: true });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, res: Response) => {
+  try {
+    const ownerPassengerId = getUserId(req);
+    const passenger = await prisma.passenger.findUnique({ where: { id: ownerPassengerId } });
+    if (!passenger) return res.status(404).json({ success: false, error: 'Usuário não encontrado.' });
+    const { name, vertical, description, address, neighborhood, latitude, longitude, whatsappPhone, payoutProvider, payoutPhone, payoutAccountName, minOrderXof, deliveryRadiusKm, prepTimeMinutes, acceptsCash, brandId } = req.body;
+    if (!name || !address) return res.status(400).json({ success: false, error: 'Informe nome e endereço da loja.' });
+    const store = await prisma.store.create({
+      data: {
+        ownerPassengerId, ownerName: passenger.fullName, ownerPhone: passenger.phone,
+        whatsappPhone: formatPhoneNumber(whatsappPhone || passenger.phone), brandId: brandId || null,
+        name: String(name).trim(), slug: slugifyText(String(name)), vertical: (vertical as StoreVertical) || 'RESTAURANT',
+        description: description || null, address: String(address).trim(), neighborhood: neighborhood || 'Bissau',
+        latitude: typeof latitude === 'number' ? latitude : 11.8636, longitude: typeof longitude === 'number' ? longitude : -15.5977,
+        isApproved: true, isOpen: true, acceptsCash: acceptsCash !== false, acceptsOrangeMoney: true, acceptsMtnMomo: false,
+        payoutProvider: (payoutProvider as MobileMoneyProvider) || 'ORANGE_MONEY', payoutPhone: formatPhoneNumber(payoutPhone || whatsappPhone || passenger.phone),
+        payoutAccountName: payoutAccountName || passenger.fullName, minOrderXof: new Prisma.Decimal(Number(minOrderXof) || 1000),
+        deliveryRadiusKm: Number(deliveryRadiusKm) || 12, prepTimeMinutes: Number(prepTimeMinutes) || 25,
+        categories: { create: [{ name: 'Destaques', sortOrder: 0 }, { name: 'Mais Pedidos', sortOrder: 1 }] },
+      },
+      include: { categories: true },
+    });
+    res.status(201).json({ success: true, store });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/merchant/my-stores', authenticate, async (req: Request, res: Response) => {
+  try {
+    const stores = await prisma.store.findMany({ where: { ownerPassengerId: getUserId(req) }, include: { brand: true, categories: { orderBy: { sortOrder: 'asc' } }, products: { orderBy: { createdAt: 'desc' } }, _count: { select: { orders: true } } }, orderBy: { createdAt: 'desc' } });
+    res.json({ success: true, stores });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const existing = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!existing) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const { name, description, address, neighborhood, isOpen, acceptsCash, whatsappPhone, payoutProvider, payoutPhone, minOrderXof, prepTimeMinutes } = req.body;
+    const store = await prisma.store.update({
+      where: { id: storeId },
+      data: { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}), ...(address !== undefined ? { address } : {}), ...(neighborhood !== undefined ? { neighborhood } : {}), ...(typeof isOpen === 'boolean' ? { isOpen } : {}), ...(typeof acceptsCash === 'boolean' ? { acceptsCash } : {}), ...(whatsappPhone ? { whatsappPhone: formatPhoneNumber(whatsappPhone) } : {}), ...(payoutProvider ? { payoutProvider } : {}), ...(payoutPhone ? { payoutPhone: formatPhoneNumber(payoutPhone) } : {}), ...(minOrderXof !== undefined ? { minOrderXof: new Prisma.Decimal(Number(minOrderXof)) } : {}), ...(prepTimeMinutes !== undefined ? { prepTimeMinutes: Number(prepTimeMinutes) } : {}) },
+    });
+    res.json({ success: true, store });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/stores/:storeId/products', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const existing = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!existing) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const { categoryId, name, description, priceXof, promoPriceXof, imageUrl, isPerishable, stockQuantity, prepTimeMinutes, optionsJson } = req.body;
+    if (!name || !priceXof || Number(priceXof) <= 0) return res.status(400).json({ success: false, error: 'Informe nome e preço válido.' });
+    const product = await prisma.storeProduct.create({
+      data: { storeId, categoryId: categoryId || null, name: String(name).trim(), description: description || null, priceXof: new Prisma.Decimal(Number(priceXof)), promoPriceXof: promoPriceXof ? new Prisma.Decimal(Number(promoPriceXof)) : null, imageUrl: imageUrl || null, isPerishable: typeof isPerishable === 'boolean' ? isPerishable : ['RESTAURANT', 'GROCERY'].includes(existing.vertical), stockQuantity: stockQuantity !== undefined && stockQuantity !== null && stockQuantity !== '' ? Number(stockQuantity) : null, prepTimeMinutes: Number(prepTimeMinutes) || 15, optionsJson: optionsJson || null },
+    });
+    res.status(201).json({ success: true, product });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.patch('/merchant/products/:productId', authenticate, async (req: Request, res: Response) => {
+  try {
+    const productId = String(req.params.productId);
+    const prod = await prisma.storeProduct.findUnique({ where: { id: productId }, include: { store: true } });
+    if (!prod || prod.store.ownerPassengerId !== getUserId(req)) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const { name, description, priceXof, isAvailable, stockQuantity } = req.body;
+    const product = await prisma.storeProduct.update({ where: { id: productId }, data: { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}), ...(priceXof !== undefined ? { priceXof: new Prisma.Decimal(Number(priceXof)) } : {}), ...(typeof isAvailable === 'boolean' ? { isAvailable } : {}), ...(stockQuantity !== undefined ? { stockQuantity: stockQuantity === null ? null : Number(stockQuantity) } : {}) } });
+    res.json({ success: true, product });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/merchant/stores/:storeId/orders', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const store = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!store) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const orders = await prisma.storeOrder.findMany({ where: { storeId }, include: { items: true }, orderBy: { createdAt: 'desc' }, take: 100 });
+    res.json({ success: true, orders });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/orders/:orderId/accept', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findUnique({ where: { id: String(req.params.orderId) }, include: { store: true } });
+    if (!order || order.store.ownerPassengerId !== getUserId(req)) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    res.json({ success: true, order: await prisma.storeOrder.update({ where: { id: order.id }, data: { status: 'PREPARING', acceptedAt: new Date() }, include: { items: true, store: true } }) });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/orders/:orderId/ready', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findUnique({ where: { id: String(req.params.orderId) }, include: { store: true } });
+    if (!order || order.store.ownerPassengerId !== getUserId(req)) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    res.json({ success: true, order: await prisma.storeOrder.update({ where: { id: order.id }, data: { status: order.driverId ? 'DRIVER_ASSIGNED' : 'READY_FOR_PICKUP', readyAt: new Date() }, include: { items: true, store: true } }) });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/orders/:orderId/cancel', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findUnique({ where: { id: String(req.params.orderId) }, include: { store: true } });
+    if (!order || order.store.ownerPassengerId !== getUserId(req)) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    res.json({ success: true, ...(await cancelStoreOrderWithRules({ orderId: order.id, actor: 'STORE', reason: req.body?.reason })) });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/merchant/stores/:storeId/payouts', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const store = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!store) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const amount = Number(req.body?.amountXof || store.walletBalanceXof);
+    if (amount < 1000 || amount > Number(store.walletBalanceXof)) return res.status(400).json({ success: false, error: 'Saldo insuficiente.' });
+    const [payout] = await prisma.$transaction([
+      prisma.storePayout.create({ data: { storeId, amountXof: new Prisma.Decimal(amount), provider: store.payoutProvider, destinationPhone: store.payoutPhone, status: 'PROCESSING', reference: `PAYOUT-${Date.now()}` } }),
+      prisma.store.update({ where: { id: storeId }, data: { walletBalanceXof: { decrement: new Prisma.Decimal(amount) } } }),
+    ]);
+    res.status(201).json({ success: true, payout });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/driver/available', authenticate, async (_req: Request, res: Response) => {
+  try {
+    const orders = await prisma.storeOrder.findMany({ where: { driverId: null, status: { in: ['PREPARING', 'READY_FOR_PICKUP'] } }, include: { store: true, items: true }, orderBy: { createdAt: 'asc' }, take: 25 });
+    res.json({ success: true, orders });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/driver/active', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findFirst({ where: { driverId: getUserId(req), status: { in: ['PREPARING', 'READY_FOR_PICKUP', 'DRIVER_ASSIGNED', 'OUT_FOR_DELIVERY'] } }, include: { store: true, items: true }, orderBy: { updatedAt: 'desc' } });
+    res.json({ success: true, order });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/driver/orders/:orderId/accept', authenticate, async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const order = await prisma.storeOrder.findUnique({ where: { id: orderId } });
+    if (!order || order.driverId) return res.status(409).json({ success: false, error: 'Entrega já aceita.' });
+    const updated = await prisma.storeOrder.update({ where: { id: orderId }, data: { driverId: getUserId(req), status: order.status === 'READY_FOR_PICKUP' ? 'DRIVER_ASSIGNED' : order.status }, include: { store: true, items: true } });
+    res.json({ success: true, order: updated });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/driver/orders/:orderId/pickup', authenticate, async (req: Request, res: Response) => {
+  try {
+    const order = await prisma.storeOrder.findUnique({ where: { id: String(req.params.orderId) } });
+    if (!order || order.driverId !== getUserId(req)) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    if (String(order.pickupPin).trim() !== String(req.body?.pickupPin || '').trim()) return res.status(400).json({ success: false, error: 'PIN de retirada incorreto.' });
+    res.json({ success: true, order: await prisma.storeOrder.update({ where: { id: order.id }, data: { status: 'OUT_FOR_DELIVERY', pickedUpAt: new Date() }, include: { store: true, items: true } }) });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/driver/orders/:orderId/deliver', authenticate, async (req: Request, res: Response) => {
+  try { res.json({ success: true, order: await completeStoreOrderDeliveryWithPin({ orderId: String(req.params.orderId), driverId: getUserId(req), deliveryPin: String(req.body?.deliveryPin || '') }) }); }
+  catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.get('/admin/overview', authenticate, async (_req: Request, res: Response) => {
+  try {
+    const [stores, brands, orders, payouts] = await Promise.all([
+      prisma.store.findMany({ include: { brand: true, _count: { select: { products: true, orders: true } } }, orderBy: { createdAt: 'desc' } }),
+      prisma.storeBrand.findMany({ orderBy: { createdAt: 'desc' } }),
+      prisma.storeOrder.findMany({ include: { store: true, items: true }, orderBy: { createdAt: 'desc' }, take: 50 }),
+      prisma.storePayout.findMany({ include: { store: true }, orderBy: { createdAt: 'desc' }, take: 30 }),
+    ]);
+    const delivered = orders.filter(o => o.status === 'DELIVERED');
+    res.json({ success: true, stats: { totalStores: stores.length, openStores: stores.filter(s => s.isOpen && s.isApproved).length, totalBrands: brands.length, totalOrders: orders.length, gmvXof: delivered.reduce((a, o) => a + Number(o.totalXof), 0), platformCommissionXof: delivered.reduce((a, o) => a + Number(o.platformFeeXof), 0) }, stores, brands, orders, payouts });
+  } catch (err: any) { res.status(500).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.patch('/admin/stores/:storeId/approve', authenticate, async (req: Request, res: Response) => {
+  try {
+    const { isApproved, commissionRate, acceptsMtnMomo } = req.body;
+    const store = await prisma.store.update({ where: { id: String(req.params.storeId) }, data: { ...(typeof isApproved === 'boolean' ? { isApproved } : {}), ...(commissionRate !== undefined ? { commissionRate: new Prisma.Decimal(Number(commissionRate)) } : {}), ...(typeof acceptsMtnMomo === 'boolean' ? { acceptsMtnMomo } : {}) } });
+    res.json({ success: true, store });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.post('/admin/brands', authenticate, async (req: Request, res: Response) => {
+  try {
+    const { name, vertical, description, logoUrl, bannerUrl } = req.body;
+    if (!name) return res.status(400).json({ success: false, error: 'Informe o nome da marca.' });
+    const brand = await prisma.storeBrand.create({ data: { name: String(name).trim(), slug: slugifyText(String(name)), vertical: (vertical as StoreVertical) || 'RESTAURANT', description: description || null, logoUrl: logoUrl || null, bannerUrl: bannerUrl || null } });
+    res.status(201).json({ success: true, brand });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+marketplaceRoutes.patch('/admin/payouts/:payoutId', authenticate, async (req: Request, res: Response) => {
+  try {
+    const payout = await prisma.storePayout.update({ where: { id: String(req.params.payoutId) }, data: { status: req.body?.status || 'COMPLETED', reference: req.body?.reference || `MM-${Date.now()}`, processedAt: new Date() } });
+    res.json({ success: true, payout });
+  } catch (err: any) { res.status(400).json({ success: false, error: err?.message }); }
+});
+
+export default marketplaceRoutes;

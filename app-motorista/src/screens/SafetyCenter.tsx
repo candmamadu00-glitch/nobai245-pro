@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { api } from '../services/api';
+import { Illustration3D } from '../components/Illustration3D';
 
 interface EmergencyContactItem {
   id: string;
@@ -32,7 +33,7 @@ interface BlockedItem {
 export function SafetyCenter() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState<'CONTACTS' | 'BLOCKS' | 'TOOLS'>('CONTACTS');
+  const [activeTab, setActiveTab] = useState<'TOOLS' | 'CONTACTS' | 'BLOCKS'>('TOOLS');
 
   const [contacts, setContacts] = useState<EmergencyContactItem[]>([]);
   const [blocks, setBlocks] = useState<BlockedItem[]>([]);
@@ -106,8 +107,8 @@ export function SafetyCenter() {
     ]);
   };
 
-  const handleShareGpsWithContact = async (contact: EmergencyContactItem) => {
-    let mapsLink = 'https://maps.google.com';
+  const handleShareGpsWithContact = async (contact?: EmergencyContactItem) => {
+    let mapsLink = 'https://maps.google.com/?q=11.8636,-15.5977';
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status === 'granted') {
@@ -118,15 +119,19 @@ export function SafetyCenter() {
       }
     } catch {}
 
-    const msg = 'Olá ' + contact.name + ', estou compartilhando minha localização em tempo real pelo Nô Bai 245:\n📍 ' + mapsLink;
-    const waDigits = contact.phone.replace(/\D/g, '');
-    const waUrl = 'https://wa.me/' + waDigits + '?text=' + encodeURIComponent(msg);
-    const canWa = await Linking.canOpenURL(waUrl).catch(() => false);
-    if (canWa) {
-      await Linking.openURL(waUrl);
-    } else {
-      await Share.share({ message: msg });
+    const targetName = contact ? contact.name : 'minha família';
+    const msg = 'Olá ' + targetName + ', estou compartilhando minha localização em tempo real pelo Nô Bai 245:\n📍 ' + mapsLink;
+
+    if (contact) {
+      const waDigits = contact.phone.replace(/\D/g, '');
+      const waUrl = 'https://wa.me/' + waDigits + '?text=' + encodeURIComponent(msg);
+      const canWa = await Linking.canOpenURL(waUrl).catch(() => false);
+      if (canWa) {
+        await Linking.openURL(waUrl);
+        return;
+      }
     }
+    await Share.share({ message: msg }).catch(() => {});
   };
 
   const handleUnblock = (blockedId: string) => {
@@ -146,163 +151,246 @@ export function SafetyCenter() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
-      <View style={[styles.header, { paddingTop: topPad }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#0F172A" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Central de Segurança</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
 
-      <View style={styles.tabRow}>
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'CONTACTS' && styles.tabBtnActive]}
-          onPress={() => setActiveTab('CONTACTS')}
-        >
-          <Text style={[styles.tabText, activeTab === 'CONTACTS' && styles.tabTextActive]}>
-            Contatos ({contacts.length})
-          </Text>
-        </TouchableOpacity>
-
-        {false && (<TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'BLOCKS' && styles.tabBtnActive]}
-          onPress={() => setActiveTab('BLOCKS')}
-        >
-          <Text style={[styles.tabText, activeTab === 'BLOCKS' && styles.tabTextActive]}>
-            Bloqueios ({blocks.length})
-          </Text>
-        </TouchableOpacity>)}
-
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'TOOLS' && styles.tabBtnActive]}
-          onPress={() => setActiveTab('TOOLS')}
-        >
-          <Text style={[styles.tabText, activeTab === 'TOOLS' && styles.tabTextActive]}>
-            Proteções
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#059669" />
+      {/* HERO BANNER PADRÃO 99 + IDENTIDADE GUINÉ-BISSAU */}
+      <View style={[styles.heroBanner, { paddingTop: topPad }]}>
+        <View style={styles.heroNav}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.heroBackBtn}>
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={styles.gbBadge}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#CE1126' }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FCD116' }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#009E49' }} />
+            <Text style={styles.gbBadgeText}>GUINÉ-BISSAU 24/7</Text>
+          </View>
+          <View style={{ width: 38 }} />
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
-          {activeTab === 'CONTACTS' && (
-            <>
-              <View style={styles.infoBanner}>
-                <Ionicons name="shield-checkmark" size={24} color="#059669" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bannerTitle}>Rede de Contatos de Confiança</Text>
-                  <Text style={styles.bannerSub}>
-                    Compartilhe sua localização GPS em tempo real via WhatsApp ou acione ajuda com um toque.
-                  </Text>
-                </View>
-              </View>
 
-              <TouchableOpacity style={styles.primaryBtn} onPress={() => setModalOpen(true)}>
-                <Ionicons name="person-add" size={18} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Adicionar Contato de Emergência</Text>
-              </TouchableOpacity>
+        <View style={styles.heroBody}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.heroTitle}>Central de Segurança</Text>
+            <Text style={styles.heroSub}>Proteção ativa para motoristas Nô Bai 245</Text>
+          </View>
+          <Illustration3D type="shield" size={64} />
+        </View>
+      </View>
 
-              {contacts.length === 0 ? (
-                <Text style={styles.emptyText}>Nenhum contato de emergência cadastrado.</Text>
-              ) : (
-                contacts.map((c) => (
-                  <View key={c.id} style={styles.card}>
-                    <View style={styles.cardRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.cardTitle}>{c.name}</Text>
-                        <Text style={styles.cardSub}>{c.phone} {c.relationship ? '• ' + c.relationship : ''}</Text>
-                      </View>
-                      <TouchableOpacity onPress={() => handleDeleteContact(c.id)} style={{ padding: 6 }}>
-                        <Ionicons name="trash-outline" size={20} color="#EF4444" />
-                      </TouchableOpacity>
-                    </View>
-                    <View style={styles.actionRow}>
-                      <TouchableOpacity style={styles.waBtn} onPress={() => handleShareGpsWithContact(c)}>
-                        <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
-                        <Text style={styles.waBtnText}>Enviar Localização GPS</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL('tel:' + c.phone).catch(() => {})}>
-                        <Ionicons name="call" size={16} color="#0F172A" />
-                        <Text style={styles.callBtnText}>Ligar</Text>
-                      </TouchableOpacity>
-                    </View>
+      {/* SHEET BRANCO ELEVADO PADRÃO 99 */}
+      <View style={styles.sheetContainer}>
+        <View style={styles.tabRow}>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'TOOLS' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('TOOLS')}
+          >
+            <Text style={[styles.tabText, activeTab === 'TOOLS' && styles.tabTextActive]}>
+              Ferramentas
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'CONTACTS' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('CONTACTS')}
+          >
+            <Text style={[styles.tabText, activeTab === 'CONTACTS' && styles.tabTextActive]}>
+              Contatos ({contacts.length})
+            </Text>
+          </TouchableOpacity>
+
+          {blocks.length > 0 && (
+            <TouchableOpacity
+              style={[styles.tabBtn, activeTab === 'BLOCKS' && styles.tabBtnActive]}
+              onPress={() => setActiveTab('BLOCKS')}
+            >
+              <Text style={[styles.tabText, activeTab === 'BLOCKS' && styles.tabTextActive]}>
+                Bloqueios ({blocks.length})
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {loading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color="#059669" />
+          </View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+            {activeTab === 'TOOLS' && (
+              <>
+                <Text style={styles.sectionHeading}>Ferramentas de segurança</Text>
+
+                {/* Item 1: Contatos de Confiança */}
+                <View style={styles.toolRow}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#2563EB' }]}>
+                    <Ionicons name="person" size={20} color="#FFFFFF" />
                   </View>
-                ))
-              )}
-            </>
-          )}
-
-          {activeTab === 'BLOCKS' && (
-            <>
-              <View style={styles.infoBanner}>
-                <Ionicons name="ban" size={24} color="#D97706" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bannerTitle}>Passageiros Bloqueados</Text>
-                  <Text style={styles.bannerSub}>
-                    Bloqueios individuais impedem que vocês sejam pareados novamente em futuras corridas, sem suspender a conta na plataforma.
-                  </Text>
-                </View>
-              </View>
-
-              {blocks.length === 0 ? (
-                <Text style={styles.emptyText}>Você não bloqueou nenhum passageiro.</Text>
-              ) : (
-                blocks.map((b) => (
-                  <View key={b.id} style={styles.card}>
-                    <View style={styles.cardRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.cardTitle}>{b.target?.fullName || 'Usuário Nô Bai 245'}</Text>
-                        {b.target?.vehiclePlate && (
-                          <Text style={styles.cardSub}>
-                            {b.target.vehicleBrand || 'Veículo'} • Placa {b.target.vehiclePlate}
-                          </Text>
-                        )}
-                        <Text style={styles.cardSub}>{b.reason || 'Bloqueado após corrida'}</Text>
-                      </View>
-                      <TouchableOpacity style={styles.unblockBtn} onPress={() => handleUnblock(b.blockedId)}>
-                        <Text style={styles.unblockBtnText}>Desbloquear</Text>
-                      </TouchableOpacity>
-                    </View>
+                  <View style={styles.toolInfo}>
+                    <Text style={styles.toolTitle}>Contatos confiança</Text>
+                    <Text style={styles.toolSub}>
+                      {contacts.length > 0
+                        ? contacts.length + ' contato(s) pronto(s) para alerta'
+                        : 'Compartilhamento rápido'}
+                    </Text>
                   </View>
-                ))
-              )}
-            </>
-          )}
+                  <TouchableOpacity
+                    style={styles.pillBtn}
+                    onPress={() => setActiveTab('CONTACTS')}
+                  >
+                    <Text style={styles.pillBtnText}>Gerenciar</Text>
+                  </TouchableOpacity>
+                </View>
 
-          {activeTab === 'TOOLS' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>🔐 Código PIN Duplo (Embarque e Desembarque)</Text>
-                <Text style={styles.cardSub}>
-                  Garante que você entre no veículo correto e que a viagem só seja encerrada no destino combinado.
-                </Text>
-              </View>
+                {/* Item 2: Compartilhar em tempo real */}
+                <View style={styles.toolRow}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#0284C7' }]}>
+                    <Ionicons name="share-social" size={20} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.toolInfo}>
+                    <Text style={styles.toolTitle}>Compartilhar</Text>
+                    <Text style={styles.toolSub}>Rota GPS em tempo real</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.pillBtn}
+                    onPress={() => handleShareGpsWithContact(contacts[0])}
+                  >
+                    <Text style={styles.pillBtnText}>Enviar GPS</Text>
+                  </TouchableOpacity>
+                </View>
 
+                {/* Item 3: Monitoramento */}
+                <View style={styles.toolRow}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#059669' }]}>
+                    <Ionicons name="shield-checkmark" size={20} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.toolInfo}>
+                    <Text style={styles.toolTitle}>Monitoramento</Text>
+                    <Text style={styles.toolSub}>Alarme SOS e central ativa</Text>
+                  </View>
+                  <View style={[styles.pillBtn, styles.pillBtnActive]}>
+                    <Text style={styles.pillBtnActiveText}>Ativado</Text>
+                  </View>
+                </View>
 
+                {/* Item 4: Ajuda da Polícia (112) */}
+                <View style={styles.toolRow}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#F43F5E' }]}>
+                    <Ionicons name="call" size={20} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.toolInfo}>
+                    <Text style={styles.toolTitle}>Ajuda da polícia</Text>
+                    <Text style={styles.toolSub}>Toque para ligar (112)</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.pillBtn, { backgroundColor: '#FEE2E2' }]}
+                    onPress={() => Linking.openURL('tel:112').catch(() => {})}
+                  >
+                    <Text style={[styles.pillBtnText, { color: '#DC2626' }]}>Ligar 112</Text>
+                  </TouchableOpacity>
+                </View>
 
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>📞 Chamadas Internas com Número Oculto</Text>
-                <Text style={styles.cardSub}>
-                  Todas as ligações feitas pelo app protegem o seu número pessoal de telefone.
-                </Text>
-              </View>
+                {/* Item 5: Verificação com PIN */}
+                <View style={[styles.toolRow, { borderBottomWidth: 0 }]}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#2563EB' }]}>
+                    <Ionicons name="keypad" size={20} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.toolInfo}>
+                    <Text style={styles.toolTitle}>Verificação com PIN</Text>
+                    <Text style={styles.toolSub}>Entre no veículo certo</Text>
+                  </View>
+                  <View style={[styles.pillBtn, styles.pillBtnActive]}>
+                    <Text style={styles.pillBtnActiveText}>Ativado</Text>
+                  </View>
+                </View>
+              </>
+            )}
 
-              <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: '#DC2626', marginTop: 8 }]}
-                onPress={() => Linking.openURL('tel:112').catch(() => {})}
-              >
-                <Ionicons name="call" size={18} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Emergência Polícia Nacional (112)</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </ScrollView>
-      )}
+            {activeTab === 'CONTACTS' && (
+              <>
+                <View style={styles.infoBanner}>
+                  <Ionicons name="shield-checkmark" size={24} color="#059669" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.bannerTitle}>Rede de Contatos de Confiança</Text>
+                    <Text style={styles.bannerSub}>
+                      Compartilhe sua localização GPS em tempo real via WhatsApp ou acione ajuda com um toque.
+                    </Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity style={styles.primaryBtn} onPress={() => setModalOpen(true)}>
+                  <Ionicons name="person-add" size={18} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>Adicionar Contato de Emergência</Text>
+                </TouchableOpacity>
+
+                {contacts.length === 0 ? (
+                  <Text style={styles.emptyText}>Nenhum contato de emergência cadastrado.</Text>
+                ) : (
+                  contacts.map((c) => (
+                    <View key={c.id} style={styles.card}>
+                      <View style={styles.cardRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.cardTitle}>{c.name}</Text>
+                          <Text style={styles.cardSub}>{c.phone} {c.relationship ? '• ' + c.relationship : ''}</Text>
+                        </View>
+                        <TouchableOpacity onPress={() => handleDeleteContact(c.id)} style={{ padding: 6 }}>
+                          <Ionicons name="trash-outline" size={20} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                      <View style={styles.actionRow}>
+                        <TouchableOpacity style={styles.waBtn} onPress={() => handleShareGpsWithContact(c)}>
+                          <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
+                          <Text style={styles.waBtnText}>Enviar Localização GPS</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL('tel:' + c.phone).catch(() => {})}>
+                          <Ionicons name="call" size={16} color="#0F172A" />
+                          <Text style={styles.callBtnText}>Ligar</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </>
+            )}
+
+            {activeTab === 'BLOCKS' && (
+              <>
+                <View style={styles.infoBanner}>
+                  <Ionicons name="ban" size={24} color="#D97706" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.bannerTitle}>Passageiros Bloqueados</Text>
+                    <Text style={styles.bannerSub}>
+                      Bloqueios individuais impedem que vocês sejam pareados novamente em futuras corridas.
+                    </Text>
+                  </View>
+                </View>
+
+                {blocks.length === 0 ? (
+                  <Text style={styles.emptyText}>Você não bloqueou nenhum passageiro.</Text>
+                ) : (
+                  blocks.map((b) => (
+                    <View key={b.id} style={styles.card}>
+                      <View style={styles.cardRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.cardTitle}>{b.target?.fullName || 'Usuário Nô Bai 245'}</Text>
+                          {b.target?.vehiclePlate && (
+                            <Text style={styles.cardSub}>
+                              {b.target.vehicleBrand || 'Veículo'} • Placa {b.target.vehiclePlate}
+                            </Text>
+                          )}
+                          <Text style={styles.cardSub}>{b.reason || 'Bloqueado após corrida'}</Text>
+                        </View>
+                        <TouchableOpacity style={styles.unblockBtn} onPress={() => handleUnblock(b.blockedId)}>
+                          <Text style={styles.unblockBtnText}>Desbloquear</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </>
+            )}
+          </ScrollView>
+        )}
+      </View>
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <KeyboardAvoidingView
@@ -366,31 +454,64 @@ export function SafetyCenter() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: {
+  container: { flex: 1, backgroundColor: '#0F172A' },
+  heroBanner: {
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+  },
+  heroNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    marginBottom: 14,
   },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
+  heroBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gbBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+  },
+  gbBadgeText: { color: '#F8FAFC', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  heroBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroTitle: { fontSize: 23, fontWeight: '900', color: '#FFFFFF', marginBottom: 4 },
+  heroSub: { fontSize: 13.5, color: '#CBD5E1', lineHeight: 19 },
+  sheetContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
+  },
   tabRow: {
     flexDirection: 'row',
-    padding: 12,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 10,
     gap: 8,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: '#F1F5F9',
   },
   tabBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 9,
+    borderRadius: 99,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
   },
@@ -398,7 +519,35 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 12.5, fontWeight: '800', color: '#475569' },
   tabTextActive: { color: '#FFFFFF' },
   centerBox: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  scrollBody: { padding: 16, paddingBottom: 40 },
+  scrollBody: { padding: 18, paddingBottom: 40 },
+  sectionHeading: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 12 },
+  toolRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 12,
+  },
+  toolCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolInfo: { flex: 1 },
+  toolTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  toolSub: { fontSize: 12.5, color: '#64748B', marginTop: 2 },
+  pillBtn: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 99,
+  },
+  pillBtnText: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  pillBtnActive: { backgroundColor: '#ECFDF5' },
+  pillBtnActiveText: { fontSize: 12.5, fontWeight: '800', color: '#059669' },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -406,7 +555,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF5',
     borderWidth: 1,
     borderColor: '#A7F3D0',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 14,
   },
@@ -455,11 +604,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#16A34A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-    elevation: 3,
   },
   waBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
   callBtn: {
@@ -493,11 +637,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 12,
     paddingBottom: Platform.OS === 'ios' ? 34 : 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 14,
   },
   sheetHandle: {
     width: 44,

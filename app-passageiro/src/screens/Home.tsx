@@ -36,6 +36,7 @@ import { ChatModal } from '../components/ChatModal';
 import { InAppCallModal, CallDirection } from '../components/InAppCallModal';
 import { SOSModal } from '../components/SOSModal';
 import { api } from '../services/api';
+import { Illustration3D } from '../components/Illustration3D';
 import { registerAndSendPushToken } from '../services/notifications';
 import { updateOngoingRideNotification, dismissOngoingRideNotification } from '../services/ongoingNotification';
 import { speakRideStatusUpdate, speakText, triggerHapticFeedback, getVoiceRecordingLock } from '../utils/accessibility';
@@ -4013,6 +4014,196 @@ const handleOpenChat = () => {
                   </View>
                 </View>
 
+                                {/* GRADE DE SERVIÇOS 3D ESTILO UBER "OPÇÕES" */}
+                <View style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '900', letterSpacing: 0.2 }}>
+                      Opções Nô Bai 245
+                    </Text>
+                    <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+                      Vá para onde quiser
+                    </Text>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setServiceType('viagem');
+                        setVehicleType('particular');
+                        openSearchModal('dropoff');
+                      }}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 18,
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: serviceType === 'viagem' && vehicleType === 'particular' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <Illustration3D type="car" size={44} />
+                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Viagem</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setServiceType('viagem');
+                        setVehicleType('moto');
+                        openSearchModal('dropoff');
+                      }}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 18,
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: vehicleType === 'moto' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <Illustration3D type="moto" size={44} />
+                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Moto</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setServiceType('entrega');
+                        openSearchModal('dropoff');
+                      }}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 18,
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: serviceType === 'entrega' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                        position: 'relative',
+                      }}
+                    >
+                      <View style={{ position: 'absolute', top: -7, backgroundColor: '#059669', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '900' }}>Novo</Text>
+                      </View>
+                      <Illustration3D type="parcel" size={44} />
+                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Enviar</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => navigation.navigate('MarketplaceHub')}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 18,
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: 'rgba(250, 204, 21, 0.45)',
+                        position: 'relative',
+                      }}
+                    >
+                      <View style={{ position: 'absolute', top: -7, backgroundColor: '#EA580C', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>LOJAS</Text>
+                      </View>
+                      <Illustration3D type="food" size={44} />
+                      <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Comida</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setServiceType('viagem');
+                        setVehicleType('moto-carro');
+                        openSearchModal('dropoff');
+                      }}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 16,
+                        paddingVertical: 9,
+                        paddingHorizontal: 4,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <Illustration3D type="motocarro" size={38} />
+                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Moto-Carro</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setServiceType('aluguel');
+                        if (pickupCoords) {
+                          setBookingStep('SERVICE_AND_PRICE');
+                        } else {
+                          openSearchModal('dropoff');
+                        }
+                      }}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 16,
+                        paddingVertical: 9,
+                        paddingHorizontal: 4,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <Illustration3D type="calendar" size={38} />
+                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Alugar</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setIsGuestModalVisible(true)}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 16,
+                        paddingVertical: 9,
+                        paddingHorizontal: 4,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <Illustration3D type="guest" size={38} />
+                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Convidado</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => navigation.navigate('SafetyCenter')}
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#1E293B',
+                        borderRadius: 16,
+                        paddingVertical: 9,
+                        paddingHorizontal: 4,
+                        alignItems: 'center',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.28)',
+                      }}
+                    >
+                      <Illustration3D type="shield" size={38} />
+                      <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Segurança</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
                 {/* AÇÕES RÁPIDAS + BOTÃO PRINCIPAL */}
                 {!showExtraStop && (
                   <TouchableOpacity
@@ -4241,44 +4432,44 @@ const handleOpenChat = () => {
                     />
                   </TouchableOpacity>
 
-                  {/* OPÇÃO 3: TELECEL / MTN (ATIVO) */}
+                  {/* OPÇÃO 3: TELECEL / MTN (TEMPORARIAMENTE INDISPONÍVEL) */}
                   <TouchableOpacity
                     style={[
                       styles.paymentBtn,
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: paymentMethod === 'MTN_MOMO' ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.8)',
-                        borderColor: paymentMethod === 'MTN_MOMO' ? '#EAB308' : 'rgba(255,255,255,0.12)',
+                        backgroundColor: 'rgba(30, 41, 59, 0.45)',
+                        borderColor: 'rgba(255,255,255,0.08)',
                         borderWidth: 1.5,
                         paddingVertical: 12,
                         paddingHorizontal: 12,
-                        borderRadius: 14,
+                        opacity: 0.72,
                       }
                     ]}
                     onPress={() => {
-                      setPaymentMethod('MTN_MOMO');
-                      setUseCorporateAccount(false);
+                      setPaymentMethod('CASH');
+                      showTopNotice(
+                        'Telecel (MTN) em Breve',
+                        'Estamos finalizando a integração oficial com a Telecel / MTN MoMo para garantir máxima segurança nas suas transações. Por enquanto, utilize o pagamento em Dinheiro diretamente ao motorista.',
+                        [{ text: 'Entendi', style: 'default' }]
+                      );
                     }}
                     activeOpacity={0.85}
                   >
-                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(234, 179, 8, 0.18)', justifyContent: 'center', alignItems: 'center' }}>
-                      <Ionicons name="phone-portrait" size={18} color="#EAB308" />
+                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(234, 179, 8, 0.14)', justifyContent: 'center', alignItems: 'center' }}>
+                      <Ionicons name="wallet" size={18} color="#EAB308" />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
-                        <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                          <Text style={{ color: '#34D399', fontSize: 9, fontWeight: '800' }}>{t('instant_upper', 'AUTOMÁTICO')}</Text>
+                        <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
+                        <View style={{ backgroundColor: 'rgba(234, 179, 8, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>Pagamento digital instantâneo (+245 96 ou 97...)</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('available_after_setup', 'Disponível após conclusão da configuração')}</Text>
                     </View>
-                    <Ionicons
-                      name={paymentMethod === 'MTN_MOMO' ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={paymentMethod === 'MTN_MOMO' ? '#EAB308' : '#64748B'}
-                    />
+                    <Ionicons name="lock-closed" size={18} color="#64748B" />
                   </TouchableOpacity>
                 </View>
 

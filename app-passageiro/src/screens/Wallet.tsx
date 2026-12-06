@@ -165,6 +165,14 @@ export function Wallet() {
   };
 
   async function handleRecharge() {
+    if (rechargeProvider === 'MTN_MOMO') {
+      Alert.alert(
+        'Telecel (MTN) em Breve',
+        'A integração automática com a Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money para recarregar sua carteira imediatamente.',
+        [{ text: 'Entendi', style: 'default' }]
+      );
+      return;
+    }
     
     const amountNum = Math.round(Number(rechargeAmount.replace(/\D/g, '')));
     if (!amountNum || amountNum < 500) {
@@ -218,6 +226,14 @@ export function Wallet() {
   }
 
   async function handleSaveDefaultMethod() {
+    if (defaultProvider === 'MTN_MOMO') {
+      Alert.alert(
+        'Telecel (MTN) em Breve',
+        'A integração automática com a Telecel / MTN MoMo está em fase final de homologação. Selecione Orange Money como sua conta padrão por enquanto.',
+        [{ text: 'Entendi', style: 'default' }]
+      );
+      return;
+    }
     const clean9 = defaultAccountPhone.replace(/\D/g, '').replace(/^245/, '');
     const validationErr = validateBissauOperator(defaultProvider, clean9);
     if (validationErr) {
@@ -435,23 +451,14 @@ export function Wallet() {
                     shadowRadius: 10,
                     elevation: 8,
                   }
-                : {
-                    backgroundColor: '#EAB308',
-                    borderBottomWidth: 3,
-                    borderBottomColor: '#CA8A04',
-                    shadowColor: '#EAB308',
-                    shadowOffset: { width: 0, height: 6 },
-                    shadowOpacity: 0.35,
-                    shadowRadius: 10,
-                    elevation: 8,
-                  }
+                : { backgroundColor: '#334155', opacity: 0.85 }
             ]}
             onPress={handleRecharge}
             disabled={submittingRecharge}
             activeOpacity={0.85}
           >
             {submittingRecharge ? (
-              <ActivityIndicator color={rechargeProvider === 'ORANGE_MONEY' ? '#FFFFFF' : '#0F172A'} />
+              <ActivityIndicator color="#FFFFFF" />
             ) : rechargeProvider === 'ORANGE_MONEY' ? (
               <>
                 <Ionicons name="flash" size={17} color="#FFFFFF" />
@@ -461,9 +468,9 @@ export function Wallet() {
               </>
             ) : (
               <>
-                <Ionicons name="flash" size={17} color="#0F172A" />
-                <Text style={[styles.primaryBtnText, { color: '#0F172A' }]}>
-                  Recarregar com Telecel / MTN
+                <Ionicons name="lock-closed" size={17} color="#E2E8F0" />
+                <Text style={[styles.primaryBtnText, { color: '#E2E8F0' }]}>
+                  Telecel / MTN (Em Breve)
                 </Text>
               </>
             )}

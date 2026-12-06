@@ -35,7 +35,8 @@ import {
   Wifi,
   WifiOff,
   Clock,
-  Smartphone
+  Smartphone,
+  Store
 } from 'lucide-react';
 import './Layout.css';
 
@@ -304,6 +305,11 @@ export function Layout() {
             <NavLink to="/passengers" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <UserX size={18} />
               <span>Base de Passageiros</span>
+            </NavLink>
+            <NavLink to="/marketplace" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <Store size={18} />
+              <span>Lojas & Restaurantes</span>
+              <span className="pill-badge pill-live">SHOP</span>
             </NavLink>
             {canAccessFinance && (
               <NavLink to="/corporate" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>

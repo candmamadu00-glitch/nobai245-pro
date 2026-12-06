@@ -28,6 +28,7 @@ import { CancelModal } from '../components/CancelModal';
 import { RatingModal } from '../components/RatingModal';
 import { StartRideOtpModal } from '../components/StartRideOtpModal';
 import { api } from '../services/api';
+import { Illustration3D } from '../components/Illustration3D';
 import { DriverSOSModal } from '../components/DriverSOSModal';
 import { RideCheckAlertModal } from '../components/RideCheckAlertModal';
 import { useRideCheckGuard } from '../hooks/useRideCheckGuard';
@@ -2998,6 +2999,25 @@ export function Home() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#1E293B',
+              borderWidth: 1,
+              borderColor: 'rgba(250, 204, 21, 0.45)',
+              paddingHorizontal: 10,
+              paddingVertical: 7,
+              borderRadius: 99,
+              gap: 5,
+            }}
+            onPress={() => navigation.navigate('StoreDeliveries')}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="bag-handle" size={14} color="#FACC15" />
+            <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800' }}>Lojas</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={[
               styles.voiceToggleHeaderBtn,
               { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : '#1E293B' }
@@ -3150,43 +3170,60 @@ export function Home() {
                   </TouchableOpacity>
                 )}
 
-                {/* 🧭 TELEMETRIA RÁPIDA DO TURNO */}
-                <View style={{ flexDirection: 'row', gap: 10, width: '100%', marginTop: 10 }}>
-                  <View style={{
-                    flex: 1,
-                    backgroundColor: '#0F172A',
-                    borderRadius: 16,
-                    padding: 12,
-                    borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.08)',
-                  }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
-                      <Ionicons name="flame" size={14} color="#EAB308" />
-                      <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800' }}>{t('peak_hours_upper', 'HORÁRIOS DE PICO')}</Text>
-                    </View>
-                    <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '800' }}>07h–09h • 17h–20h</Text>
-                  </View>
+                                {/* 🧭 TELEMETRIA & ATALHOS 3D DO TURNO */}
+                <View style={{ flexDirection: 'row', gap: 8, width: '100%', marginTop: 12 }}>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('Wallet')}
+                    activeOpacity={0.85}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#1E293B',
+                      borderRadius: 18,
+                      paddingVertical: 10,
+                      paddingHorizontal: 6,
+                      alignItems: 'center',
+                      borderWidth: 1,
+                      borderColor: 'rgba(234, 179, 8, 0.32)',
+                    }}
+                  >
+                    <Illustration3D type="wallet" size={40} />
+                    <Text style={{ color: '#FACC15', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Carteira</Text>
+                  </TouchableOpacity>
 
                   <TouchableOpacity
                     onPress={() => navigation.navigate('Earnings')}
                     activeOpacity={0.85}
                     style={{
                       flex: 1,
-                      backgroundColor: '#0F172A',
-                      borderRadius: 16,
-                      padding: 12,
+                      backgroundColor: '#1E293B',
+                      borderRadius: 18,
+                      paddingVertical: 10,
+                      paddingHorizontal: 6,
+                      alignItems: 'center',
                       borderWidth: 1,
-                      borderColor: 'rgba(16, 185, 129, 0.25)',
+                      borderColor: 'rgba(16, 185, 129, 0.32)',
                     }}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                        <Ionicons name="bar-chart" size={14} color="#10B981" />
-                        <Text style={{ color: '#94A3B8', fontSize: 10.5, fontWeight: '800' }}>{t('week_upper', 'SEMANA')}</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={13} color="#10B981" />
-                    </View>
-                    <Text style={{ color: '#34D399', fontSize: 12.5, fontWeight: '800' }}>{t('see_7d_chart', 'Ver Gráfico 7d')}</Text>
+                    <Illustration3D type="chart" size={40} />
+                    <Text style={{ color: '#34D399', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Ganhos 7d</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('SafetyCenter')}
+                    activeOpacity={0.85}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#1E293B',
+                      borderRadius: 18,
+                      paddingVertical: 10,
+                      paddingHorizontal: 6,
+                      alignItems: 'center',
+                      borderWidth: 1,
+                      borderColor: 'rgba(56, 189, 248, 0.32)',
+                    }}
+                  >
+                    <Illustration3D type="shield" size={40} />
+                    <Text style={{ color: '#7DD3FC', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Segurança</Text>
                   </TouchableOpacity>
                 </View>
               </View>
