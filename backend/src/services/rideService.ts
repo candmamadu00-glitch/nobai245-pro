@@ -1,3 +1,4 @@
+import { findDgvttOfficialFare } from './dgvttTariffTable';
 import {
   VehicleType,
   ServiceType,
@@ -79,8 +80,7 @@ function safeSocketEmit(room: string, event: string, payload: any): void {
 // -----------------------------------------------------------------------------
 // HELPER PARA DISPARO DE NOVAS CORRIDAS PARA MOTORISTAS (APENAS DISPONÍVEIS E COM SALDO)
 // -----------------------------------------------------------------------------
-export async function notifyDriversNewRide(rideId: string): Promise<void> {
-  console.log(`\n🚨 [RIDE_DISPATCH] Buscando motoristas para notificar sobre a corrida ID: ${rideId}...`);
+async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: number, alreadyNotifiedIds: Set<string>): Promise<void> {
   try {
     const ride = await prisma.ride.findUnique({
       where: { id: rideId },
@@ -94,10 +94,17 @@ export async function notifyDriversNewRide(rideId: string): Promise<void> {
         }
       }
     });
-    if (!ride) {
-      console.warn(`⚠️ [RIDE_DISPATCH] Corrida ${rideId} não foi encontrada no banco.`);
+
+    if (!ride || ride.status !== 'SEARCHING' || ride.driverId) {
       return;
     }
+
+    // Informa o passageiro sobre a expansão atual do radar (3.0 km -> 3.5 km -> 4.0 km)
+    safeSocketEmit(`passenger_${ride.passengerId}`, 'ride:radar_expanded', {
+      rideId: ride.id,
+      radiusKm,
+      wave: waveNumber,
+    });
 
     const pLat = Number(ride.originLat);
     const pLng = Number(ride.originLng);
@@ -140,44 +147,35 @@ export async function notifyDriversNewRide(rideId: string): Promise<void> {
       : dynamicMinCashBalance;
     const blockExpiredDocs = Boolean((sysCfg as any)?.autoBlockExpiredDocs ?? false);
 
-    const qualifiedDrivers = [];
+    const qualifiedDrivers: Array<any> = [];
 
     for (const driver of activeDrivers) {
-      if (!driver.isAvailable || driver.currentRideId) {
-        continue;
-      }
+      if (alreadyNotifiedIds.has(driver.id)) continue;
+      if (!driver.isAvailable || driver.currentRideId) continue;
 
       const driverBal = Number(driver.walletBalance || 0);
-      if (driverBal < minRequiredForThisRide) {
-        console.log(`⚠️ [RIDE_DISPATCH_SKIP] Motorista ${driver.fullName} (${driver.id}) sem saldo suficiente (${driverBal} XOF < ${minRequiredForThisRide} XOF | comissão estimada: ${estimatedPlatformFee} XOF)`);
-        continue;
-      }
+      if (driverBal < minRequiredForThisRide) continue;
 
       if (blockExpiredDocs) {
         const nowMs = Date.now();
         const licExp = driver.licenseExpiresAt ? new Date(driver.licenseExpiresAt).getTime() : null;
         const insExp = driver.insuranceExpiresAt ? new Date(driver.insuranceExpiresAt).getTime() : null;
-        if ((licExp && licExp < nowMs) || (insExp && insExp < nowMs)) {
-          console.log(`⚠️ [RIDE_DISPATCH_SKIP] Motorista ${driver.fullName} (${driver.id}) bloqueado por documento vencido.`);
-          continue;
-        }
+        if ((licExp && licExp < nowMs) || (insExp && insExp < nowMs)) continue;
       }
 
       const refLat = driver.lastLat !== null && driver.lastLat !== undefined ? Number(driver.lastLat) : null;
       const refLng = driver.lastLng !== null && driver.lastLng !== undefined ? Number(driver.lastLng) : null;
-
       if (refLat === null || refLng === null || isNaN(refLat) || isNaN(refLng)) continue;
 
       const distKm = calculateDistance(pLat, pLng, refLat, refLng);
-      if (distKm <= 5.0) {
-        qualifiedDrivers.push({
-          ...driver,
-          isQueuedOffer: false
-        });
+      if (distKm <= radiusKm) {
+        qualifiedDrivers.push({ ...driver, distKm });
       }
     }
 
-    console.log(`🔍 [RIDE_DISPATCH] ${qualifiedDrivers.length} motoristas qualificados encontrados no raio de 5km.`);
+    // Ordena do motorista mais próximo para o mais distante
+    qualifiedDrivers.sort((a, b) => a.distKm - b.distKm);
+    console.log(`📡 [RADAR_ONDA_${waveNumber}] Raio ${radiusKm} km: ${qualifiedDrivers.length} novo(s) motorista(s) qualificado(s) para corrida ${rideId}.`);
 
     const syncedPrice = Math.round(Number(ride.priceXof || 0));
     const syncedDistance = Number(Number(ride.distanceKm || 0).toFixed(2));
@@ -194,27 +192,26 @@ export async function notifyDriversNewRide(rideId: string): Promise<void> {
       destinationAddress: ride.destinationAddress,
       destinationLat: Number(ride.destinationLat),
       destinationLng: Number(ride.destinationLng),
-
       pickupReferencePoint: (ride as any).pickupReferencePoint || ride.referencePoint || '',
       dropoffReferencePoint: (ride as any).dropoffReferencePoint || '',
       extraStopReferencePoint: (ride as any).extraStopReferencePoint || '',
       referencePoint: ride.referencePoint || '',
-
-      // 🟢 VALORES E QUILOMETRAGEM SINCRONIZADOS COM O PASSAGEIRO
       priceXof: syncedPrice,
       fareXOF: syncedPrice,
       estimatedPrice: syncedPrice,
       distanceKm: syncedDistance,
       durationMin: syncedDuration,
-
       serviceType: ride.serviceType,
       paymentMethod: ride.paymentMethod,
       stops: ride.stops || [],
+      radarRadiusKm: radiusKm,
     };
 
-    const offerExpiresAt = new Date(Date.now() + 15000);
+    const offerExpiresAt = new Date(Date.now() + 18000);
 
     for (const driver of qualifiedDrivers) {
+      alreadyNotifiedIds.add(driver.id);
+
       await (prisma as any).rideOffer.upsert({
         where: { rideId_driverId: { rideId: ride.id, driverId: driver.id } },
         update: { status: RideOfferStatus.PENDING, expiresAt: offerExpiresAt },
@@ -237,8 +234,39 @@ export async function notifyDriversNewRide(rideId: string): Promise<void> {
       }
     }
   } catch (error) {
-    console.error('💥 [RIDE_DISPATCH_ERROR] Falha ao disparar notificações de nova corrida:', error);
+    console.error(`💥 [RADAR_ONDA_${waveNumber}_ERROR] Falha na corrida ${rideId}:`, error);
   }
+}
+
+export async function notifyDriversNewRide(rideId: string): Promise<void> {
+  console.log(`
+🚨 [RIDE_DISPATCH_RADAR] Iniciando busca progressiva (3.0 km -> 3.5 km -> 4.0 km) para corrida ID: ${rideId}`);
+  const notifiedSet = new Set<string>();
+
+  // Onda 1 (0s): Raio de 3.0 km
+  await dispatchRadarWave(rideId, 3.0, 1, notifiedSet);
+
+  // Onda 2 (+15s): Se não encontrou motorista, expande para 3.5 km
+  setTimeout(() => {
+    dispatchRadarWave(rideId, 3.5, 2, notifiedSet).catch(() => {});
+  }, 15000);
+
+  // Onda 3 (+30s): Se ainda não encontrou motorista, expande até 4.0 km
+  setTimeout(() => {
+    dispatchRadarWave(rideId, 4.0, 3, notifiedSet).catch(() => {});
+  }, 30000);
+}
+
+
+
+
+export function isWithinGuineaBissau(lat: number, lng: number): boolean {
+  const MIN_LAT = 10.8;
+  const MAX_LAT = 12.8;
+  const MIN_LNG = -16.8;
+  const MAX_LNG = -13.6;
+
+  return lat >= MIN_LAT && lat <= MAX_LAT && lng >= MIN_LNG && lng <= MAX_LNG;
 }
 
 export function maskPhoneNumber(phone?: string | null): string {
@@ -328,17 +356,26 @@ export async function calculateRidePrice(
   durationMin: number,
   vehicleType: VehicleType | string,
   serviceType: ServiceType | string,
-  coords?: { originLat?: number; originLng?: number; destinationLat?: number; destinationLng?: number }
+  coords?: {
+    originLat?: number;
+    originLng?: number;
+    destinationLat?: number;
+    destinationLng?: number;
+    originAddress?: string;
+    destinationAddress?: string;
+  }
 ) {
   const vType = (vehicleType || 'PARTICULAR') as VehicleType;
   const sType = (serviceType || 'RIDE') as ServiceType;
 
-  const [dbTariff, sysSettings, activeZones] = await Promise.all([
+  const [dbTariff, sysSettings, activeZones, dbNeighborhoods, dbCustomPlaces] = await Promise.all([
     prisma.tariffConfig.findUnique({
       where: { vehicleType_serviceType: { vehicleType: vType, serviceType: sType } }
     }).catch(() => null),
     prisma.systemConfig.findFirst().catch(() => null),
-    prisma.tariffZone.findMany({ where: { isActive: true } }).catch(() => [])
+    prisma.tariffZone.findMany({ where: { isActive: true } }).catch(() => []),
+    (prisma as any).neighborhood?.findMany?.().catch(() => []) ?? Promise.resolve([]),
+    (prisma as any).customPlace?.findMany?.().catch(() => []) ?? Promise.resolve([]),
   ]);
 
   const fallback = FALLBACK_TARIFFS[vType] || FALLBACK_TARIFFS.PARTICULAR;
@@ -346,6 +383,7 @@ export async function calculateRidePrice(
   const baseFare = dbTariff ? Number(dbTariff.baseFare) : fallback.baseFare;
   const perKm = dbTariff ? Number(dbTariff.perKmFare) : fallback.perKm;
   const perMin = dbTariff ? Number(dbTariff.perMinuteFare) : fallback.perMin;
+  const minimumFare = dbTariff && Number(dbTariff.minimumFare) > 0 ? Number(dbTariff.minimumFare) : baseFare;
   const commissionRate = dbTariff ? Number(dbTariff.commissionRate) : fallback.commissionRate;
   const tariffSurge = dbTariff ? Number((dbTariff as any)?.surgeMultiplier || 1.00) : 1.00;
   const globalSurge = (sysSettings as any)?.globalSurgeActive
@@ -356,6 +394,7 @@ export async function calculateRidePrice(
   let appliedRuleLabel: string | null = globalSurge > 1.0 ? `Pico (${globalSurge.toFixed(1)}x)` : null;
   let fixedZonePrice: number | null = null;
 
+  // 1. Verificar zonas fixas / multiplicadores configurados no Painel Admin
   if (coords && coords.originLat !== undefined && coords.originLng !== undefined && activeZones.length > 0) {
     for (const z of activeZones) {
       if (z.centerLat !== null && z.centerLng !== null) {
@@ -368,9 +407,9 @@ export async function calculateRidePrice(
           : 999;
 
         if (distOrigin <= radius || distDest <= radius) {
-          if (z.zoneType === 'FIXED_ROUTE' && z.fixedPriceXof && Number(z.fixedPriceXof) > 0 && vType === 'PARTICULAR') {
+          if (z.zoneType === 'FIXED_ROUTE' && z.fixedPriceXof && Number(z.fixedPriceXof) > 0) {
             fixedZonePrice = Math.round(Number(z.fixedPriceXof));
-            appliedRuleLabel = `Tarifa Fixa: ${z.name}`;
+            appliedRuleLabel = `Tarifa Fixa Admin: ${z.name}`;
             break;
           } else if (Number(z.multiplier) > effectiveSurge) {
             effectiveSurge = Number(z.multiplier);
@@ -381,32 +420,48 @@ export async function calculateRidePrice(
     }
   }
 
-  let totalPrice = fixedZonePrice !== null
-    ? fixedZonePrice
-    : (baseFare + (distanceKm * perKm) + (durationMin * perMin)) * effectiveSurge;
+  // 2. Para TÁXI e TOCA-TOCA (viagem urbana): consultar Tabela Oficial Ponto-a-Ponto DGVTT de Bissau
+  if (fixedZonePrice === null && sType === ServiceType.RIDE && (vType === 'TAXI' || vType === 'TOCA_TOCA') && coords) {
+    const dgvttMatch = findDgvttOfficialFare({
+      originAddress: coords.originAddress,
+      destinationAddress: coords.destinationAddress,
+      originLat: coords.originLat,
+      originLng: coords.originLng,
+      destinationLat: coords.destinationLat,
+      destinationLng: coords.destinationLng,
+      extraZones: [
+        ...activeZones.map((z: any) => ({ name: z.name, lat: Number(z.centerLat), lng: Number(z.centerLng) })),
+        ...(Array.isArray(dbNeighborhoods) ? dbNeighborhoods : [])
+          .filter((n: any) => n && n.isActive !== false)
+          .map((n: any) => ({ name: n.name, lat: Number(n.latitude ?? n.lat ?? n.centerLat), lng: Number(n.longitude ?? n.lng ?? n.centerLng) })),
+        ...(Array.isArray(dbCustomPlaces) ? dbCustomPlaces : [])
+          .filter((p: any) => p && p.isActive !== false)
+          .map((p: any) => ({ name: p.name, lat: Number(p.latitude ?? p.lat ?? p.centerLat), lng: Number(p.longitude ?? p.lng ?? p.centerLng) })),
+      ].filter((item) => item.name && !isNaN(item.lat) && !isNaN(item.lng)),
+    });
+    if (dgvttMatch) {
+      fixedZonePrice = dgvttMatch.priceXof;
+      appliedRuleLabel = dgvttMatch.routeLabel;
+    }
+  }
 
-  if (sType === ServiceType.DELIVERY && fixedZonePrice === null) totalPrice *= 1.20;
+  // 3. Cálculo dinâmico profissional (Moto, Moto-Carro, Particular, Entregas e rotas fora da tabela fixa)
+  const rawVariable = Math.max(minimumFare, baseFare + (distanceKm * perKm) + (durationMin * perMin)) * effectiveSurge;
+  const deliveryAdjusted = (sType === ServiceType.DELIVERY && fixedZonePrice === null) ? rawVariable * 1.15 : rawVariable;
+
+  // Arredonda para múltiplo de 25 XOF para facilitar troco em dinheiro vivo em Bissau
+  const roundedVariablePrice = Math.max(200, Math.round(deliveryAdjusted / 25) * 25);
+  const finalPrice = fixedZonePrice !== null ? fixedZonePrice : roundedVariablePrice;
 
   return {
-    totalPrice: Math.round(totalPrice),
+    totalPrice: Math.round(finalPrice),
     commissionRate,
     surgeMultiplier: effectiveSurge,
-    appliedRuleLabel
+    appliedRuleLabel,
+    isOfficialDgvtt: Boolean(appliedRuleLabel && appliedRuleLabel.includes('DGVTT')),
   };
 }
 
-export function isWithinGuineaBissau(lat: number, lng: number): boolean {
-  const MIN_LAT = 10.8;
-  const MAX_LAT = 12.8;
-  const MIN_LNG = -16.8;
-  const MAX_LNG = -13.6;
-
-  return lat >= MIN_LAT && lat <= MAX_LAT && lng >= MIN_LNG && lng <= MAX_LNG;
-}
-
-// -----------------------------------------------------------------------------
-// CRIAÇÃO DA CORRIDA (MODELO 100% DINHEIRO FÍSICO)
-// -----------------------------------------------------------------------------
 export async function createRideAndInitiateEscrow(passengerId: string, data: {
   originLat: number; originLng: number; destinationLat: number; destinationLng: number;
   requestedVehicleType: VehicleType | string; serviceType: ServiceType | string;
@@ -524,7 +579,7 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
     durationMin,
     requestedVehicleType as VehicleType,
     serviceType as ServiceType,
-    { originLat, originLng, destinationLat, destinationLng }
+    { originLat, originLng, destinationLat, destinationLng, originAddress, destinationAddress }
   );
 
   const rawBasePriceXof = (estimatedPrice && Number(estimatedPrice) > 0)

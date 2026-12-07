@@ -581,6 +581,8 @@ export function Home() {
   const [pendingPaymentInfo, setPendingPaymentInfo] = useState<any>(null);
 
   const [estimatedPrice, setEstimatedPrice] = useState<number | null>(null);
+  const [backendEstimatesMap, setBackendEstimatesMap] = useState<Record<string, { priceXOF: number; appliedRuleLabel?: string | null; isOfficialDgvtt?: boolean }>>({});
+  const [radarRadiusKm, setRadarRadiusKm] = useState<number>(3.0);
   const [tariffRuleBadge, setTariffRuleBadge] = useState<string | null>(null);
   const [couponCodeInput, setCouponCodeInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountXof: number } | null>(null);
@@ -2725,6 +2727,11 @@ const handleOpenChat = () => {
     socket.on('ride:payment_failed', handlePaymentFailed);
     socket.on('payment:refund_success', handlePaymentRefundSuccess);
     socket.on('ride:accepted', handleRideAccepted);
+    socket.on('ride:radar_expanded', (data: any) => {
+      if (data?.radiusKm && isMountedRef.current) {
+        setRadarRadiusKm(Number(data.radiusKm));
+      }
+    });
     socket.on('ride:arrived', handleDriverArrived);
     socket.on('ride:driver_arrived', handleDriverArrived);
     socket.on('ride:started', handleRideStarted);
@@ -2766,6 +2773,7 @@ const handleOpenChat = () => {
       socket.off('ride:payment_failed', handlePaymentFailed);
       socket.off('payment:refund_success', handlePaymentRefundSuccess);
       socket.off('ride:accepted', handleRideAccepted);
+    socket.off('ride:radar_expanded');
       socket.off('ride:arrived', handleDriverArrived);
       socket.off('ride:driver_arrived', handleDriverArrived);
       socket.off('ride:started', handleRideStarted);
@@ -3335,7 +3343,7 @@ const handleOpenChat = () => {
 
   /* SUB-BLOCO DE CÓDIGO DA HOME.TSX: RETORNO DA RENDERIZAÇÃO E MODAIS */
 
-  if (!passengerLocation && !hasActiveRestoredRide && locationError) {
+  if (false && !passengerLocation && !hasActiveRestoredRide && locationError) {
     return (
       <View style={[styles.loadingContainer, { paddingTop: Math.max(insets?.top || 0, 40), paddingBottom: Math.max(insets?.bottom || 0, 20) }]}>
         <StatusBar barStyle="light-content" backgroundColor="#0F172A" translucent />
@@ -4776,7 +4784,13 @@ const handleOpenChat = () => {
                 </View>
 
                 <Text style={styles.statusTitle}>{t('searching_drivers_title', 'Procurando motoristas próximos...')}</Text>
-                <Text style={styles.statusSub}>{t('locating_nearest_vehicle', 'Conectando ao veículo mais rápido de Guiné-Bissau.')}</Text>
+                <Text style={styles.statusSub}>
+                  {radarRadiusKm >= 4.0
+                    ? 'Ampliado até 4,0 km para localizar o motorista disponível mais próximo.'
+                    : radarRadiusKm >= 3.5
+                    ? 'Ampliando busca para 3,5 km ao redor do seu ponto de partida...'
+                    : t('locating_nearest_vehicle', 'Buscando motoristas num raio inicial de 3,0 km...')}
+                </Text>
 
                 {/* RESUMO DO TRAJETO DURANTE A BUSCA */}
                 <View style={{
@@ -5392,7 +5406,8 @@ const handleOpenChat = () => {
                 <View style={{ gap: 10, marginBottom: 16 }}>
                   {VEHICLE_OPTIONS.map((item) => {
                     const isSelected = vehicleType === item.id;
-                    const price = calculateVehiclePrice(item.id, estimatedDistance);
+                    const officialEst = backendEstimatesMap[item.id];
+                    const price = officialEst?.priceXOF ?? calculateVehiclePrice(item.id, estimatedDistance);
                     return (
                       <TouchableOpacity
                         key={item.id}
@@ -5407,7 +5422,11 @@ const handleOpenChat = () => {
                           }
                         ]}
                         activeOpacity={0.85}
-                        onPress={() => setVehicleType(item.id)}
+                        onPress={() => {
+                          setVehicleType(item.id);
+                          const nextEst = backendEstimatesMap[item.id]?.priceXOF ?? calculateVehiclePrice(item.id, estimatedDistance);
+                          if (nextEst) setEstimatedPrice(nextEst);
+                        }}
                       >
                         <View style={{
                           width: 62,

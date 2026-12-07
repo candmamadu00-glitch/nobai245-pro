@@ -61,6 +61,7 @@ export const estimateRidePrice = async (req: Request, res: Response): Promise<vo
   try {
     const {
       pickupLat, pickupLng, dropoffLat, dropoffLng,
+      originAddress, destinationAddress,
       serviceType = 'RIDE', rentalRegion = 'BISSAU'
     } = req.body;
 
@@ -120,13 +121,14 @@ export const estimateRidePrice = async (req: Request, res: Response): Promise<vo
           durationMin,
           tariff.vehicleType as any,
           serviceType as any,
-          { originLat: pLat, originLng: pLng, destinationLat: dLat, destinationLng: dLng }
+          { originLat: pLat, originLng: pLng, destinationLat: dLat, destinationLng: dLng, originAddress, destinationAddress }
         );
         if (calc?.appliedRuleLabel) appliedRuleLabel = calc.appliedRuleLabel;
         return {
           vehicleType: tariff.vehicleType,
           priceXOF: Math.max(0, Math.round(Number(calc?.totalPrice ?? calc))),
-          appliedRuleLabel: calc?.appliedRuleLabel || null
+          appliedRuleLabel: calc?.appliedRuleLabel || null,
+          isOfficialDgvtt: Boolean(calc?.isOfficialDgvtt)
         };
       })
     );
@@ -289,7 +291,7 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
         if (blockedDriverIds.has(d.id)) return false;
         if (d.lastLat === null || d.lastLng === null) return false;
         if (Number(d.walletBalance || 0) < ctrlMinRequired) return false;
-        return calculateDistance(pLat, pLng, Number(d.lastLat), Number(d.lastLng)) <= 5.0;
+        return calculateDistance(pLat, pLng, Number(d.lastLat), Number(d.lastLng)) <= 3.0;
       });
 
       const rideStops = (result.ride.stops as any[]) && (result.ride.stops as any[]).length > 0

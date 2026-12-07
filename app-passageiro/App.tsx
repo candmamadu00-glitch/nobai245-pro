@@ -80,7 +80,7 @@ const AppTheme = {
 
 function Rotas() {
   const { user, loading } = useAuth();
-  const isMerchantSubdomain = typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com';
+  const isMerchantSubdomain = typeof window !== 'undefined' && (window.location?.hostname === 'lojas.nobai245.com' || window.location?.pathname?.startsWith('/lojas'));
   const { t } = useTranslation();
   const [isOnboarded, setIsOnboarded] = useState<boolean | null>(null);
 
@@ -142,7 +142,7 @@ function Rotas() {
     let isMounted = true;
     async function checkOnboarding() {
       try {
-        const isMerchantHost = typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com';
+        const isMerchantHost = typeof window !== 'undefined' && (window.location?.hostname === 'lojas.nobai245.com' || window.location?.pathname?.startsWith('/lojas'));
         const completed = await AsyncStorage.getItem('@bai245:onboarding_complete');
         if (isMerchantHost && typeof document !== 'undefined') { document.title = 'Nô Bai Lojas — Portal do Parceiro'; }
         if (isMounted) setIsOnboarded(isMerchantHost ? true : completed === 'true');
