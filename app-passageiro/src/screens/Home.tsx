@@ -4035,7 +4035,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4057,7 +4057,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4078,7 +4078,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4100,7 +4100,7 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('MarketplaceHub')}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4128,7 +4128,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4153,7 +4153,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4171,7 +4171,7 @@ const handleOpenChat = () => {
                       onPress={() => setIsGuestModalVisible(true)}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4189,7 +4189,7 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('SafetyCenter')}
                       style={{
                         flex: 1,
-                        backgroundColor: '#1E293B',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -6827,7 +6827,8 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   bottomSheet: {
-    backgroundColor: 'rgba(15, 23, 42, 0.97)',
+    backgroundColor: 'rgba(15, 23, 42, 0.54)',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(26px) saturate(170%)', WebkitBackdropFilter: 'blur(26px) saturate(170%)' } as any) : {}),
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 18,
@@ -6859,7 +6860,7 @@ const styles = StyleSheet.create({
   mainSearchInput: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     paddingHorizontal: 16,
     paddingVertical: 15,
     borderRadius: 20,
@@ -7115,7 +7116,7 @@ const styles = StyleSheet.create({
   driverCardCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     padding: 15,
     borderRadius: 22,
     borderWidth: 1.5,
@@ -7160,7 +7161,7 @@ const styles = StyleSheet.create({
   },
   actionBtnSecondary: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     paddingVertical: 13,
     borderRadius: 16,
     alignItems: 'center',
@@ -7431,7 +7432,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.16)',
     alignItems: 'center',
@@ -7764,7 +7765,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },

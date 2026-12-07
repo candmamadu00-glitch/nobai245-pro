@@ -80,6 +80,7 @@ const AppTheme = {
 
 function Rotas() {
   const { user, loading } = useAuth();
+  const isMerchantSubdomain = typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com';
   const { t } = useTranslation();
   const [isOnboarded, setIsOnboarded] = useState<boolean | null>(null);
 
@@ -168,7 +169,7 @@ function Rotas() {
 
   return (
     <Stack.Navigator
-      initialRouteName={user ? (typeof window !== 'undefined' && window.location?.hostname === 'lojas.nobai245.com' ? 'MerchantPortal' : 'Home') : undefined}
+      initialRouteName={user ? (isMerchantSubdomain ? 'MerchantPortal' : 'Home') : undefined}
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
@@ -178,6 +179,7 @@ function Rotas() {
     >
       {user ? (
         <Stack.Group>
+          {isMerchantSubdomain && <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: 'Nô Bai Lojas — Portal do Parceiro' }} />}
           <Stack.Screen name="Home" component={Home} />
           <Stack.Screen name="Profile" component={Profile} />
           <Stack.Screen name="Wallet" component={Wallet} />
@@ -189,7 +191,7 @@ function Rotas() {
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
           <Stack.Screen name="MarketplaceHub" component={MarketplaceHub} />
-          <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: "Nô Bai Lojas — Portal do Parceiro" }} />
+          {!isMerchantSubdomain && <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: 'Nô Bai Lojas — Portal do Parceiro' }} />}
         </Stack.Group>
       ) : (
         <Stack.Group screenOptions={{ animation: 'fade' }}>
@@ -216,7 +218,7 @@ function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ErrorBoundary>
         <NavigationContainer ref={navigationRef} theme={AppTheme}>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <AuthProvider>
             <RideProvider>
               <Rotas />

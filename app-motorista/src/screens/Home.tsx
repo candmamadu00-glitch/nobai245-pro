@@ -2981,68 +2981,62 @@ export function Home() {
       {/* 📊 HEADER SUPERIOR FLUTUANTE */}
       <View style={[styles.headerContainer, { top: topHeaderInset }]} pointerEvents="box-none">
         <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={[styles.statusPill, isOnline ? styles.pillOnline : styles.pillOffline]}
-            onPress={isOnline ? stopTracking : startTracking}
-            disabled={rideState !== 'idle' || isLoading}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.statusDot, isOnline ? styles.dotGreen : styles.dotRed]} />
-            <Text style={[styles.statusPillText, { color: isOnline ? '#0F172A' : '#FFFFFF' }]}>
-              {isOnline ? t('online', 'Online') : t('offline', 'Offline')}
-            </Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <TouchableOpacity
+              style={[styles.statusPill, isOnline ? styles.pillOnline : styles.pillOffline]}
+              onPress={isOnline ? stopTracking : startTracking}
+              disabled={rideState !== 'idle' || isLoading}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.statusDot, isOnline ? styles.dotGreen : styles.dotRed]} />
+              <Text
+                numberOfLines={1}
+                style={[styles.statusPillText, { color: isOnline ? '#0F172A' : '#FFFFFF' }]}
+              >
+                {isOnline ? t('online', 'Online') : t('offline', 'Offline')}
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity style={styles.earningsPill} onPress={() => navigation.navigate('Earnings')} activeOpacity={0.85}>
-            <Ionicons name="wallet-outline" size={15} color="#10B981" />
-            <Text style={styles.earningsPillText}>{formatCurrency(todayEarnings)} XOF</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.earningsPill, { flexShrink: 1 }]}
+              onPress={() => navigation.navigate('Earnings')}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="wallet-outline" size={15} color="#10B981" />
+              <Text numberOfLines={1} style={styles.earningsPillText}>
+                {formatCurrency(todayEarnings)} XOF
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-          <TouchableOpacity
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: '#1E293B',
-              borderWidth: 1,
-              borderColor: 'rgba(250, 204, 21, 0.45)',
-              paddingHorizontal: 10,
-              paddingVertical: 7,
-              borderRadius: 99,
-              gap: 5,
-            }}
-            onPress={() => navigation.navigate('StoreDeliveries')}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="bag-handle" size={14} color="#FACC15" />
-            <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800' }}>Lojas</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <TouchableOpacity
+              style={[
+                styles.voiceToggleHeaderBtn,
+                { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : '#1E293B' }
+              ]}
+              onPress={toggleVoiceAssist}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name={isVoiceAssistEnabled ? 'volume-high' : 'volume-mute'}
+                size={18}
+                color={isVoiceAssistEnabled ? '#0F172A' : '#94A3B8'}
+              />
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[
-              styles.voiceToggleHeaderBtn,
-              { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : '#1E293B' }
-            ]}
-            onPress={toggleVoiceAssist}
-            activeOpacity={0.85}
-          >
-            <Ionicons
-              name={isVoiceAssistEnabled ? "volume-high" : "volume-mute"}
-              size={18}
-              color={isVoiceAssistEnabled ? "#0F172A" : "#94A3B8"}
-            />
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.filterPill} onPress={() => setShowFilterModal(true)} activeOpacity={0.85}>
+              <Ionicons name="options-outline" size={18} color="#EAB308" />
+            </TouchableOpacity>
 
-          <TouchableOpacity style={styles.filterPill} onPress={() => setShowFilterModal(true)} activeOpacity={0.85}>
-            <Ionicons name="options-outline" size={18} color="#EAB308" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.profilePill} onPress={() => navigation.navigate('Profile')} activeOpacity={0.85}>
-            {profileImageUrl ? (
-              <Image source={{ uri: profileImageUrl }} style={styles.headerProfileImage} />
-            ) : (
-              <Ionicons name="person-circle-outline" size={24} color="#EAB308" />
-            )}
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.profilePill} onPress={() => navigation.navigate('Profile')} activeOpacity={0.85}>
+              {profileImageUrl ? (
+                <Image source={{ uri: profileImageUrl }} style={styles.headerProfileImage} />
+              ) : (
+                <Ionicons name="person-circle-outline" size={24} color="#EAB308" />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         {isLowBattery && !isRideActive && (
@@ -3170,61 +3164,119 @@ export function Home() {
                   </TouchableOpacity>
                 )}
 
-                                {/* 🧭 TELEMETRIA & ATALHOS 3D DO TURNO */}
-                <View style={{ flexDirection: 'row', gap: 8, width: '100%', marginTop: 12 }}>
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('Wallet')}
-                    activeOpacity={0.85}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#1E293B',
-                      borderRadius: 18,
-                      paddingVertical: 10,
-                      paddingHorizontal: 6,
-                      alignItems: 'center',
-                      borderWidth: 1,
-                      borderColor: 'rgba(234, 179, 8, 0.32)',
-                    }}
-                  >
-                    <Illustration3D type="wallet" size={40} />
-                    <Text style={{ color: '#FACC15', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Carteira</Text>
-                  </TouchableOpacity>
+                                {/* 🧭 TELEMETRIA & ATALHOS 3D DO TURNO (GRADE 2x2) */}
+                <View style={{ width: '100%', gap: 10, marginTop: 14 }}>
+                  <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate('StoreDeliveries')}
+                      activeOpacity={0.85}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        borderRadius: 16,
+                        paddingVertical: 11,
+                        paddingHorizontal: 12,
+                        gap: 10,
+                        borderWidth: 1,
+                        borderColor: 'rgba(250, 204, 21, 0.42)',
+                      }}
+                    >
+                      <Illustration3D type="parcel" size={36} />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ color: '#FACC15', fontSize: 13, fontWeight: '800' }}>
+                          Entregas Lojas
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
+                          Food & Shop
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('Earnings')}
-                    activeOpacity={0.85}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#1E293B',
-                      borderRadius: 18,
-                      paddingVertical: 10,
-                      paddingHorizontal: 6,
-                      alignItems: 'center',
-                      borderWidth: 1,
-                      borderColor: 'rgba(16, 185, 129, 0.32)',
-                    }}
-                  >
-                    <Illustration3D type="chart" size={40} />
-                    <Text style={{ color: '#34D399', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Ganhos 7d</Text>
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate('Wallet')}
+                      activeOpacity={0.85}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        borderRadius: 16,
+                        paddingVertical: 11,
+                        paddingHorizontal: 12,
+                        gap: 10,
+                        borderWidth: 1,
+                        borderColor: 'rgba(234, 179, 8, 0.28)',
+                      }}
+                    >
+                      <Illustration3D type="wallet" size={36} />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ color: '#FDE047', fontSize: 13, fontWeight: '800' }}>
+                          Carteira
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
+                          Saldo & Recarga
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
 
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('SafetyCenter')}
-                    activeOpacity={0.85}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#1E293B',
-                      borderRadius: 18,
-                      paddingVertical: 10,
-                      paddingHorizontal: 6,
-                      alignItems: 'center',
-                      borderWidth: 1,
-                      borderColor: 'rgba(56, 189, 248, 0.32)',
-                    }}
-                  >
-                    <Illustration3D type="shield" size={40} />
-                    <Text style={{ color: '#7DD3FC', fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>Segurança</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate('Earnings')}
+                      activeOpacity={0.85}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        borderRadius: 16,
+                        paddingVertical: 11,
+                        paddingHorizontal: 12,
+                        gap: 10,
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.32)',
+                      }}
+                    >
+                      <Illustration3D type="chart" size={36} />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ color: '#34D399', fontSize: 13, fontWeight: '800' }}>
+                          Ganhos 7d
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
+                          Resumo semanal
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate('SafetyCenter')}
+                      activeOpacity={0.85}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        borderRadius: 16,
+                        paddingVertical: 11,
+                        paddingHorizontal: 12,
+                        gap: 10,
+                        borderWidth: 1,
+                        borderColor: 'rgba(56, 189, 248, 0.32)',
+                      }}
+                    >
+                      <Illustration3D type="shield" size={36} />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ color: '#7DD3FC', fontSize: 13, fontWeight: '800' }}>
+                          Segurança
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
+                          Central SOS
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
             )}
@@ -4030,7 +4082,7 @@ const styles = StyleSheet.create({
     borderColor: '#CA8A04',
   },
   pillOffline: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderColor: '#334155',
   },
   statusDot: {
@@ -4134,7 +4186,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -4167,7 +4219,7 @@ const styles = StyleSheet.create({
   audioRecordButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderRadius: 22,
@@ -4361,7 +4413,7 @@ const styles = StyleSheet.create({
   passengerProfileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     padding: 14,
     borderRadius: 20,
     borderWidth: 1,
@@ -4377,7 +4429,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1.5,
     borderColor: 'rgba(234, 179, 8, 0.55)',
     alignItems: 'center',
@@ -4742,7 +4794,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   filterModalCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -4795,7 +4847,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   newRequestCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -4865,7 +4917,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     justifyContent: 'center',
     alignItems: 'center',
   },

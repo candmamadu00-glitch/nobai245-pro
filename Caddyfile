@@ -35,7 +35,7 @@
     }
 }
 
-{$PASSENGER_DOMAIN:app.nobai245.com} {
+{$PASSENGER_DOMAIN:app.nobai245.com}, lojas.nobai245.com {
     encode gzip zstd
 
     header {

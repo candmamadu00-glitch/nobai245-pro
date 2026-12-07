@@ -2,22 +2,44 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import {
   Store,
-  Award,
-  ShoppingBag,
-  DollarSign,
   CheckCircle2,
   XCircle,
   Plus,
   RefreshCw,
   Phone,
   MapPin,
+  Clock,
+  ShieldCheck,
+  AlertTriangle,
+  Eye,
+  Percent,
 } from 'lucide-react';
+
+const glassPanel: React.CSSProperties = {
+  background: 'rgba(15, 23, 42, 0.56)',
+  backdropFilter: 'blur(20px)',
+  WebkitBackdropFilter: 'blur(20px)',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
+  boxShadow: '0 10px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.10)',
+  borderRadius: 18,
+};
+
+const glassSubCard: React.CSSProperties = {
+  background: 'rgba(30, 41, 59, 0.45)',
+  backdropFilter: 'blur(14px)',
+  WebkitBackdropFilter: 'blur(14px)',
+  border: '1px solid rgba(255, 255, 255, 0.10)',
+  borderRadius: 14,
+  padding: '14px 16px',
+};
 
 export function MarketplaceAdmin() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'stores' | 'brands' | 'orders' | 'payouts'>('stores');
+  const [storeFilter, setStoreFilter] = useState<'ALL' | 'PENDING' | 'APPROVED'>('ALL');
   const [stats, setStats] = useState<any>({
     totalStores: 0,
+    pendingApproval: 0,
     openStores: 0,
     totalBrands: 0,
     totalOrders: 0,
@@ -28,6 +50,7 @@ export function MarketplaceAdmin() {
   const [brands, setBrands] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [payouts, setPayouts] = useState<any[]>([]);
+  const [inspectStore, setInspectStore] = useState<any | null>(null);
 
   // Nova Marca Oficial
   const [brandName, setBrandName] = useState('');
@@ -57,14 +80,22 @@ export function MarketplaceAdmin() {
     loadOverview();
   }, [loadOverview]);
 
-  const handleToggleApprove = async (store: any) => {
+  const handleToggleApprove = async (store: any, targetState?: boolean) => {
+    const nextApproved = typeof targetState === 'boolean' ? targetState : !store.isApproved;
+    const msg = nextApproved
+      ? `Aprovar e publicar "${store.name}" para todos os clientes do Nô Bai 245?`
+      : `Suspender "${store.name}" e ocultá-la dos clientes?`;
+    if (!window.confirm(msg)) return;
     try {
       await api.patch(`/marketplace/admin/stores/${store.id}/approve`, {
-        isApproved: !store.isApproved,
+        isApproved: nextApproved,
       });
+      if (inspectStore?.id === store.id) {
+        setInspectStore({ ...inspectStore, isApproved: nextApproved });
+      }
       loadOverview();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Erro ao atualizar loja.');
+      alert(err?.response?.data?.error || 'Erro ao atualizar status da loja.');
     }
   };
 
@@ -118,63 +149,147 @@ export function MarketplaceAdmin() {
     }
   };
 
+  const pendingStores = stores.filter((s) => !s.isApproved);
+  const displayedStores = stores.filter((s) => {
+    if (storeFilter === 'PENDING') return !s.isApproved;
+    if (storeFilter === 'APPROVED') return !!s.isApproved;
+    return true;
+  });
+
   return (
-    <div style={{ padding: '24px', color: '#F8FAFC' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
+    <div
+      style={{
+        padding: '24px',
+        color: '#F8FAFC',
+        minHeight: '100vh',
+        background:
+          'radial-gradient(circle at 12% 10%, rgba(250, 204, 21, 0.10), transparent 35%), radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.12), transparent 38%), linear-gradient(145deg, #070D19 0%, #0F172A 55%, #09111E 100%)',
+      }}
+    >
+      {/* Cabeçalho Glass */}
+      <div
+        style={{
+          ...glassPanel,
+          padding: '20px 24px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 20,
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Store size={26} color="#FACC15" />
-            Nô Bai Food & Shop — Lojas e Marcas
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Store size={25} color="#FACC15" />
+            Nô Bai Food & Shop — Governança de Lojas e Restaurantes
           </h1>
-          <p style={{ color: '#94A3B8', margin: '4px 0 0', fontSize: 14 }}>
-            Gestão independente de restaurantes, mercados, farmácias, grandes marcas e repasses em Bissau.
+          <p style={{ color: '#94A3B8', margin: '4px 0 0', fontSize: 13 }}>
+            Aprovação obrigatória de novos estabelecimentos, inspeção de catálogos, grandes marcas e repasses em Bissau.
           </p>
         </div>
         <button
           onClick={loadOverview}
           style={{
-            background: '#1E293B',
+            background: 'rgba(255, 255, 255, 0.08)',
+            backdropFilter: 'blur(12px)',
             color: '#F8FAFC',
-            border: '1px solid #334155',
-            borderRadius: 10,
+            border: '1px solid rgba(255, 255, 255, 0.16)',
+            borderRadius: 12,
             padding: '10px 16px',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            fontWeight: 600,
+            fontWeight: 700,
           }}
         >
-          <RefreshCw size={16} /> Atualizar
+          <RefreshCw size={15} /> Atualizar
         </button>
       </div>
 
-      {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={cardStyle}>
-          <span style={kpiLabel}>Lojas Cadastradas</span>
-          <strong style={kpiValue}>{stats.totalStores || 0} ({stats.openStores || 0} abertas)</strong>
+      {/* Alerta de Aprovação Pendente */}
+      {pendingStores.length > 0 && (
+        <div
+          style={{
+            background: 'rgba(245, 158, 11, 0.14)',
+            backdropFilter: 'blur(18px)',
+            border: '1px solid rgba(251, 191, 36, 0.45)',
+            borderRadius: 16,
+            padding: '14px 20px',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <AlertTriangle size={22} color="#FBBF24" />
+            <div>
+              <strong style={{ color: '#FDE047', fontSize: 15 }}>
+                {pendingStores.length} {pendingStores.length === 1 ? 'estabelecimento aguardando aprovação' : 'estabelecimentos aguardando aprovação'}
+              </strong>
+              <div style={{ color: '#CBD5E1', fontSize: 12.5 }}>
+                Nenhuma loja nova aparece para os clientes até que você revise e aprove neste painel.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setTab('stores');
+              setStoreFilter('PENDING');
+            }}
+            style={{
+              background: '#FACC15',
+              color: '#0F172A',
+              border: 'none',
+              borderRadius: 10,
+              padding: '9px 16px',
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Revisar Pendentes ({pendingStores.length})
+          </button>
         </div>
-        <div style={cardStyle}>
-          <span style={kpiLabel}>Marcas Verificadas</span>
-          <strong style={kpiValue}>{stats.totalBrands || 0}</strong>
+      )}
+
+      {/* KPIs Glassmorphism */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: 14, marginBottom: 22 }}>
+        <div style={glassSubCard}>
+          <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Aguardando Aprovação</span>
+          <strong style={{ display: 'block', fontSize: 22, fontWeight: 900, color: pendingStores.length > 0 ? '#FBBF24' : '#4ADE80', marginTop: 4 }}>
+            {pendingStores.length}
+          </strong>
         </div>
-        <div style={cardStyle}>
-          <span style={kpiLabel}>Pedidos Totais</span>
-          <strong style={kpiValue}>{stats.totalOrders || 0}</strong>
+        <div style={glassSubCard}>
+          <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Lojas Aprovadas / Abertas</span>
+          <strong style={{ display: 'block', fontSize: 20, fontWeight: 800, marginTop: 4 }}>
+            {stores.filter((s) => s.isApproved).length} ({stats.openStores || 0} abertas)
+          </strong>
         </div>
-        <div style={cardStyle}>
-          <span style={kpiLabel}>Volume Entregue (GMV)</span>
-          <strong style={{ ...kpiValue, color: '#4ADE80' }}>{Number(stats.gmvXof || 0).toLocaleString('pt-PT')} XOF</strong>
+        <div style={glassSubCard}>
+          <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Pedidos Totais</span>
+          <strong style={{ display: 'block', fontSize: 20, fontWeight: 800, marginTop: 4 }}>{stats.totalOrders || 0}</strong>
         </div>
-        <div style={cardStyle}>
-          <span style={kpiLabel}>Receita Comissão Nô Bai</span>
-          <strong style={{ ...kpiValue, color: '#FACC15' }}>{Number(stats.platformCommissionXof || 0).toLocaleString('pt-PT')} XOF</strong>
+        <div style={glassSubCard}>
+          <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Volume Entregue (GMV)</span>
+          <strong style={{ display: 'block', fontSize: 20, fontWeight: 800, color: '#4ADE80', marginTop: 4 }}>
+            {Number(stats.gmvXof || 0).toLocaleString('pt-PT')} XOF
+          </strong>
+        </div>
+        <div style={glassSubCard}>
+          <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Receita Comissão Nô Bai</span>
+          <strong style={{ display: 'block', fontSize: 20, fontWeight: 800, color: '#FACC15', marginTop: 4 }}>
+            {Number(stats.platformCommissionXof || 0).toLocaleString('pt-PT')} XOF
+          </strong>
         </div>
       </div>
 
-      {/* Navegação por Abas */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+      {/* Abas Principais */}
+      <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap' }}>
         {[
           { id: 'stores', label: `Estabelecimentos (${stores.length})` },
           { id: 'brands', label: `Grandes Marcas (${brands.length})` },
@@ -186,12 +301,13 @@ export function MarketplaceAdmin() {
             onClick={() => setTab(t.id as any)}
             style={{
               padding: '10px 18px',
-              borderRadius: 10,
-              border: 'none',
+              borderRadius: 12,
+              border: tab === t.id ? '1px solid #FACC15' : '1px solid rgba(255,255,255,0.12)',
               cursor: 'pointer',
               fontWeight: 700,
-              background: tab === t.id ? '#FACC15' : '#1E293B',
-              color: tab === t.id ? '#0F172A' : '#CBD5E1',
+              backdropFilter: 'blur(12px)',
+              background: tab === t.id ? '#FACC15' : 'rgba(30, 41, 59, 0.45)',
+              color: tab === t.id ? '#0F172A' : '#E2E8F0',
             }}
           >
             {t.label}
@@ -200,210 +316,482 @@ export function MarketplaceAdmin() {
       </div>
 
       {loading ? (
-        <div style={{ padding: 40, textAlign: 'center', color: '#94A3B8' }}>Carregando dados do Marketplace...</div>
+        <div style={{ ...glassPanel, padding: 40, textAlign: 'center', color: '#94A3B8' }}>Carregando dados do Marketplace...</div>
       ) : tab === 'stores' ? (
-        <div style={tableWrap}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #334155', textAlign: 'left', color: '#94A3B8', fontSize: 12 }}>
-                <th style={thStyle}>Loja / Restaurante</th>
-                <th style={thStyle}>Segmento</th>
-                <th style={thStyle}>Bairro & WhatsApp</th>
-                <th style={thStyle}>Comissão</th>
-                <th style={thStyle}>Saldo Carteira</th>
-                <th style={thStyle}>Status</th>
-                <th style={thStyle}>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stores.length === 0 ? (
-                <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94A3B8' }}>Nenhuma loja cadastrada ainda.</td></tr>
-              ) : (
-                stores.map((s) => (
-                  <tr key={s.id} style={{ borderBottom: '1px solid #1E293B', fontSize: 14 }}>
-                    <td style={tdStyle}>
-                      <strong>{s.name}</strong>
-                      <div style={{ fontSize: 12, color: '#94A3B8' }}>Dono: {s.ownerName} • {s._count?.products || 0} produtos</div>
-                    </td>
-                    <td style={tdStyle}>{s.vertical}</td>
-                    <td style={tdStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={13} /> {s.neighborhood}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#4ADE80', fontSize: 12 }}><Phone size={12} /> {s.whatsappPhone}</div>
-                    </td>
-                    <td style={tdStyle}>
-                      <button onClick={() => handleUpdateCommission(s)} style={chipBtn}>
-                        {Number(s.commissionRate || 12)}% ✎
-                      </button>
-                    </td>
-                    <td style={tdStyle}><strong>{Number(s.walletBalanceXof || 0).toLocaleString('pt-PT')} XOF</strong></td>
-                    <td style={tdStyle}>
-                      <span style={{
-                        padding: '4px 10px',
-                        borderRadius: 99,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        background: s.isApproved ? 'rgba(34,197,94,0.18)' : 'rgba(239,68,68,0.18)',
-                        color: s.isApproved ? '#4ADE80' : '#F87171',
-                      }}>
-                        {s.isApproved ? (s.isOpen ? 'Ativa • Aberta' : 'Ativa • Fechada') : 'Pendente'}
-                      </span>
-                    </td>
-                    <td style={tdStyle}>
-                      <button
-                        onClick={() => handleToggleApprove(s)}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: 8,
-                          border: 'none',
-                          cursor: 'pointer',
-                          fontWeight: 700,
-                          fontSize: 12,
-                          background: s.isApproved ? '#334155' : '#22C55E',
-                          color: s.isApproved ? '#F87171' : '#0F172A',
-                        }}
-                      >
-                        {s.isApproved ? 'Suspender' : 'Aprovar'}
-                      </button>
+        <div style={{ ...glassPanel, padding: 18 }}>
+          {/* Filtro Rápido Aprovadas / Pendentes */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+            {[
+              { id: 'ALL', label: `Todas (${stores.length})` },
+              { id: 'PENDING', label: `Pendentes de Aprovação (${pendingStores.length})` },
+              { id: 'APPROVED', label: `Aprovadas no Ar (${stores.filter((s) => s.isApproved).length})` },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setStoreFilter(f.id as any)}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: 99,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: storeFilter === f.id ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.45)',
+                  color: storeFilter === f.id ? '#FACC15' : '#CBD5E1',
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', textAlign: 'left', color: '#94A3B8', fontSize: 12 }}>
+                  <th style={{ padding: '12px 14px' }}>Estabelecimento</th>
+                  <th style={{ padding: '12px 14px' }}>Segmento</th>
+                  <th style={{ padding: '12px 14px' }}>Local & Contato</th>
+                  <th style={{ padding: '12px 14px' }}>Comissão</th>
+                  <th style={{ padding: '12px 14px' }}>Status Aprovação</th>
+                  <th style={{ padding: '12px 14px' }}>Ações Administrativas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayedStores.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 28, textAlign: 'center', color: '#94A3B8' }}>
+                      Nenhum estabelecimento encontrado neste filtro.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  displayedStores.map((s) => (
+                    <tr key={s.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.07)', fontSize: 14 }}>
+                      <td style={{ padding: '14px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          {s.logoUrl ? (
+                            <img
+                              src={s.logoUrl}
+                              alt={s.name}
+                              style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.18)' }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: 44,
+                                height: 44,
+                                borderRadius: 12,
+                                background: 'rgba(250, 204, 21, 0.15)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: '#FACC15',
+                                fontWeight: 800,
+                              }}
+                            >
+                              {String(s.name || 'L').slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <strong style={{ color: '#F8FAFC', fontSize: 15 }}>{s.name}</strong>
+                            <div style={{ fontSize: 12, color: '#94A3B8' }}>
+                              Proprietário: {s.ownerName} • {s._count?.products || 0} produtos
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.08)', fontSize: 12, fontWeight: 700 }}>
+                          {s.vertical}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px', fontSize: 12.5 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#E2E8F0' }}>
+                          <MapPin size={13} color="#FACC15" /> {s.neighborhood} — {s.address}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#94A3B8', marginTop: 3 }}>
+                          <Phone size={13} color="#4ADE80" /> WhatsApp: {s.whatsappPhone} • {s.payoutProvider}
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <button
+                          onClick={() => handleUpdateCommission(s)}
+                          style={{
+                            background: 'rgba(255,255,255,0.08)',
+                            border: '1px solid rgba(255,255,255,0.15)',
+                            color: '#FACC15',
+                            borderRadius: 8,
+                            padding: '5px 10px',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <Percent size={12} /> {Number(s.commissionRate || 12)}%
+                        </button>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        {s.isApproved ? (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '5px 11px',
+                              borderRadius: 99,
+                              background: 'rgba(34, 197, 94, 0.18)',
+                              border: '1px solid rgba(74, 222, 128, 0.35)',
+                              color: '#4ADE80',
+                              fontSize: 12,
+                              fontWeight: 800,
+                            }}
+                          >
+                            <ShieldCheck size={14} /> APROVADA NO AR
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '5px 11px',
+                              borderRadius: 99,
+                              background: 'rgba(245, 158, 11, 0.20)',
+                              border: '1px solid rgba(251, 191, 36, 0.45)',
+                              color: '#FBBF24',
+                              fontSize: 12,
+                              fontWeight: 800,
+                            }}
+                          >
+                            <Clock size={14} /> AGUARDANDO APROVAÇÃO
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button
+                            onClick={() => setInspectStore(s)}
+                            style={{
+                              background: 'rgba(56, 189, 248, 0.16)',
+                              border: '1px solid rgba(56, 189, 248, 0.35)',
+                              color: '#7DD3FC',
+                              borderRadius: 9,
+                              padding: '7px 11px',
+                              cursor: 'pointer',
+                              fontWeight: 700,
+                              fontSize: 12,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                            }}
+                          >
+                            <Eye size={14} /> Catálogo
+                          </button>
+
+                          {!s.isApproved ? (
+                            <button
+                              onClick={() => handleToggleApprove(s, true)}
+                              style={{
+                                background: '#22C55E',
+                                border: 'none',
+                                color: '#052E16',
+                                borderRadius: 9,
+                                padding: '7px 13px',
+                                cursor: 'pointer',
+                                fontWeight: 800,
+                                fontSize: 12,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                              }}
+                            >
+                              <CheckCircle2 size={14} /> Aprovar & Publicar
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleToggleApprove(s, false)}
+                              style={{
+                                background: 'rgba(239, 68, 68, 0.16)',
+                                border: '1px solid rgba(248, 113, 113, 0.35)',
+                                color: '#F87171',
+                                borderRadius: 9,
+                                padding: '7px 11px',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                                fontSize: 12,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                              }}
+                            >
+                              <XCircle size={14} /> Suspender
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : tab === 'brands' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 20 }}>
-          <form onSubmit={handleCreateBrand} style={cardStyle}>
-            <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Award size={18} color="#FACC15" /> Cadastrar Grande Marca
-            </h3>
-            <label style={labelStyle}>Nome da Marca / Rede</label>
-            <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="Ex: Supermercado Bissau / Rede..." style={inputStyle} required />
-            <label style={labelStyle}>Segmento Principal</label>
-            <select value={brandVertical} onChange={(e) => setBrandVertical(e.target.value)} style={inputStyle}>
-              <option value="RESTAURANT">Restaurantes</option>
-              <option value="GROCERY">Supermercados</option>
-              <option value="PHARMACY">Farmácias</option>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+          <form onSubmit={handleCreateBrand} style={{ ...glassPanel, padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Cadastrar Grande Marca Oficial</h3>
+            <input
+              value={brandName}
+              onChange={(e) => setBrandName(e.target.value)}
+              placeholder="Nome da Marca (ex: Supermercado Bissau)"
+              style={{
+                width: '100%',
+                padding: '11px 14px',
+                borderRadius: 10,
+                background: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: '#F8FAFC',
+                marginBottom: 10,
+              }}
+            />
+            <select
+              value={brandVertical}
+              onChange={(e) => setBrandVertical(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '11px 14px',
+                borderRadius: 10,
+                background: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: '#F8FAFC',
+                marginBottom: 10,
+              }}
+            >
+              <option value="RESTAURANT">Restaurante</option>
+              <option value="GROCERY">Supermercado</option>
+              <option value="PHARMACY">Farmácia</option>
               <option value="ELECTRONICS">Eletrônicos</option>
               <option value="COSMETICS">Cosméticos</option>
-              <option value="FASHION">Moda & Vestuário</option>
+              <option value="FASHION">Moda</option>
             </select>
-            <label style={labelStyle}>Descrição</label>
-            <input value={brandDesc} onChange={(e) => setBrandDesc(e.target.value)} placeholder="Marca oficial verificada no Nô Bai 245" style={inputStyle} />
-            <button type="submit" disabled={savingBrand} style={primaryBtn}>
-              <Plus size={16} /> {savingBrand ? 'Salvando...' : 'Criar Marca Verificada'}
+            <input
+              value={brandDesc}
+              onChange={(e) => setBrandDesc(e.target.value)}
+              placeholder="Descrição curta (opcional)"
+              style={{
+                width: '100%',
+                padding: '11px 14px',
+                borderRadius: 10,
+                background: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: '#F8FAFC',
+                marginBottom: 14,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={savingBrand}
+              style={{
+                width: '100%',
+                padding: '11px',
+                borderRadius: 10,
+                border: 'none',
+                background: '#FACC15',
+                color: '#0F172A',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <Plus size={16} /> {savingBrand ? 'Salvando...' : 'Adicionar Marca Verificada'}
             </button>
           </form>
 
-          <div style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>Marcas Oficiais Ativas ({brands.length})</h3>
+          <div style={{ ...glassPanel, padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Marcas Verificadas ({brands.length})</h3>
             {brands.length === 0 ? (
-              <p style={{ color: '#94A3B8' }}>Nenhuma marca oficial cadastrada ainda.</p>
+              <p style={{ color: '#94A3B8', fontSize: 13 }}>Nenhuma marca oficial cadastrada.</p>
             ) : (
               brands.map((b) => (
-                <div key={b.id} style={{ padding: 12, borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between' }}>
-                  <div>
-                    <strong>{b.name} ✓</strong>
-                    <div style={{ fontSize: 12, color: '#94A3B8' }}>{b.vertical} • {b.description || 'Rede parceira'}</div>
-                  </div>
-                  <span style={{ color: '#4ADE80', fontSize: 12, fontWeight: 700 }}>VERIFICADA</span>
+                <div key={b.id} style={{ ...glassSubCard, marginBottom: 10 }}>
+                  <strong>{b.name}</strong> <span style={{ color: '#FACC15', fontSize: 12 }}>({b.vertical})</span>
+                  {b.description && <div style={{ color: '#94A3B8', fontSize: 12, marginTop: 4 }}>{b.description}</div>}
                 </div>
               ))
             )}
           </div>
         </div>
       ) : tab === 'orders' ? (
-        <div style={tableWrap}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #334155', textAlign: 'left', color: '#94A3B8', fontSize: 12 }}>
-                <th style={thStyle}>Código</th>
-                <th style={thStyle}>Loja</th>
-                <th style={thStyle}>Cliente</th>
-                <th style={thStyle}>Pagamento</th>
-                <th style={thStyle}>Total / Comissão</th>
-                <th style={thStyle}>PIN Coleta / Entrega</th>
-                <th style={thStyle}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.length === 0 ? (
-                <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94A3B8' }}>Nenhum pedido registrado ainda.</td></tr>
-              ) : (
-                orders.map((o) => (
-                  <tr key={o.id} style={{ borderBottom: '1px solid #1E293B', fontSize: 13 }}>
-                    <td style={tdStyle}><strong>{o.orderCode}</strong></td>
-                    <td style={tdStyle}>{o.store?.name}</td>
-                    <td style={tdStyle}>{o.customerName}<div style={{ fontSize: 11, color: '#94A3B8' }}>{o.deliveryAddress}</div></td>
-                    <td style={tdStyle}>{o.paymentMethod} ({o.paymentStatus})</td>
-                    <td style={tdStyle}>
-                      <strong>{Number(o.totalXof).toLocaleString('pt-PT')} XOF</strong>
-                      <div style={{ fontSize: 11, color: '#FACC15' }}>Taxa App: {Number(o.platformFeeXof).toLocaleString('pt-PT')} XOF</div>
-                    </td>
-                    <td style={tdStyle}>Loja: <strong>{o.pickupPin}</strong> • Cliente: <strong>{o.deliveryPin}</strong></td>
-                    <td style={tdStyle}><span style={{ color: '#FACC15', fontWeight: 700 }}>{o.status}</span></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div style={{ ...glassPanel, padding: 18 }}>
+          <h3 style={{ margin: '0 0 14px', fontSize: 16 }}>Pedidos Recentes ({orders.length})</h3>
+          {orders.length === 0 ? (
+            <p style={{ color: '#94A3B8' }}>Nenhum pedido registrado ainda.</p>
+          ) : (
+            orders.map((o) => (
+              <div key={o.id} style={{ ...glassSubCard, marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong>{o.orderCode}</strong> — {o.store?.name}
+                  <div style={{ fontSize: 12, color: '#94A3B8' }}>
+                    Entrega: {o.deliveryAddress} • Pagamento: {o.paymentMethod}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <strong style={{ color: '#4ADE80' }}>{Number(o.totalXof).toLocaleString('pt-PT')} XOF</strong>
+                  <div style={{ fontSize: 12, color: '#FACC15', fontWeight: 700 }}>{o.status}</div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       ) : (
-        <div style={tableWrap}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #334155', textAlign: 'left', color: '#94A3B8', fontSize: 12 }}>
-                <th style={thStyle}>Loja</th>
-                <th style={thStyle}>Operadora & Telefone</th>
-                <th style={thStyle}>Valor Solicitado</th>
-                <th style={thStyle}>Status</th>
-                <th style={thStyle}>Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payouts.length === 0 ? (
-                <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center', color: '#94A3B8' }}>Nenhuma solicitação de saque pendente.</td></tr>
+        <div style={{ ...glassPanel, padding: 18 }}>
+          <h3 style={{ margin: '0 0 14px', fontSize: 16 }}>Solicitações de Repasse ({payouts.length})</h3>
+          {payouts.length === 0 ? (
+            <p style={{ color: '#94A3B8' }}>Nenhum saque solicitado pelos lojistas ainda.</p>
+          ) : (
+            payouts.map((p) => (
+              <div key={p.id} style={{ ...glassSubCard, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong>{p.store?.name}</strong> — {p.provider} ({p.destinationPhone})
+                  <div style={{ fontSize: 12, color: '#94A3B8' }}>Status: {p.status} {p.reference ? `• Ref: ${p.reference}` : ''}</div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <strong style={{ color: '#4ADE80', fontSize: 16 }}>{Number(p.amountXof).toLocaleString('pt-PT')} XOF</strong>
+                  {p.status !== 'COMPLETED' && (
+                    <button
+                      onClick={() => handleCompletePayout(p.id)}
+                      style={{
+                        background: '#22C55E',
+                        color: '#052E16',
+                        border: 'none',
+                        borderRadius: 9,
+                        padding: '8px 14px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Confirmar Transferência
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Modal Glassmorphism de Inspeção do Catálogo antes de Aprovar */}
+      {inspectStore && (
+        <div
+          onClick={() => setInspectStore(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.72)',
+            backdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            zIndex: 9999,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              ...glassPanel,
+              width: '100%',
+              maxWidth: 680,
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              padding: 24,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 20 }}>{inspectStore.name}</h2>
+                <div style={{ fontSize: 12.5, color: '#94A3B8' }}>
+                  {inspectStore.vertical} • {inspectStore.neighborhood} ({inspectStore.address}) • WhatsApp: {inspectStore.whatsappPhone}
+                </div>
+              </div>
+              <button
+                onClick={() => setInspectStore(null)}
+                style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#F8FAFC', borderRadius: 10, padding: '8px 12px', cursor: 'pointer' }}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <h4 style={{ margin: '12px 0 10px', color: '#FACC15' }}>
+              Produtos Anexados ({inspectStore.products?.length || 0})
+            </h4>
+
+            {(inspectStore.products || []).length === 0 ? (
+              <div style={{ ...glassSubCard, color: '#94A3B8', textAlign: 'center' }}>
+                Esta loja ainda não anexou produtos ao catálogo.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+                {(inspectStore.products || []).map((prod: any) => (
+                  <div key={prod.id} style={glassSubCard}>
+                    {prod.imageUrl && (
+                      <img
+                        src={prod.imageUrl}
+                        alt={prod.name}
+                        style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 10, marginBottom: 8 }}
+                      />
+                    )}
+                    <strong style={{ display: 'block', fontSize: 14 }}>{prod.name}</strong>
+                    {prod.description && <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 3 }}>{prod.description}</div>}
+                    <div style={{ color: '#4ADE80', fontWeight: 800, marginTop: 6 }}>
+                      {Number(prod.priceXof).toLocaleString('pt-PT')} XOF
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+              {!inspectStore.isApproved ? (
+                <button
+                  onClick={() => handleToggleApprove(inspectStore, true)}
+                  style={{
+                    background: '#22C55E',
+                    color: '#052E16',
+                    border: 'none',
+                    borderRadius: 10,
+                    padding: '10px 18px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Aprovar & Liberar Loja Agora
+                </button>
               ) : (
-                payouts.map((p) => (
-                  <tr key={p.id} style={{ borderBottom: '1px solid #1E293B', fontSize: 14 }}>
-                    <td style={tdStyle}><strong>{p.store?.name}</strong></td>
-                    <td style={tdStyle}>{p.provider} • {p.destinationPhone}</td>
-                    <td style={tdStyle}><strong style={{ color: '#4ADE80' }}>{Number(p.amountXof).toLocaleString('pt-PT')} XOF</strong></td>
-                    <td style={tdStyle}>{p.status} {p.reference ? `(${p.reference})` : ''}</td>
-                    <td style={tdStyle}>
-                      {p.status !== 'COMPLETED' ? (
-                        <button onClick={() => handleCompletePayout(p.id)} style={primaryBtn}>
-                          Confirmar Repasse Pago
-                        </button>
-                      ) : (
-                        <span style={{ color: '#4ADE80', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <CheckCircle2 size={15} /> Concluído
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                <button
+                  onClick={() => handleToggleApprove(inspectStore, false)}
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.2)',
+                    border: '1px solid rgba(248, 113, 113, 0.4)',
+                    color: '#F87171',
+                    borderRadius: 10,
+                    padding: '10px 18px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Suspender Publicação
+                </button>
               )}
-            </tbody>
-          </table>
+            </div>
+          </div>
         </div>
       )}
     </div>
   );
 }
-
-const cardStyle: React.CSSProperties = {
-  background: '#0F172A',
-  border: '1px solid #1E293B',
-  borderRadius: 14,
-  padding: 18,
-};
-const kpiLabel: React.CSSProperties = { display: 'block', fontSize: 12, color: '#94A3B8', marginBottom: 6 };
-const kpiValue: React.CSSProperties = { fontSize: 20, fontWeight: 800, color: '#F8FAFC' };
-const tableWrap: React.CSSProperties = { background: '#0F172A', border: '1px solid #1E293B', borderRadius: 14, overflowX: 'auto' };
-const thStyle: React.CSSProperties = { padding: '12px 14px' };
-const tdStyle: React.CSSProperties = { padding: '12px 14px' };
-const chipBtn: React.CSSProperties = { background: '#1E293B', color: '#FACC15', border: '1px solid #334155', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontWeight: 700 };
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, color: '#94A3B8', marginBottom: 6, marginTop: 10 };
-const inputStyle: React.CSSProperties = { width: '100%', background: '#1E293B', border: '1px solid #334155', color: '#F8FAFC', borderRadius: 10, padding: '10px 12px', boxSizing: 'border-box' };
-const primaryBtn: React.CSSProperties = { marginTop: 14, background: '#FACC15', color: '#0F172A', border: 'none', borderRadius: 10, padding: '10px 16px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 };

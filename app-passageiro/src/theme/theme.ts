@@ -26,3 +26,19 @@ export const theme = {
     full: 9999,
   },
 };
+
+export const GLASS_THEME = {
+  backdrop: '#050914',
+  surfaceLight: 'rgba(255, 255, 255, 0.08)',
+  surfaceMedium: 'rgba(15, 23, 42, 0.48)',
+  surfaceStrong: 'rgba(15, 23, 42, 0.68)',
+  borderSubtle: 'rgba(255, 255, 255, 0.14)',
+  borderLuminous: 'rgba(255, 255, 255, 0.24)',
+  borderGold: 'rgba(250, 204, 21, 0.42)',
+  borderEmerald: 'rgba(52, 211, 153, 0.40)',
+  gold: '#FACC15',
+  emerald: '#10B981',
+  textPrimary: '#F8FAFC',
+  textSecondary: '#CBD5E1',
+  textMuted: '#94A3B8',
+};

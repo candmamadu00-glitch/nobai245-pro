@@ -383,7 +383,7 @@ export function StoreDeliveries() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A' },
+  container: { flex: 1, backgroundColor: '#050914' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   heroCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginBottom: 12 },
   emptyCard: {
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 20,
     padding: 28,
     marginTop: 8,
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginTop: 12 },
   emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 6 },
   orderCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 18,
     padding: 15,
     marginBottom: 12,
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   },
   feeText: { color: '#4ADE80', fontWeight: '900', fontSize: 13 },
   routeBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#050914',
     borderRadius: 12,
     padding: 12,
     marginVertical: 12,
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   },
   acceptBtnText: { color: '#0F172A', fontWeight: '900', fontSize: 14 },
   activeCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   paidAlertText: { color: '#86EFAC', fontSize: 12, fontWeight: '700', flex: 1 },
-  locationBox: { backgroundColor: '#0F172A', borderRadius: 14, padding: 14, marginBottom: 12 },
+  locationBox: { backgroundColor: '#050914', borderRadius: 14, padding: 14, marginBottom: 12 },
   locLabel: { color: '#94A3B8', fontSize: 10, fontWeight: '800' },
   locTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800', marginTop: 2 },
   locAddress: { color: '#CBD5E1', fontSize: 12, marginTop: 3 },
@@ -505,11 +505,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   miniBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  itemsBox: { backgroundColor: '#0F172A', borderRadius: 14, padding: 12, marginBottom: 14 },
+  itemsBox: { backgroundColor: '#050914', borderRadius: 14, padding: 12, marginBottom: 14 },
   itemsHeader: { color: '#94A3B8', fontSize: 11, fontWeight: '800', marginBottom: 6 },
   itemLine: { color: '#E2E8F0', fontSize: 13, marginBottom: 3 },
   pinBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#050914',
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   },
   pinTitle: { color: '#FACC15', fontSize: 11, fontWeight: '900', marginBottom: 10 },
   pinInput: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     color: '#F8FAFC',
     fontSize: 28,
     fontWeight: '900',
