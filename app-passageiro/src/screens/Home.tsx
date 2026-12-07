@@ -167,6 +167,8 @@ export interface RideStop {
 
 interface FavoritePlace {
   address: string;
+  neighborhood?: string;
+  referencePoint?: string;
   latitude: number;
   longitude: number;
 }
@@ -645,6 +647,47 @@ export function Home() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [homeLocation, setHomeLocation] = useState<FavoritePlace | null>(null);
+  const [favoriteModalType, setFavoriteModalType] = useState<'home' | 'work' | null>(null);
+  const [favSearchQuery, setFavSearchQuery] = useState('');
+  const [favNeighborhood, setFavNeighborhood] = useState('');
+  const [favReference, setFavReference] = useState('');
+  const [favSelectedCoords, setFavSelectedCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const vehicleSheetPanY = useRef(new Animated.Value(0)).current;
+  const isVehicleSheetMinimizedRef = useRef(false);
+  const [isVehicleSheetMinimized, setIsVehicleSheetMinimized] = useState(false);
+
+  const toggleVehicleSheet = useCallback((minimize?: boolean) => {
+    const nextMin = typeof minimize === 'boolean' ? minimize : !isVehicleSheetMinimizedRef.current;
+    isVehicleSheetMinimizedRef.current = nextMin;
+    setIsVehicleSheetMinimized(nextMin);
+    Animated.spring(vehicleSheetPanY, {
+      toValue: nextMin ? 250 : 0,
+      useNativeDriver: true,
+      tension: 68,
+      friction: 11,
+    }).start();
+  }, [vehicleSheetPanY]);
+
+  const vehicleSheetPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        const base = isVehicleSheetMinimizedRef.current ? 250 : 0;
+        const clamped = Math.max(-20, Math.min(290, base + g.dy));
+        vehicleSheetPanY.setValue(clamped);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 45 || g.vy > 0.45) {
+          toggleVehicleSheet(true);
+        } else if (g.dy < -45 || g.vy < -0.45) {
+          toggleVehicleSheet(false);
+        } else {
+          toggleVehicleSheet(isVehicleSheetMinimizedRef.current);
+        }
+      },
+    })
+  ).current;
   const [workLocation, setWorkLocation] = useState<FavoritePlace | null>(null);
   const [recentSearches, setRecentSearches] = useState<MapboxGeocodingFeature[]>([]);
 
@@ -4806,7 +4849,7 @@ const handleOpenChat = () => {
                                 alignItems: 'center',
                               }}
                             >
-                              <View style={{ alignItems: 'center', minWidth: 56 }}>
+                              <View style={{ alignItems: 'center', minWidth: 44, maxWidth: 64 }}>
                                 <View style={{
                                   width: isCurrent ? 22 : 18,
                                   height: isCurrent ? 22 : 18,
@@ -4940,7 +4983,7 @@ const handleOpenChat = () => {
                 <View style={[
                   styles.driverCardCompact,
                   {
-                    backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                    backgroundColor: 'rgba(15, 23, 42, 0.52)',
                     padding: 14,
                     borderRadius: 18,
                     borderWidth: 1,
@@ -5117,7 +5160,7 @@ const handleOpenChat = () => {
                 <View style={[
                   styles.routeTimelineContainer,
                   {
-                    backgroundColor: 'rgba(30, 41, 59, 0.72)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
                     borderRadius: 18,
                     padding: 13,
                     borderWidth: 1,
@@ -5240,7 +5283,7 @@ const handleOpenChat = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <TouchableOpacity
                 onPress={() => setBookingStep('ADDRESS')}
-                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(30, 41, 59, 0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(15, 23, 42, 0.52)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
               >
                 <Ionicons name="arrow-back" size={20} color="#EAB308" />
               </TouchableOpacity>
@@ -5269,7 +5312,7 @@ const handleOpenChat = () => {
             {/* CARTÃO RESUMO DO TRAJETO */}
             <View style={{
               marginTop: 12,
-              backgroundColor: 'rgba(30, 41, 59, 0.72)',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
               borderRadius: 14,
               padding: 10,
               borderWidth: 1,
@@ -5304,7 +5347,15 @@ const handleOpenChat = () => {
 
               <TouchableOpacity
                 style={[styles.serviceTypeButton, serviceType === 'entrega' && styles.serviceTypeActive]}
-                onPress={() => setServiceType('entrega')}
+                onPress={() => {
+                  setServiceType('entrega');
+                  if (homeLocation && (!dropoffAddress || dropoffAddress.trim().length < 3)) {
+                    const fullAddr = homeLocation.referencePoint ? `${homeLocation.address} (${homeLocation.referencePoint})` : homeLocation.address;
+                    setDropoffAddress(fullAddr);
+                    if (homeLocation.referencePoint) setDropoffReferencePoint(homeLocation.referencePoint);
+                    setDropoffCoords({ latitude: homeLocation.latitude, longitude: homeLocation.longitude });
+                  }
+                }}
               >
                 <Ionicons name="cube" size={17} color={serviceType === 'entrega' ? '#0F172A' : '#94A3B8'} />
                 <Text style={[styles.serviceTypeText, serviceType === 'entrega' && styles.serviceTypeTextActive]}>{t('service_delivery', 'Entrega')}</Text>
@@ -5431,6 +5482,203 @@ const handleOpenChat = () => {
             </View>
           </ScrollView>
         </SafeAreaView>
+      </Modal>
+
+      
+      {/* 🏠 MODAL DE CADASTRO DE MORADIA / TRABALHO SINCRONIZADO COM ADMIN */}
+      <Modal
+        visible={favoriteModalType !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFavoriteModalType(null)}
+      >
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.72)', justifyContent: 'flex-end' }}>
+          <View style={{
+            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            paddingHorizontal: 18,
+            paddingTop: 14,
+            paddingBottom: Math.max((insets?.bottom || 0) + 18, 24),
+            borderTopWidth: 1.5,
+            borderColor: 'rgba(234, 179, 8, 0.35)',
+            maxHeight: '88%',
+          }}>
+            <View style={{ alignItems: 'center', marginBottom: 10 }}>
+              <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAB308', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={favoriteModalType === 'work' ? 'briefcase' : 'home'} size={18} color="#0F172A" />
+                </View>
+                <View>
+                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
+                    {favoriteModalType === 'work' ? 'Cadastrar Endereço de Trabalho' : 'Cadastrar Endereço de Moradia'}
+                  </Text>
+                  <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                    Sincronizado com ruas do Admin e entregas automáticas
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity onPress={() => setFavoriteModalType(null)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={22} color="#CBD5E1" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+              Rua, Avenida ou Bairro (Catálogo Admin ou Manual)
+            </Text>
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: 'rgba(234, 179, 8, 0.35)',
+              paddingHorizontal: 12,
+              marginBottom: 10,
+            }}>
+              <Ionicons name="search" size={16} color="#EAB308" style={{ marginRight: 8 }} />
+              <TextInput
+                value={favSearchQuery}
+                onChangeText={(txt) => {
+                  setFavSearchQuery(txt);
+                  handleMapboxSearch(txt);
+                }}
+                placeholder="Ex: Bairro Militar, Av. Amílcar Cabral..."
+                placeholderTextColor="#64748B"
+                style={{ flex: 1, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 }}
+              />
+              {favSearchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => { setFavSearchQuery(''); setFavSelectedCoords(null); }}>
+                  <Ionicons name="close-circle" size={18} color="#64748B" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Sugestões sincronizadas do banco oficial de ruas/bairros do Admin */}
+            <ScrollView style={{ maxHeight: 150, marginBottom: 10 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {(favSearchQuery.trim().length > 0
+                ? (searchResults.length > 0
+                    ? searchResults
+                    : allBissauPlaces.filter(p => p.description.toLowerCase().includes(favSearchQuery.toLowerCase())))
+                : allBissauPlaces.slice(0, 6)
+              ).slice(0, 6).map((place) => (
+                <TouchableOpacity
+                  key={place.id}
+                  onPress={() => {
+                    setFavSearchQuery(place.description);
+                    setFavNeighborhood(place.description);
+                    setFavSelectedCoords({ latitude: place.latitude, longitude: place.longitude });
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingVertical: 9,
+                    paddingHorizontal: 10,
+                    borderRadius: 12,
+                    backgroundColor: favSearchQuery === place.description ? 'rgba(234, 179, 8, 0.16)' : 'rgba(255,255,255,0.04)',
+                    marginBottom: 6,
+                    gap: 8,
+                  }}
+                >
+                  <Ionicons name="location" size={15} color="#EAB308" />
+                  <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                    {place.description}
+                  </Text>
+                  <Text style={{ color: '#10B981', fontSize: 10, fontWeight: '800' }}>Admin</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+              Ponto de Referência / Casa / Portão (Opcional)
+            </Text>
+            <TextInput
+              value={favReference}
+              onChangeText={setFavReference}
+              placeholder="Ex: Perto da Padaria Central, portão verde nº 12"
+              placeholderTextColor="#64748B"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.14)',
+                color: '#FFFFFF',
+                fontSize: 13.5,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                marginBottom: 10,
+              }}
+            />
+
+            {pickupCoords && (
+              <TouchableOpacity
+                onPress={() => {
+                  setFavSelectedCoords({ latitude: pickupCoords.latitude, longitude: pickupCoords.longitude });
+                  if (!favSearchQuery.trim() && pickupAddress) setFavSearchQuery(pickupAddress);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(16, 185, 129, 0.45)',
+                  borderRadius: 12,
+                  paddingVertical: 9,
+                  marginBottom: 12,
+                  gap: 6,
+                }}
+              >
+                <Ionicons name="locate" size={16} color="#34D399" />
+                <Text style={{ color: '#34D399', fontSize: 12.5, fontWeight: '800' }}>
+                  {favSelectedCoords ? 'Localização GPS vinculada ✓' : 'Vincular minha posição GPS atual'}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              onPress={async () => {
+                const cleanAddr = favSearchQuery.trim();
+                if (!cleanAddr) return;
+                const matchedAdmin = allBissauPlaces.find(
+                  p => p.description.toLowerCase().includes(cleanAddr.toLowerCase()) || cleanAddr.toLowerCase().includes(p.description.toLowerCase())
+                );
+                const coords = favSelectedCoords
+                  || (matchedAdmin ? { latitude: matchedAdmin.latitude, longitude: matchedAdmin.longitude } : null)
+                  || pickupCoords
+                  || { latitude: 11.8636, longitude: -15.5977 };
+
+                const targetType = favoriteModalType || 'home';
+                await saveFavoritePlace(targetType, {
+                  address: cleanAddr,
+                  neighborhood: favNeighborhood || matchedAdmin?.description || cleanAddr,
+                  referencePoint: favReference.trim() || undefined,
+                  latitude: coords.latitude,
+                  longitude: coords.longitude,
+                });
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                setFavoriteModalType(null);
+              }}
+              activeOpacity={0.85}
+              style={{
+                backgroundColor: '#EAB308',
+                borderRadius: 16,
+                paddingVertical: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#0F172A', fontSize: 14.5, fontWeight: '900' }}>
+                Salvar e Sincronizar para Entregas
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* 🌐 MODAL DE IDIOMAS TRANSLÚCIDO */}
@@ -6710,7 +6958,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(11, 18, 34, 0.68)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
@@ -6728,7 +6976,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(11, 18, 34, 0.68)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -6827,7 +7075,7 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   bottomSheet: {
-    backgroundColor: 'rgba(15, 23, 42, 0.54)',
+    backgroundColor: 'rgba(11, 18, 34, 0.50)',
     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(26px) saturate(170%)', WebkitBackdropFilter: 'blur(26px) saturate(170%)' } as any) : {}),
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
@@ -6957,7 +7205,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   pinCardContainer: {
-    backgroundColor: 'rgba(30, 41, 59, 0.92)',
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
     borderRadius: 20,
     padding: 15,
     borderWidth: 1,
@@ -7260,7 +7508,7 @@ const styles = StyleSheet.create({
   categoryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.9)',
+    backgroundColor: 'rgba(15, 23, 42, 0.52)',
     padding: 14,
     borderRadius: 18,
     borderWidth: 1,
@@ -7303,7 +7551,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(11, 18, 34, 0.68)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -7332,7 +7580,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   locationModalCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(11, 18, 34, 0.68)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
@@ -7366,7 +7614,7 @@ const styles = StyleSheet.create({
   menuDrawer: {
     width: '80%',
     height: '100%',
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    backgroundColor: 'rgba(11, 18, 34, 0.68)',
     paddingHorizontal: 20,
     borderRightWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',

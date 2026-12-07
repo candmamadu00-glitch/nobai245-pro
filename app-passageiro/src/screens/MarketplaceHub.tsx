@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -66,6 +67,26 @@ export function MarketplaceHub() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [area, setArea] = useState(BISSAU_AREAS[0]);
   const [addressDetail, setAddressDetail] = useState('');
+  const [savedFavorites, setSavedFavorites] = useState<{ home?: any; work?: any }>({});
+
+  useEffect(() => {
+    AsyncStorage.getItem('@bai245:favorite_places')
+      .then((raw: string | null) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        setSavedFavorites(parsed || {});
+        const fav = parsed?.home;
+        if (fav?.address) {
+          const detailText = fav.referencePoint ? `${fav.address} (${fav.referencePoint})` : fav.address;
+          setAddressDetail((prev) => prev || detailText);
+          const matchedArea = BISSAU_AREAS.find(
+            (a) => fav.address.toLowerCase().includes(a.name.toLowerCase()) || (fav.neighborhood || '').toLowerCase().includes(a.name.toLowerCase())
+          );
+          if (matchedArea) setArea(matchedArea);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [paymentMethod, setPaymentMethod] = useState<'ORANGE_MONEY' | 'CASH'>('ORANGE_MONEY');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [quote, setQuote] = useState<any | null>(null);
@@ -553,6 +574,38 @@ export function MarketplaceHub() {
                 <Text style={[styles.headerTitle, { marginLeft: 12 }]}>Finalizar Pedido</Text>
               </View>
               <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+                {(savedFavorites?.home || savedFavorites?.work) && (
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                    {savedFavorites?.home && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          const h = savedFavorites.home;
+                          setAddressDetail(h.referencePoint ? `${h.address} (${h.referencePoint})` : h.address);
+                          const m = BISSAU_AREAS.find((a) => h.address.toLowerCase().includes(a.name.toLowerCase()));
+                          if (m) setArea(m);
+                        }}
+                        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(234, 179, 8, 0.16)', borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.45)', borderRadius: 12, paddingVertical: 9 }}
+                      >
+                        <Ionicons name="home" size={14} color="#FACC15" />
+                        <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>Usar Minha Casa</Text>
+                      </TouchableOpacity>
+                    )}
+                    {savedFavorites?.work && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          const w = savedFavorites.work;
+                          setAddressDetail(w.referencePoint ? `${w.address} (${w.referencePoint})` : w.address);
+                          const m = BISSAU_AREAS.find((a) => w.address.toLowerCase().includes(a.name.toLowerCase()));
+                          if (m) setArea(m);
+                        }}
+                        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(56, 189, 248, 0.14)', borderWidth: 1, borderColor: 'rgba(56, 189, 248, 0.4)', borderRadius: 12, paddingVertical: 9 }}
+                      >
+                        <Ionicons name="briefcase" size={14} color="#38BDF8" />
+                        <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>Usar Trabalho</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
                 <Text style={styles.fieldLabel}>Bairro de Entrega em Bissau</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                   {BISSAU_AREAS.map((a) => (

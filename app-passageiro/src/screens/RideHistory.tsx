@@ -167,7 +167,7 @@ export function RideHistory() {
       PENDING: { color: '#D97706', bg: '#FFFBEB', text: t('status_pending', 'Pendente') },
       ACCEPTED: { color: '#0284C7', bg: '#F0F9FF', text: t('status_accepted', 'Aceita') },
     };
-    return configs[normalized] || { color: '#475569', bg: '#F1F5F9', text: status || t('status_pending', 'Pendente') };
+    return configs[normalized] || { color: '#94A3B8', bg: '#F1F5F9', text: status || t('status_pending', 'Pendente') };
   }, [t]);
 
   const renderRide = useCallback(({ item }: { item: Ride }) => {
@@ -380,7 +380,7 @@ export function RideHistory() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  container: { flex: 1, backgroundColor: '#0B1222' },
   header: { 
     flexDirection: 'row', 
     alignItems: 'center', 
@@ -426,12 +426,12 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.6, marginBottom: 4 },
   summaryValue: { fontSize: 16.5, fontWeight: '900', color: '#F8FAFC' },
   card: { 
-    backgroundColor: '#FFFFFF', 
+    backgroundColor: 'rgba(255, 255, 255, 0.08)', 
     borderRadius: 22, 
     padding: 16, 
     marginBottom: 14, 
     borderWidth: 1, 
-    borderColor: '#E2E8F0', 
+    borderColor: 'rgba(255, 255, 255, 0.14)', 
     shadowColor: '#0F172A', 
     shadowOffset: { width: 0, height: 4 }, 
     shadowOpacity: 0.05, 
@@ -440,46 +440,46 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dateText: { fontSize: 12.5, color: '#475569', fontWeight: '700', textTransform: 'capitalize' },
+  dateText: { fontSize: 12.5, color: '#94A3B8', fontWeight: '700', textTransform: 'capitalize' },
   statusBadgeContainer: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   statusBadgeText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
   driverSection: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     marginBottom: 14, 
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0B1222',
     padding: 11,
     borderRadius: 15,
     borderWidth: 1, 
-    borderColor: '#E2E8F0' 
+    borderColor: 'rgba(255, 255, 255, 0.14)' 
   },
   driverAvatarFallback: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#E2E8F0', justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: '#EAB308' },
   driverInfo: { marginLeft: 12, flex: 1 },
-  driverName: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
+  driverName: { fontSize: 14.5, fontWeight: '800', color: '#F8FAFC' },
   carInfo: { fontSize: 12, color: '#64748B', marginTop: 2, fontWeight: '600' },
   ratingBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: '#FDE68A' },
   ratingText: { marginLeft: 4, fontSize: 12.5, fontWeight: '800', color: '#B45309' },
   routeContainer: {
     marginBottom: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0B1222',
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   routePoint: { flexDirection: 'row', alignItems: 'flex-start' },
   dotYellow: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#EAB308', marginTop: 4, marginLeft: 2 },
   dotBlack: { width: 10, height: 10, borderRadius: 3, backgroundColor: '#0F172A', marginTop: 4, marginLeft: 2 },
   routeLine: { width: 2, height: 14, backgroundColor: '#CBD5E1', marginLeft: 6, marginVertical: 3 },
   routeMicroLabel: { fontSize: 9.5, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5, marginBottom: 1 },
-  addressText: { fontSize: 13.5, color: '#1E293B', fontWeight: '600' },
+  addressText: { fontSize: 13.5, color: '#F1F5F9', fontWeight: '600' },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   priceLabel: { fontSize: 10.5, color: '#64748B', fontWeight: '700', textTransform: 'uppercase' },
-  priceValue: { fontSize: 17, fontWeight: '900', color: '#0F172A', marginTop: 1 },
+  priceValue: { fontSize: 17, fontWeight: '900', color: '#F8FAFC', marginTop: 1 },
   repeatButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAB308', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, gap: 6 },
-  repeatButtonText: { fontSize: 12.5, fontWeight: '900', color: '#0F172A' },
-  detailsPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', gap: 4 },
-  detailsPillText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  repeatButtonText: { fontSize: 12.5, fontWeight: '900', color: '#F8FAFC' },
+  detailsPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0B1222', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)', gap: 4 },
+  detailsPillText: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 60 },
   emptyIconCircle: {
     width: 82,
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#EAB308',
   },
-  emptyTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 6 },
+  emptyTitle: { fontSize: 18, fontWeight: '900', color: '#F8FAFC', marginBottom: 6 },
   emptyText: { fontSize: 14, color: '#64748B', textAlign: 'center', paddingHorizontal: 36, lineHeight: 20, marginBottom: 20 },
   emptyCtaBtn: {
     flexDirection: 'row',
@@ -503,5 +503,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
   },
-  emptyCtaText: { color: '#0F172A', fontSize: 14, fontWeight: '900' },
+  emptyCtaText: { color: '#F8FAFC', fontSize: 14, fontWeight: '900' },
 });

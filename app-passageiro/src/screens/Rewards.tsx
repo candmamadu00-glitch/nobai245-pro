@@ -186,7 +186,7 @@ export function Rewards() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1A202C' },
+  container: { flex: 1, backgroundColor: '#0B1222' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20 },
   backBtn: { padding: 8 },
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#FFF' },
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   fillBar: { height: '100%', backgroundColor: '#854D0E', borderRadius: 5 },
   progressText: { fontSize: 12, color: '#854D0E', textAlign: 'center', marginTop: 8, fontWeight: '500' },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#FFF', marginBottom: 16 },
-  benefitItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#2D3748', padding: 16, borderRadius: 12, marginBottom: 12 },
+  benefitItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)', padding: 16, borderRadius: 12, marginBottom: 12 },
   benefitText: { color: '#FFF', marginLeft: 12, fontSize: 15, fontWeight: '500' },
-  emptyCard: { backgroundColor: '#2D3748', padding: 20, borderRadius: 12, alignItems: 'center' },
+  emptyCard: { backgroundColor: 'rgba(255, 255, 255, 0.08)', padding: 20, borderRadius: 12, alignItems: 'center' },
   emptyText: { color: '#A0AEC0', fontSize: 14, textAlign: 'center' }
 });

@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   pendingBtnText: { color: '#FFF', fontWeight: '800', fontSize: 12 },
   sectionTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginBottom: 10, marginTop: 6 },
   card: {
-    backgroundColor: '#1E293B', borderRadius: 18, padding: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 18, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', marginBottom: 18,
   },
   label: { color: '#CBD5E1', fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 6 },
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#EAB308', height: 48, borderRadius: 12, marginTop: 6,
   },
-  primaryBtnText: { color: '#0F172A', fontWeight: '900', fontSize: 15 },
+  primaryBtnText: { color: '#F8FAFC', fontWeight: '900', fontSize: 15 },
   secondaryBtn: {
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#334155',
     height: 44, borderRadius: 12, marginTop: 4,
@@ -720,20 +720,20 @@ const styles = StyleSheet.create({
   copyOfficialText: { color: '#EAB308', fontSize: 12, fontWeight: '800' },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   filterChip: {
-    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#1E293B',
+    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center',
   },
   filterChipActive: { backgroundColor: '#EAB308', borderColor: '#EAB308' },
   filterChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
-  filterChipTextActive: { color: '#0F172A', fontWeight: '900' },
+  filterChipTextActive: { color: '#F8FAFC', fontWeight: '900' },
   emptyCard: {
-    backgroundColor: '#1E293B', borderRadius: 16, padding: 24, alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, alignItems: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   emptyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 14, marginTop: 10 },
   emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 4 },
   txItem: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#1E293B',
+    flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14, padding: 14, marginBottom: 10,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
