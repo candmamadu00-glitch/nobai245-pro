@@ -5,7 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../config/prisma';
 import { authenticate } from '../middlewares/authMiddleware';
-import { formatPhoneNumber } from '../services/mobileMoneyService';
+import { formatPhoneNumber, verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
 import {
   slugifyText,
   quoteStoreOrder,
@@ -241,6 +241,27 @@ marketplaceRoutes.get('/orders/:id', authenticate, async (req: Request, res: Res
     res.json({ success: true, order, driver, whatsapp: buildStoreWhatsappNotification(order, order.store, order.items) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
+  }
+});
+
+marketplaceRoutes.get('/orders/:id/payment-status', authenticate, async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.id);
+    const order = await prisma.storeOrder.findUnique({ where: { id: orderId } });
+    if (!order) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    if (order.paymentStatus === 'PAID') {
+      return res.json({ success: true, status: 'SUCCESS', paymentStatus: 'PAID', orderStatus: order.status });
+    }
+    const check = await verifyAndSettlePaymentIntent(order.externalPaymentRef || order.id);
+    const fresh = await prisma.storeOrder.findUnique({ where: { id: orderId } });
+    return res.json({
+      success: true,
+      status: fresh?.paymentStatus === 'PAID' ? 'SUCCESS' : check.status,
+      paymentStatus: fresh?.paymentStatus || order.paymentStatus,
+      orderStatus: fresh?.status || order.status,
+    });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err?.message || 'Erro ao verificar pagamento do pedido.' });
   }
 });
 

@@ -1,3 +1,4 @@
+import { verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
 import { getAdminVapidPublicKey, saveAdminPushSubscription, removeAdminPushSubscription, sendAdminWebPush } from '../services/adminWebPushService';
 import { AdminAssistantController } from '../controllers/AdminAssistantController';
 import { Router } from 'express';
@@ -119,6 +120,28 @@ adminRoutes.post(
   '/finance/recharge', 
   authorizeRole(['SUPER_ADMIN']), 
   (req, res) => adminFinanceController.manualRecharge(req, res)
+);
+
+adminRoutes.post(
+  '/finance/verify-orange/:id',
+  authorizeRole(['SUPER_ADMIN', 'FINANCE']),
+  async (req, res) => {
+    try {
+      const result = await verifyAndSettlePaymentIntent(String(req.params.id));
+      return res.json({
+        success: true,
+        ...result,
+        message:
+          result.status === 'SUCCESS'
+            ? 'Pagamento confirmado pela Orange Money e liquidado com sucesso!'
+            : result.status === 'FAILED'
+            ? 'A Orange Money informou que esta transação falhou ou expirou.'
+            : 'Pagamento ainda aguardando aprovação do cliente na Orange Money.',
+      });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err?.message || 'Erro ao consultar Orange Money.' });
+    }
+  }
 );
 
 adminRoutes.post(

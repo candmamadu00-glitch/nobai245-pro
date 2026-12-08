@@ -418,19 +418,49 @@ export async function verifyTransactionStatus(transactionId: string): Promise<{
     }
   });
 
-  if (!transaction) throw new Error('NOT_FOUND: Transação não localizada no banco de dados.');
+  const intent = await prisma.paymentIntent.findFirst({
+    where: {
+      OR: [
+        { id: isUuid(transactionId) ? transactionId : undefined },
+        { reference: transactionId },
+        { transactionId: isUuid(transactionId) ? transactionId : undefined },
+        { rideId: isUuid(transactionId) ? transactionId : undefined },
+        ...(transaction ? [{ reference: transaction.reference }, { transactionId: transaction.id }] : [])
+      ]
+    },
+    orderBy: { createdAt: 'desc' }
+  });
 
-  const provider = (transaction.paymentMethod || 'ORANGE_MONEY').toString().toUpperCase();
+  if (!transaction && !intent) {
+    throw new Error('NOT_FOUND: Transação ou intenção não localizada no banco de dados.');
+  }
+
+  if (intent?.status === PaymentIntentStatus.SUCCESS || transaction?.status === TransactionStatus.COMPLETED) {
+    const rawOk = (intent?.rawResponse && typeof intent.rawResponse === 'object') ? (intent.rawResponse as any) : {};
+    return { status: 'SUCCESS', ref: transaction?.externalRef || rawOk.txnid || intent?.reference || transactionId };
+  }
+
+  const provider = (transaction?.paymentMethod || intent?.provider || 'ORANGE_MONEY').toString().toUpperCase();
+  const lookupOrderId = intent?.reference || transaction?.reference || transactionId;
+  const lookupAmount = Math.round(Number(intent?.amount || transaction?.amount || 0));
+  const rawMeta = (intent?.rawResponse && typeof intent.rawResponse === 'object') ? (intent.rawResponse as Record<string, any>) : {};
+  const payToken = rawMeta.pay_token ? String(rawMeta.pay_token) : undefined;
 
   try {
     if (provider.includes('ORANGE')) {
       const accessToken = await getOrangeAccessToken();
-      const response = await apiClient.post(`${ORANGE_BASE_URL}/orange-money-webpay/gw/v1/transactionstatus`, 
-        { 
-          order_id: transaction.reference || transactionId, 
-          amount: Math.round(Number(transaction.amount)), 
-          merchant_key: ORANGE_MERCHANT_KEY 
-        },
+      const statusBody: Record<string, any> = {
+        order_id: lookupOrderId,
+        amount: lookupAmount,
+        merchant_key: ORANGE_MERCHANT_KEY,
+      };
+      if (payToken) {
+        statusBody.pay_token = payToken;
+      }
+
+      const response = await apiClient.post(
+        `${ORANGE_BASE_URL}/orange-money-webpay/gw/v1/transactionstatus`,
+        statusBody,
         { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } }
       );
       
@@ -446,7 +476,7 @@ export async function verifyTransactionStatus(transactionId: string): Promise<{
 
     if (provider.includes('MTN') || provider.includes('TELECEL') || provider.includes('MOMO')) {
       const token = await getMtnToken('COLLECTION');
-      const mtnLookupId = toDeterministicUuid(transaction.reference || transactionId);
+      const mtnLookupId = toDeterministicUuid(transaction?.reference || transactionId);
 
       const response = await apiClient.get(`${MTN_BASE_URL}/collection/v1_0/requesttopay/${mtnLookupId}`, 
         { 
@@ -675,6 +705,32 @@ export async function processWebhookConfirmation(
       }
 
       if (intent.rideId) {
+        const failedStoreOrder = await tx.storeOrder.findUnique({
+          where: { id: intent.rideId },
+          include: { items: true },
+        }).catch(() => null);
+
+        if (failedStoreOrder && failedStoreOrder.status === 'PENDING_PAYMENT') {
+          for (const it of failedStoreOrder.items) {
+            if (it.productId) {
+              await tx.storeProduct.updateMany({
+                where: { id: it.productId, stockQuantity: { not: null } },
+                data: { stockQuantity: { increment: it.quantity }, isAvailable: true },
+              }).catch(() => null);
+            }
+          }
+          await tx.storeOrder.update({
+            where: { id: failedStoreOrder.id },
+            data: {
+              status: 'CANCELLED_BY_CUSTOMER',
+              paymentStatus: 'FAILED',
+              cancelledBy: 'CUSTOMER',
+              cancelReason: 'Pagamento Orange Money cancelado ou expirado',
+              cancelledAt: new Date(),
+            },
+          }).catch(() => null);
+        }
+
         await tx.ride.updateMany({
           where: { id: intent.rideId, status: RideStatus.AWAITING_PAYMENT },
           data: { status: RideStatus.CANCELLED, cancellationReason: 'Pagamento recusado no Mobile Money', version: { increment: 1 } }
@@ -724,9 +780,53 @@ export async function processWebhookConfirmation(
       : PaymentMethod.ORANGE_MONEY;
 
     // -------------------------------------------------------------------------
-    // CASO A: PAGAMENTO DE CORRIDA (ESCROW OU ESTORNO SE EXPIRADA)
+    // CASO A: PAGAMENTO DE PEDIDO DE LOJA (MARKETPLACE) OU CORRIDA (ESCROW)
     // -------------------------------------------------------------------------
     if (intent.rideId) {
+      const linkedStoreOrder = await tx.storeOrder.findUnique({
+        where: { id: intent.rideId }
+      });
+
+      if (linkedStoreOrder) {
+        if (linkedStoreOrder.paymentStatus !== 'PAID') {
+          await tx.storeOrder.update({
+            where: { id: linkedStoreOrder.id },
+            data: {
+              paymentStatus: 'PAID',
+              status: linkedStoreOrder.status === 'PENDING_PAYMENT' ? 'AWAITING_STORE' : linkedStoreOrder.status,
+              externalPaymentRef: providerRef,
+              whatsappNotifiedAt: new Date(),
+            }
+          });
+
+          await tx.companyWallet.upsert({
+            where: { id: 'bai245-main-wallet' },
+            update: {
+              balance: { increment: amountNum },
+              totalCollected: { increment: amountNum },
+              version: { increment: 1 }
+            },
+            create: {
+              id: 'bai245-main-wallet',
+              balance: amountNum,
+              totalCollected: amountNum,
+              version: 1
+            }
+          });
+        }
+
+        return {
+          success: true,
+          status: 'STORE_ORDER_PAID',
+          isStoreOrder: true,
+          storeOrderId: linkedStoreOrder.id,
+          storeId: linkedStoreOrder.storeId,
+          orderCode: linkedStoreOrder.orderCode,
+          passengerId: linkedStoreOrder.passengerId,
+          amount: amountNum,
+        };
+      }
+
       const rideActivation = await tx.ride.updateMany({
         where: { id: intent.rideId, status: RideStatus.AWAITING_PAYMENT },
         data: { status: RideStatus.SEARCHING, version: { increment: 1 } }
@@ -901,4 +1001,85 @@ export async function processWebhookConfirmation(
       transactionId: finalTx.id
     };
   });
+}
+
+
+// -----------------------------------------------------------------------------
+// 6. RECONCILIAÇÃO ATIVA (POLLING / ADMIN CHECK -> LIQUIDAÇÃO AUTOMÁTICA)
+// -----------------------------------------------------------------------------
+export async function verifyAndSettlePaymentIntent(referenceOrId: string) {
+  const intent = await prisma.paymentIntent.findFirst({
+    where: {
+      OR: [
+        { reference: referenceOrId },
+        { id: isUuid(referenceOrId) ? referenceOrId : undefined },
+        { transactionId: isUuid(referenceOrId) ? referenceOrId : undefined },
+        { rideId: isUuid(referenceOrId) ? referenceOrId : undefined },
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (!intent) {
+    const txOnly = await prisma.transaction.findFirst({
+      where: {
+        OR: [
+          { id: isUuid(referenceOrId) ? referenceOrId : undefined },
+          { reference: referenceOrId },
+        ],
+      },
+    });
+    if (!txOnly) {
+      return { status: 'NOT_FOUND', settled: false };
+    }
+    const checkTx = await verifyTransactionStatus(txOnly.reference || txOnly.id);
+    return { status: checkTx.status, settled: checkTx.status === 'SUCCESS', reference: txOnly.reference };
+  }
+
+  if (intent.status === PaymentIntentStatus.SUCCESS) {
+    if (intent.rideId) {
+      await prisma.storeOrder.updateMany({
+        where: { id: intent.rideId, paymentStatus: { not: 'PAID' } },
+        data: { paymentStatus: 'PAID', status: 'AWAITING_STORE', whatsappNotifiedAt: new Date() },
+      }).catch(() => null);
+    }
+    return {
+      status: 'SUCCESS',
+      settled: true,
+      reference: intent.reference,
+      rideId: intent.rideId,
+      passengerId: intent.passengerId,
+      driverId: intent.driverId,
+    };
+  }
+
+  const check = await verifyTransactionStatus(intent.reference);
+  if (check.status === 'SUCCESS') {
+    const settlement = await processWebhookConfirmation(
+      intent.reference,
+      'SUCCESS',
+      check.ref || `POLL-${intent.reference}-${Date.now()}`,
+      { source: 'ACTIVE_STATUS_POLL', reference: intent.reference, txnid: check.ref },
+      intent.provider
+    );
+    return {
+      status: 'SUCCESS',
+      settled: true,
+      reference: intent.reference,
+      settlement,
+    };
+  }
+
+  if (check.status === 'FAILED') {
+    await processWebhookConfirmation(
+      intent.reference,
+      'FAILED',
+      `POLL-FAIL-${intent.reference}-${Date.now()}`,
+      { source: 'ACTIVE_STATUS_POLL', reference: intent.reference },
+      intent.provider
+    ).catch(() => null);
+    return { status: 'FAILED', settled: false, reference: intent.reference };
+  }
+
+  return { status: 'PENDING', settled: false, reference: intent.reference };
 }

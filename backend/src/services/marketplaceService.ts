@@ -602,11 +602,11 @@ export async function cancelStoreOrderWithRules(params: {
   if (params.actor !== 'CUSTOMER' || order.status === 'PENDING_PAYMENT' || order.status === 'AWAITING_STORE') {
     refundXof = totalPaid;
   } else if (hasPerishable) {
-    storeCompensationXof = Math.round(subtotal * 0.85);
+    storeCompensationXof = totalPaid > 0 ? Math.round(subtotal * 0.85) : 0;
     refundXof = totalPaid > 0 ? Math.max(0, totalPaid - storeCompensationXof) : 0;
     restockItems = false;
   } else {
-    storeCompensationXof = Math.round(subtotal * 0.05);
+    storeCompensationXof = totalPaid > 0 ? Math.round(subtotal * 0.05) : 0;
     refundXof = totalPaid > 0 ? Math.max(0, totalPaid - storeCompensationXof) : 0;
   }
 
@@ -635,6 +635,12 @@ export async function cancelStoreOrderWithRules(params: {
       await tx.store.update({
         where: { id: order.storeId },
         data: { walletBalanceXof: { increment: new Prisma.Decimal(storeCompensationXof) } },
+      });
+    }
+    if (refundXof > 0) {
+      await tx.companyWallet.updateMany({
+        where: { id: 'bai245-main-wallet', balance: { gte: refundXof } },
+        data: { balance: { decrement: refundXof }, version: { increment: 1 } },
       });
     }
     return tx.storeOrder.update({

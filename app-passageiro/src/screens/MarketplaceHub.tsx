@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
+  Linking,
   View,
   Text,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
   RefreshControl,
   Image,
   Platform,
+
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -194,6 +196,13 @@ export function MarketplaceHub() {
   const [quoteData, setQuoteData] = useState<any | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [pendingOrangeOrder, setPendingOrangeOrder] = useState<{
+    orderId: string;
+    orderCode: string;
+    paymentUrl?: string;
+    reference?: string;
+  } | null>(null);
+  const [verifyingOrangeOrder, setVerifyingOrangeOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [bannerNotice, setBannerNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -485,19 +494,39 @@ export function MarketplaceHub() {
       });
 
       const createdOrder = res.data?.order;
-      if (createdOrder?.id && paymentMethod !== 'CASH') {
-        await api.post(`/marketplace/orders/${createdOrder.id}/confirm-payment`).catch(() => {});
-      }
+      const gatewayInfo = res.data?.paymentGatewayInfo;
 
       setCart([]);
       setCartStore(null);
       setCheckoutOpen(false);
       setActiveStore(null);
       setMainTab('ORDERS');
-      setBannerNotice({
-        type: 'success',
-        text: `Pedido ${createdOrder?.orderCode || ''} enviado! Acompanhe o preparo e o PIN de entrega abaixo.`,
-      });
+
+      if (createdOrder?.id && paymentMethod === 'ORANGE_MONEY' && createdOrder?.paymentStatus !== 'PAID') {
+        const payUrl = gatewayInfo?.paymentUrl;
+        setPendingOrangeOrder({
+          orderId: createdOrder.id,
+          orderCode: createdOrder.orderCode || '',
+          paymentUrl: payUrl,
+          reference: gatewayInfo?.reference,
+        });
+        if (payUrl) {
+          if (Platform.OS === 'web' && typeof window !== 'undefined') {
+            window.open(payUrl, '_blank', 'noopener,noreferrer');
+          } else {
+            Linking.openURL(payUrl).catch(() => {});
+          }
+        }
+        setBannerNotice({
+          type: 'success',
+          text: `Pedido ${createdOrder.orderCode || ''} criado! Conclua o pagamento na janela da Orange Money.`,
+        });
+      } else {
+        setBannerNotice({
+          type: 'success',
+          text: `Pedido ${createdOrder?.orderCode || ''} enviado! Acompanhe o preparo e o PIN de entrega abaixo.`,
+        });
+      }
       await loadMyOrders();
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Erro ao finalizar pedido.';
@@ -506,6 +535,46 @@ export function MarketplaceHub() {
       setSubmittingOrder(false);
     }
   };
+
+  
+  const verifyPendingOrangeOrder = useCallback(
+    async (silent = false) => {
+      if (!pendingOrangeOrder?.orderId) return;
+      try {
+        if (!silent) setVerifyingOrangeOrder(true);
+        const res = await api.get(`/marketplace/orders/${pendingOrangeOrder.orderId}/payment-status`);
+        if (res.data?.status === 'SUCCESS' || res.data?.paymentStatus === 'PAID') {
+          const code = pendingOrangeOrder.orderCode;
+          setPendingOrangeOrder(null);
+          setBannerNotice({
+            type: 'success',
+            text: `Pagamento Orange Money confirmado para o pedido ${code}! A loja já recebeu seu pedido.`,
+          });
+          await loadMyOrders();
+        } else if (!silent) {
+          setBannerNotice({
+            type: 'error',
+            text: 'Pagamento ainda pendente na Orange Money. Finalize na janela da operadora e tente novamente.',
+          });
+        }
+      } catch {
+        if (!silent) {
+          setBannerNotice({ type: 'error', text: 'Não foi possível verificar agora. Tente em alguns segundos.' });
+        }
+      } finally {
+        if (!silent) setVerifyingOrangeOrder(false);
+      }
+    },
+    [pendingOrangeOrder, loadMyOrders]
+  );
+
+  useEffect(() => {
+    if (!pendingOrangeOrder?.orderId) return;
+    const timer = setInterval(() => {
+      verifyPendingOrangeOrder(true);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [pendingOrangeOrder, verifyPendingOrangeOrder]);
 
   const openOrderChat = async (order: any) => {
     setChatOrder(order);

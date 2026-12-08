@@ -58,6 +58,8 @@ export function Wallet() {
     return raw.startsWith('245') ? raw.slice(3) : raw;
   });
   const [submittingRecharge, setSubmittingRecharge] = useState(false);
+  const [pendingPaymentRef, setPendingPaymentRef] = useState<string | null>(null);
+  const [checkingPayment, setCheckingPayment] = useState(false);
   const [pendingCheckoutUrl, setPendingCheckoutUrl] = useState<string | null>(null);
 
   // Conta Padrão
@@ -164,6 +166,45 @@ export function Wallet() {
     return null;
   };
 
+  
+  const checkOrangeRechargeStatus = useCallback(
+    async (ref: string, silent = false) => {
+      if (!ref) return;
+      try {
+        if (!silent) setCheckingPayment(true);
+        const res = await api.get(`/passengers/payments/status/${encodeURIComponent(ref)}`);
+        if (res.data?.status === 'SUCCESS') {
+          setPendingPaymentRef(null);
+          setPendingCheckoutUrl(null);
+          await loadFinance();
+          await refreshPassengerProfile();
+          Alert.alert('Recarga Confirmada ✅', 'Seu pagamento Orange Money foi confirmado e o saldo já está disponível!');
+        } else if (res.data?.status === 'FAILED') {
+          setPendingPaymentRef(null);
+          setPendingCheckoutUrl(null);
+          if (!silent) {
+            Alert.alert('Pagamento Não Concluído', 'A transação foi cancelada ou expirou na Orange Money.');
+          }
+        } else if (!silent) {
+          Alert.alert('Aguardando Confirmação', 'A Orange Money ainda não confirmou o pagamento. Conclua na página aberta ou tente novamente em instantes.');
+        }
+      } catch {
+        if (!silent) Alert.alert('Aviso', 'Não foi possível verificar agora. Tente novamente em alguns segundos.');
+      } finally {
+        if (!silent && isMountedRef.current) setCheckingPayment(false);
+      }
+    },
+    [loadFinance, refreshPassengerProfile]
+  );
+
+  useEffect(() => {
+    if (!pendingPaymentRef) return;
+    const timer = setInterval(() => {
+      checkOrangeRechargeStatus(pendingPaymentRef, true);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [pendingPaymentRef, checkOrangeRechargeStatus]);
+
   async function handleRecharge() {
     if (rechargeProvider === 'MTN_MOMO') {
       Alert.alert(
@@ -194,8 +235,13 @@ export function Wallet() {
       });
 
       const paymentUrl = res.data?.paymentUrl;
+      const txRef = res.data?.reference || res.data?.providerRef || null;
+      if (txRef) setPendingPaymentRef(String(txRef));
       if (paymentUrl) {
         setPendingCheckoutUrl(paymentUrl);
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+        }
         Alert.alert(
           'Autorizar Pagamento',
           'Vamos abrir a página segura da operadora para você confirmar o pagamento com seu PIN.',
@@ -396,7 +442,44 @@ export function Wallet() {
 
           <Text style={styles.label}>{t('amount_xof', 'Valor da Recarga (XOF)')}</Text>
           <View style={styles.quickAmountsRow}>
-            {QUICK_AMOUNTS.map((amt) => (
+            {(pendingCheckoutUrl || pendingPaymentRef) && (
+      <View style={{ backgroundColor: '#FFF7ED', borderColor: '#FDBA74', borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 }}>
+        <Text style={{ fontWeight: '800', color: '#9A3412', fontSize: 13 }}>
+          🟠 Aguardando Confirmação Orange Money {pendingPaymentRef ? `(${pendingPaymentRef})` : ''}
+        </Text>
+        <Text style={{ color: '#7C2D12', fontSize: 12, marginTop: 4 }}>
+          Conclua o pagamento na janela da Orange Money. Atualizamos seu saldo automaticamente.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          {pendingCheckoutUrl && (
+            <TouchableOpacity
+              onPress={() => {
+                if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                  window.open(pendingCheckoutUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                  Linking.openURL(pendingCheckoutUrl).catch(() => {});
+                }
+              }}
+              style={{ flex: 1, backgroundColor: '#EA580C', paddingVertical: 9, borderRadius: 8, alignItems: 'center' }}
+            >
+              <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 12 }}>Abrir Orange Money</Text>
+            </TouchableOpacity>
+          )}
+          {pendingPaymentRef && (
+            <TouchableOpacity
+              disabled={checkingPayment}
+              onPress={() => checkOrangeRechargeStatus(pendingPaymentRef, false)}
+              style={{ flex: 1, backgroundColor: '#0F172A', paddingVertical: 9, borderRadius: 8, alignItems: 'center' }}
+            >
+              <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 12 }}>
+                {checkingPayment ? 'Verificando...' : 'Verificar Agora'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    )}
+    {QUICK_AMOUNTS.map((amt) => (
               <TouchableOpacity
                 key={amt}
                 style={[styles.amountChip, Number(rechargeAmount) === amt && styles.amountChipActive]}

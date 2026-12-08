@@ -411,8 +411,19 @@ router.post(['/orange', '/orange/webhook'], async (req: Request, res: Response):
           message: 'Pagamento aprovado após expiração da corrida. Estorno automático iniciado.'
         });
       }
-    } else if (resAny.success) {
-      await emitSuccessSockets(resAny.rideId, resAny.passengerId, resAny.driverId, resAny.newBalance, resAny.amount);
+    } else if (resAny.isStoreOrder) {
+      if (io) {
+        io.emit('store:new_order', {
+          orderId: resAny.storeOrderId,
+          storeId: resAny.storeId,
+          orderCode: resAny.orderCode,
+        });
+        io.emit('marketplace:order_updated', {
+          orderId: resAny.storeOrderId,
+          status: 'AWAITING_STORE',
+          paymentStatus: 'PAID',
+        });
+      }
     } else {
       if (io && resAny.rideId) io.to(resAny.rideId).emit('payment:failed', { message: 'Pagamento falhou ou foi cancelado.' });
       if (io && resAny.passengerId) io.to(resAny.passengerId).to(`passenger_${resAny.passengerId}`).emit('wallet:payment_failed', { message: 'Transação recusada pela Orange Money.' });

@@ -90,6 +90,20 @@ export function Financial() {
   const [isExporting, setIsExporting] = useState(false);
 
   const [approvingTxId, setApprovingTxId] = useState<string | null>(null);
+  const [verifyingOrangeId, setVerifyingOrangeId] = useState<string | null>(null);
+
+  const handleVerifyOrange = async (tx: Transaction) => {
+    try {
+      setVerifyingOrangeId(tx.id);
+      const res = await api.post(`/admin/finance/verify-orange/${tx.id}`);
+      alert(res.data?.message || 'Consulta concluída.');
+      fetchFinancialData();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Erro ao consultar status na Orange Money.');
+    } finally {
+      setVerifyingOrangeId(null);
+    }
+  };
 
   const handleApproveAndCredit = async (tx: Transaction) => {
     const targetName = tx.driver?.fullName || tx.passenger?.fullName || 'usuário';
@@ -584,8 +598,18 @@ export function Financial() {
                                 {statusConfig?.icon} {statusConfig?.label || tx.status}
                               </span>
                               {(tx.status === 'PENDING' || tx.status === 'FAILED') && (tx.driver || tx.passenger) && (
-                                <button
-                                  onClick={() => handleApproveAndCredit(tx)}
+                                <>
+<button
+                                  onClick={() => handleVerifyOrange(tx)}
+                                disabled={verifyingOrangeId === tx.id}
+                                className="btn-retry"
+                                style={{ marginRight: 6, background: '#ea580c', color: '#fff' }}
+                                title="Consultar status real na API da Orange Money"
+                              >
+                                {verifyingOrangeId === tx.id ? 'Consultando...' : 'Consultar Orange'}
+                              </button>
+                              <button
+                                onClick={() => handleApproveAndCredit(tx)}
                                   disabled={approvingTxId === tx.id}
                                   className="btn-retry"
                                   style={{ backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #6EE7B7', marginLeft: '6px' }}
@@ -593,6 +617,7 @@ export function Financial() {
                                 >
                                   <CheckCircle size={11} /> {approvingTxId === tx.id ? 'Creditando...' : 'Confirmar & Creditar'}
                                 </button>
+</>
                               )}
                               {tx.status === 'FAILED' && (
                                 <button 

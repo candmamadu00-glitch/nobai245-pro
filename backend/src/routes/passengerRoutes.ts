@@ -1,6 +1,7 @@
 import { getSafetySettings, blockUserPairing, unblockUserPairing, listMyBlockedUsers, reportRideCheckIncident } from '../services/safetyService';
 import { buildAndBroadcastSos } from '../controllers/AdminSosController';
 import { prisma } from '../config/prisma';
+import { verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
 import { Router } from 'express';
 import { PassengerAuthController } from '../controllers/PassengerAuthController';
 import { TicketController } from '../controllers/TicketController';
@@ -76,6 +77,14 @@ passengerRoutes.post('/test-ping', async (req, res) => {
 passengerRoutes.put('/me', handlePassengerAvatarUpload, (req, res) => authController.updateProfile(req, res));
 passengerRoutes.get('/finance', (req, res) => authController.getFinance(req, res));
 passengerRoutes.post('/wallet/recharge', (req, res) => authController.rechargeWallet(req, res));
+passengerRoutes.get('/payments/status/:reference', async (req, res) => {
+  try {
+    const result = await verifyAndSettlePaymentIntent(String(req.params.reference));
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err?.message || 'Erro ao consultar pagamento.' });
+  }
+});
 passengerRoutes.get('/active-ride', (req, res) => getPassengerActiveRide(req, res));
 passengerRoutes.get('/rides', (req, res) => authController.getRideHistory(req, res));
 passengerRoutes.get('/rides/:rideId/chat', (req, res) => getRideChatHistory(req, res));
