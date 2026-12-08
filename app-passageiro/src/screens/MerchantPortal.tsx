@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -20,7 +20,6 @@ import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../services/api';
 import { Illustration3D, Illustration3DType } from '../components/Illustration3D';
-import { GlassBackdrop, GlassCard } from '../components/GlassSurface';
 
 const VERTICAL_OPTIONS: Array<{ id: string; label: string; icon3d: Illustration3DType; perishable: boolean }> = [
   { id: 'RESTAURANT', label: 'Restaurante', icon3d: 'food', perishable: true },
@@ -30,6 +29,56 @@ const VERTICAL_OPTIONS: Array<{ id: string; label: string; icon3d: Illustration3
   { id: 'COSMETICS', label: 'Cosméticos', icon3d: 'cosmetics', perishable: false },
   { id: 'FASHION', label: 'Moda & Loja', icon3d: 'fashion', perishable: false },
 ];
+
+const ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
+  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309' },
+  AWAITING_STORE: { label: 'Novo Pedido • Aceitar!', bg: '#DCFCE7', fg: '#15803D' },
+  PREPARING: { label: 'Em Preparo na Cozinha', bg: '#DBEAFE', fg: '#1D4ED8' },
+  READY_FOR_PICKUP: { label: 'Pronto • Aguardando Motoboy', bg: '#FEF9C3', fg: '#A16207' },
+  DRIVER_ASSIGNED: { label: 'Motoboy a Caminho da Loja', bg: '#E0E7FF', fg: '#4338CA' },
+  OUT_FOR_DELIVERY: { label: 'Em Rota de Entrega', bg: '#F3E8FF', fg: '#7E22CE' },
+  DELIVERED: { label: 'Entregue com Sucesso', bg: '#DCFCE7', fg: '#166534' },
+  CANCELLED_BY_CUSTOMER: { label: 'Cancelado pelo Cliente', bg: '#FEE2E2', fg: '#B91C1C' },
+  CANCELLED_BY_STORE: { label: 'Recusado pela Loja', bg: '#FEE2E2', fg: '#B91C1C' },
+  CANCELLED_TIMEOUT: { label: 'Expirado (Tempo SLA)', bg: '#FEE2E2', fg: '#B91C1C' },
+};
+
+function playMerchantChime() {
+  try {
+    const win: any = typeof globalThis !== 'undefined' ? (globalThis as any).window : undefined;
+    const AudioCtx = win?.AudioContext || win?.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1108.73, 1318.51];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + idx * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.14);
+      osc.stop(ctx.currentTime + idx * 0.14 + 0.38);
+    });
+  } catch {}
+}
+
+function parseAddonsText(raw: string): Array<{ name: string; priceXof: number }> {
+  return String(raw || '')
+    .split(',')
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .map((chunk) => {
+      const match = chunk.match(/^(.+?)(?:[:=+]\s*(\d+))?$/);
+      return {
+        name: (match?.[1] || chunk).trim(),
+        priceXof: match?.[2] ? Number(match[2]) : 0,
+      };
+    });
+}
 
 export function MerchantPortal() {
   const insets = useSafeAreaInsets();
@@ -41,6 +90,9 @@ export function MerchantPortal() {
   const [showRegister, setShowRegister] = useState(false);
   const [activeTab, setActiveTab] = useState<'orders' | 'catalog' | 'finance'>('orders');
   const [orders, setOrders] = useState<any[]>([]);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [nowTick, setNowTick] = useState(Date.now());
+  const prevPendingCountRef = useRef(0);
 
   // Formulário de Autocadastro da Loja
   const [storeName, setStoreName] = useState('');
@@ -57,17 +109,36 @@ export function MerchantPortal() {
   const [uploadingMedia, setUploadingMedia] = useState<'logo' | 'banner' | 'product' | null>(null);
   const [savingStore, setSavingStore] = useState(false);
 
-  // Formulário Novo Produto
+  // Configurações Operacionais (Frete Grátis & SLA)
+  const [freeDeliveryInput, setFreeDeliveryInput] = useState('');
+  const [savingOps, setSavingOps] = useState(false);
+
+  // Formulário Novo Produto + Adicionais
   const [prodName, setProdName] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodPrice, setProdPrice] = useState('');
   const [prodPromoPrice, setProdPromoPrice] = useState('');
   const [prodStock, setProdStock] = useState('');
+  const [prodAddonsRaw, setProdAddonsRaw] = useState('');
   const [prodImageUrl, setProdImageUrl] = useState<string | null>(null);
   const [addingProd, setAddingProd] = useState(false);
   const [requestingPayout, setRequestingPayout] = useState(false);
 
   const activeStore = stores.find((s) => s.id === selectedStoreId) || stores[0] || null;
+
+  useEffect(() => {
+    if (activeStore) {
+      setFreeDeliveryInput(
+        activeStore.freeDeliveryMinXof ? String(activeStore.freeDeliveryMinXof) : ''
+      );
+    }
+  }, [activeStore?.id, activeStore?.freeDeliveryMinXof]);
+
+  // Relógio de 1s para cronômetro SLA
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const pickAndUploadImage = async (target: 'logo' | 'banner' | 'product') => {
     try {
@@ -147,7 +218,14 @@ export function MerchantPortal() {
         const ordRes = await api
           .get(`/marketplace/merchant/stores/${targetId}/orders`)
           .catch(() => ({ data: { orders: [] } }));
-        setOrders(ordRes.data?.orders || []);
+        const fetchedOrders = ordRes.data?.orders || [];
+        setOrders(fetchedOrders);
+
+        const awaitingCount = fetchedOrders.filter((o: any) => o.status === 'AWAITING_STORE').length;
+        if (awaitingCount > prevPendingCountRef.current && soundEnabled) {
+          playMerchantChime();
+        }
+        prevPendingCountRef.current = awaitingCount;
       } else {
         setShowRegister(true);
       }
@@ -157,11 +235,25 @@ export function MerchantPortal() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedStoreId]);
+  }, [selectedStoreId, soundEnabled]);
 
   useEffect(() => {
     loadStores();
+    const poll = setInterval(() => {
+      loadStores();
+    }, 10000);
+    return () => clearInterval(poll);
   }, [loadStores]);
+
+  // Campainha contínua a cada 6s enquanto houver pedido aguardando aceite
+  const awaitingOrders = orders.filter((o) => o.status === 'AWAITING_STORE');
+  useEffect(() => {
+    if (!soundEnabled || awaitingOrders.length === 0) return;
+    const bell = setInterval(() => {
+      playMerchantChime();
+    }, 6000);
+    return () => clearInterval(bell);
+  }, [soundEnabled, awaitingOrders.length]);
 
   const handleRegisterStore = async () => {
     if (!storeName.trim() || !address.trim()) {
@@ -211,6 +303,42 @@ export function MerchantPortal() {
     } catch {}
   };
 
+  const handlePause30Min = async (minutes: number) => {
+    if (!activeStore) return;
+    try {
+      await api.post(`/marketplace/merchant/stores/${activeStore.id}/pause`, { minutes });
+      loadStores();
+      Alert.alert(
+        minutes > 0 ? 'Loja Pausada por 30 min' : 'Pedidos Retomados!',
+        minutes > 0
+          ? 'Novos pedidos foram pausados temporariamente para a cozinha respirar.'
+          : 'Sua loja voltou a receber pedidos normalmente.'
+      );
+    } catch {}
+  };
+
+  const saveFreeDeliveryConfig = async () => {
+    if (!activeStore) return;
+    setSavingOps(true);
+    try {
+      const val = Number(freeDeliveryInput) || 0;
+      await api.patch(`/marketplace/merchant/stores/${activeStore.id}`, {
+        freeDeliveryMinXof: val,
+      });
+      await loadStores();
+      Alert.alert(
+        'Promoção Atualizada!',
+        val > 0
+          ? `Entrega grátis ativada para pedidos acima de ${val.toLocaleString('pt-PT')} XOF!`
+          : 'Entrega grátis desativada.'
+      );
+    } catch {
+      Alert.alert('Aviso', 'Não foi possível atualizar a configuração.');
+    } finally {
+      setSavingOps(false);
+    }
+  };
+
   const handleOrderAction = async (orderId: string, action: 'accept' | 'ready' | 'cancel') => {
     try {
       await api.post(
@@ -223,6 +351,61 @@ export function MerchantPortal() {
     }
   };
 
+  const handlePrintThermalReceipt = (ord: any) => {
+    const itemsText = (ord.items || [])
+      .map(
+        (it: any) =>
+          `${it.quantity}x ${it.productName}${it.selectedOptions ? ` [${it.selectedOptions}]` : ''} - ${Number(it.totalPriceXof).toLocaleString('pt-PT')} XOF${it.notes ? `\n   Obs: ${it.notes}` : ''}`
+      )
+      .join('\n');
+
+    if (Platform.OS === 'web') {
+      const win: any = typeof globalThis !== 'undefined' ? (globalThis as any).window : undefined;
+      if (win?.open) {
+        const popup = win.open('', '_blank', 'width=340,height=620');
+        if (popup) {
+          popup.document.write(`
+            <html>
+              <head>
+                <title>Comanda ${ord.orderCode}</title>
+                <style>
+                  body { font-family: monospace; width: 280px; margin: 0 auto; padding: 12px; color: #000; font-size: 12px; }
+                  h2, h3 { text-align: center; margin: 4px 0; }
+                  .line { border-top: 1px dashed #000; margin: 8px 0; }
+                  .pin { font-size: 20px; font-weight: bold; text-align: center; border: 2px solid #000; padding: 6px; margin: 8px 0; }
+                </style>
+              </head>
+              <body>
+                <h2>NÔ BAI 245</h2>
+                <h3>${activeStore?.name || 'Comanda Cozinha'}</h3>
+                <div class="line"></div>
+                <div><strong>PEDIDO:</strong> ${ord.orderCode}</div>
+                <div><strong>DATA:</strong> ${new Date(ord.createdAt).toLocaleString('pt-PT')}</div>
+                <div><strong>CLIENTE:</strong> ${ord.customerName}</div>
+                <div><strong>TEL:</strong> ${ord.customerPhone}</div>
+                <div><strong>ENTREGA:</strong> ${ord.deliveryAddress}</div>
+                <div class="line"></div>
+                <pre style="white-space:pre-wrap;font-family:monospace;">${itemsText}</pre>
+                <div class="line"></div>
+                <div><strong>PAGAMENTO:</strong> ${ord.paymentMethod} (${ord.paymentStatus})</div>
+                <div><strong>LÍQUIDO LOJA:</strong> ${Number(ord.storeNetXof).toLocaleString('pt-PT')} XOF</div>
+                <div class="pin">PIN COLETA: ${ord.pickupPin}</div>
+                <script>window.print();</script>
+              </body>
+            </html>
+          `);
+          popup.document.close();
+          return;
+        }
+      }
+    }
+
+    Alert.alert(
+      `Comanda Térmica • ${ord.orderCode}`,
+      `Cliente: ${ord.customerName}\nEntrega: ${ord.deliveryAddress}\n\n${itemsText}\n\nPIN Coleta: ${ord.pickupPin}`
+    );
+  };
+
   const handleAddProduct = async () => {
     if (!activeStore) return;
     if (!prodName.trim() || !prodPrice || Number(prodPrice) <= 0) {
@@ -232,6 +415,7 @@ export function MerchantPortal() {
     setAddingProd(true);
     try {
       const vCfg = VERTICAL_OPTIONS.find((v) => v.id === activeStore.vertical);
+      const addonsList = parseAddonsText(prodAddonsRaw);
       await api.post(`/marketplace/merchant/stores/${activeStore.id}/products`, {
         name: prodName.trim(),
         description: prodDesc.trim() || undefined,
@@ -240,12 +424,14 @@ export function MerchantPortal() {
         imageUrl: prodImageUrl || undefined,
         stockQuantity: prodStock.trim() ? Number(prodStock) : null,
         isPerishable: vCfg ? vCfg.perishable : true,
+        optionsJson: addonsList.length > 0 ? JSON.stringify(addonsList) : null,
       });
       setProdName('');
       setProdDesc('');
       setProdPrice('');
       setProdPromoPrice('');
       setProdStock('');
+      setProdAddonsRaw('');
       setProdImageUrl(null);
       await loadStores();
       Alert.alert(
@@ -306,321 +492,430 @@ export function MerchantPortal() {
     }
   };
 
+  const getSlaCountdown = (ord: any) => {
+    const slaMin = activeStore?.slaMinutes || 6;
+    const deadlineMs = new Date(ord.createdAt).getTime() + slaMin * 60 * 1000;
+    const remainingSec = Math.max(0, Math.floor((deadlineMs - nowTick) / 1000));
+    const mm = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+    const ss = String(remainingSec % 60).padStart(2, '0');
+    return { remainingSec, formatted: `${mm}:${ss}` };
+  };
+
   return (
-    <GlassBackdrop>
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        {/* Cabeçalho Glass */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-            style={styles.iconBtn}
-          >
-            <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
-          </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.headerTitle}>Portal do Parceiro</Text>
-            <Text style={styles.headerSub}>
-              {activeStore ? activeStore.name : 'Cadastre sua loja ou restaurante'}
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('MarketplaceHub')}
-            style={styles.vitrineBtn}
-          >
-            <Ionicons name="bag-handle-outline" size={14} color="#FACC15" />
-            <Text style={styles.vitrineBtnText}>Vitrine</Text>
-          </TouchableOpacity>
-          {stores.length > 0 && (
-            <TouchableOpacity onPress={() => setShowRegister(!showRegister)} style={styles.addBranchBtn}>
-              <Text style={styles.addBranchText}>{showRegister ? 'Voltar' : '+ Loja'}</Text>
-            </TouchableOpacity>
-          )}
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* Cabeçalho Branco Editorial */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="arrow-back" size={20} color="#0F172A" />
+        </TouchableOpacity>
+
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.headerTitle}>Portal do Parceiro</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>
+            {activeStore ? activeStore.name : 'Cadastre sua loja ou restaurante'}
+          </Text>
         </View>
 
-        {loading ? (
-          <ActivityIndicator color="#FACC15" size="large" style={{ marginTop: 60 }} />
-        ) : showRegister || !activeStore ? (
-          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 70 }}>
-            <GlassCard accent="gold" style={{ alignItems: 'center', marginBottom: 16 }}>
-              <Illustration3D type="store" size={62} />
-              <Text style={styles.heroTitle}>Abra Sua Loja ou Restaurante</Text>
-              <Text style={styles.heroSub}>
-                Padrão profissional Nô Bai 245: todos os cadastros passam por verificação administrativa para garantir confiança aos clientes.
-              </Text>
-            </GlassCard>
+        <TouchableOpacity
+          onPress={() => {
+            const next = !soundEnabled;
+            setSoundEnabled(next);
+            if (next) playMerchantChime();
+          }}
+          style={[
+            styles.soundBtn,
+            { backgroundColor: soundEnabled ? '#FEF9C3' : '#F1F5F9', borderColor: soundEnabled ? '#FACC15' : '#CBD5E1' },
+          ]}
+        >
+          <Ionicons
+            name={soundEnabled ? 'notifications' : 'notifications-off-outline'}
+            size={16}
+            color={soundEnabled ? '#A16207' : '#64748B'}
+          />
+        </TouchableOpacity>
 
-            {/* Upload de Banner e Logotipo */}
-            <GlassCard style={{ marginBottom: 14 }}>
-              <Text style={styles.sectionHeading}>Identidade Visual (Logo & Capa)</Text>
-              <TouchableOpacity
-                onPress={() => pickAndUploadImage('banner')}
-                disabled={uploadingMedia === 'banner'}
-                style={styles.bannerPicker}
-              >
-                {bannerUrl ? (
-                  <Image source={{ uri: bannerUrl }} style={styles.bannerPreview} />
-                ) : (
-                  <View style={{ alignItems: 'center' }}>
-                    <Ionicons name="image-outline" size={26} color="#FACC15" />
-                    <Text style={styles.uploadHint}>
-                      {uploadingMedia === 'banner' ? 'Enviando capa...' : 'Anexar Foto de Capa / Fachada (16:9)'}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('MarketplaceHub')}
+          style={styles.vitrineBtn}
+        >
+          <Ionicons name="bag-handle-outline" size={14} color="#0F172A" />
+          <Text style={styles.vitrineBtnText}>Vitrine</Text>
+        </TouchableOpacity>
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 }}>
-                <TouchableOpacity
-                  onPress={() => pickAndUploadImage('logo')}
-                  disabled={uploadingMedia === 'logo'}
-                  style={styles.logoPicker}
-                >
-                  {logoUrl ? (
-                    <Image source={{ uri: logoUrl }} style={styles.logoPreview} />
-                  ) : (
-                    <Ionicons name="camera-outline" size={24} color="#FACC15" />
-                  )}
-                </TouchableOpacity>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#F8FAFC', fontWeight: '700', fontSize: 13 }}>Logotipo do Negócio</Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 2 }}>
-                    {uploadingMedia === 'logo'
-                      ? 'Enviando logotipo...'
-                      : 'Toque ao lado para anexar a marca do restaurante ou loja.'}
+        {stores.length > 0 && (
+          <TouchableOpacity onPress={() => setShowRegister(!showRegister)} style={styles.addBranchBtn}>
+            <Text style={styles.addBranchText}>{showRegister ? 'Voltar' : '+ Loja'}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {loading ? (
+        <ActivityIndicator color="#0F172A" size="large" style={{ marginTop: 60 }} />
+      ) : showRegister || !activeStore ? (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 70 }}>
+          <View style={[styles.card, { alignItems: 'center', marginBottom: 16, borderColor: '#FDE047', backgroundColor: '#FFFBEB' }]}>
+            <Illustration3D type="store" size={62} />
+            <Text style={styles.heroTitle}>Abra Sua Loja ou Restaurante</Text>
+            <Text style={styles.heroSub}>
+              Padrão profissional Nô Bai 245: vitrine moderna, alerta sonoro contínuo de pedidos, comanda térmica e repasse rápido via Mobile Money.
+            </Text>
+          </View>
+
+          <View style={[styles.card, { marginBottom: 14 }]}>
+            <Text style={styles.sectionHeading}>Identidade Visual (Logo & Capa)</Text>
+            <TouchableOpacity
+              onPress={() => pickAndUploadImage('banner')}
+              disabled={uploadingMedia === 'banner'}
+              style={styles.bannerPicker}
+            >
+              {bannerUrl ? (
+                <Image source={{ uri: bannerUrl }} style={styles.bannerPreview} />
+              ) : (
+                <View style={{ alignItems: 'center' }}>
+                  <Ionicons name="image-outline" size={26} color="#B45309" />
+                  <Text style={styles.uploadHint}>
+                    {uploadingMedia === 'banner' ? 'Enviando capa...' : 'Anexar Foto de Capa / Fachada (16:9)'}
                   </Text>
                 </View>
-              </View>
-            </GlassCard>
+              )}
+            </TouchableOpacity>
 
-            <Text style={styles.label}>Segmento do Negócio</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-              {VERTICAL_OPTIONS.map((v) => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 }}>
+              <TouchableOpacity
+                onPress={() => pickAndUploadImage('logo')}
+                disabled={uploadingMedia === 'logo'}
+                style={styles.logoPicker}
+              >
+                {logoUrl ? (
+                  <Image source={{ uri: logoUrl }} style={styles.logoPreview} />
+                ) : (
+                  <Ionicons name="camera-outline" size={24} color="#B45309" />
+                )}
+              </TouchableOpacity>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 13.5 }}>Logotipo do Negócio</Text>
+                <Text style={{ color: '#64748B', fontSize: 12, marginTop: 2 }}>
+                  {uploadingMedia === 'logo'
+                    ? 'Enviando logotipo...'
+                    : 'Toque ao lado para anexar a marca do restaurante ou loja.'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <Text style={styles.label}>Segmento do Negócio</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+            {VERTICAL_OPTIONS.map((v) => (
+              <TouchableOpacity
+                key={v.id}
+                onPress={() => setVertical(v.id)}
+                style={[styles.vCard, vertical === v.id && styles.vCardActive]}
+              >
+                <Illustration3D type={v.icon3d} size={40} />
+                <Text style={[styles.vLabel, vertical === v.id && { color: '#0F172A', fontWeight: '900' }]}>{v.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          <View style={[styles.card, { marginBottom: 14 }]}>
+            <Text style={styles.label}>Nome do Restaurante ou Loja *</Text>
+            <TextInput
+              value={storeName}
+              onChangeText={setStoreName}
+              placeholder="Ex: Churrasqueira Bissau / Farmácia Central..."
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Descrição / Especialidade</Text>
+            <TextInput
+              value={storeDesc}
+              onChangeText={setStoreDesc}
+              placeholder="Ex: Pratos típicos, grelhados, entrega rápida em Bissau"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Endereço Completo *</Text>
+            <TextInput
+              value={address}
+              onChangeText={setAddress}
+              placeholder="Rua, Avenida ou ponto de referência"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Bairro</Text>
+            <TextInput
+              value={neighborhood}
+              onChangeText={setNeighborhood}
+              placeholder="Ex: Centro, Bairro Militar, Bandim..."
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>WhatsApp para Receber Pedidos (+245)</Text>
+            <TextInput
+              value={whatsappPhone}
+              onChangeText={setWhatsappPhone}
+              keyboardType="phone-pad"
+              placeholder="95XXXXXXX"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Número Orange Money para Repasses (+245)</Text>
+            <TextInput
+              value={payoutPhone}
+              onChangeText={setPayoutPhone}
+              keyboardType="phone-pad"
+              placeholder="95XXXXXXX"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>Pedido Mínimo (XOF)</Text>
+                <TextInput value={minOrderXof} onChangeText={setMinOrderXof} keyboardType="numeric" style={styles.input} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>Preparo Médio (min)</Text>
+                <TextInput value={prepTimeMinutes} onChangeText={setPrepTimeMinutes} keyboardType="numeric" style={styles.input} />
+              </View>
+            </View>
+          </View>
+
+          <TouchableOpacity onPress={handleRegisterStore} disabled={savingStore} style={styles.primaryBtn}>
+            {savingStore ? (
+              <ActivityIndicator color="#0F172A" />
+            ) : (
+              <Text style={styles.primaryBtnText}>Enviar Cadastro para Aprovação</Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1 }}>
+          {stores.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ maxHeight: 46, paddingHorizontal: 14, marginTop: 10 }}
+            >
+              {stores.map((st) => (
                 <TouchableOpacity
-                  key={v.id}
-                  onPress={() => setVertical(v.id)}
-                  style={[styles.vCard, vertical === v.id && styles.vCardActive]}
+                  key={st.id}
+                  onPress={() => setSelectedStoreId(st.id)}
+                  style={[styles.storeSwitchPill, st.id === activeStore.id && styles.storeSwitchPillActive]}
                 >
-                  <Illustration3D type={v.icon3d} size={40} />
-                  <Text style={[styles.vLabel, vertical === v.id && { color: '#FACC15' }]}>{v.label}</Text>
+                  <Text style={{ color: st.id === activeStore.id ? '#0F172A' : '#475569', fontWeight: '800', fontSize: 12 }}>
+                    {st.name}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
+          )}
 
-            <GlassCard style={{ marginBottom: 14 }}>
-              <Text style={styles.label}>Nome do Restaurante ou Loja *</Text>
-              <TextInput
-                value={storeName}
-                onChangeText={setStoreName}
-                placeholder="Ex: Churrasqueira Bissau / Boutique..."
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Descrição / Especialidade</Text>
-              <TextInput
-                value={storeDesc}
-                onChangeText={setStoreDesc}
-                placeholder="Ex: Pratos típicos, grelhados, entrega rápida em Bissau"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Endereço Completo *</Text>
-              <TextInput
-                value={address}
-                onChangeText={setAddress}
-                placeholder="Rua, Avenida ou ponto de referência"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Bairro</Text>
-              <TextInput
-                value={neighborhood}
-                onChangeText={setNeighborhood}
-                placeholder="Ex: Centro, Bairro Militar, Bandim..."
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>WhatsApp para Receber Pedidos (+245)</Text>
-              <TextInput
-                value={whatsappPhone}
-                onChangeText={setWhatsappPhone}
-                keyboardType="phone-pad"
-                placeholder="95XXXXXXX"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Número Orange Money para Repasses (+245)</Text>
-              <TextInput
-                value={payoutPhone}
-                onChangeText={setPayoutPhone}
-                keyboardType="phone-pad"
-                placeholder="95XXXXXXX"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Pedido Mínimo (XOF)</Text>
-                  <TextInput value={minOrderXof} onChangeText={setMinOrderXof} keyboardType="numeric" style={styles.input} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Preparo Médio (min)</Text>
-                  <TextInput value={prepTimeMinutes} onChangeText={setPrepTimeMinutes} keyboardType="numeric" style={styles.input} />
-                </View>
+          {/* Barra Operacional Limpa (Status + Pausa Rápida 30 min) */}
+          {!activeStore.isApproved ? (
+            <View style={styles.pendingBanner}>
+              <Ionicons name="time-outline" size={22} color="#B45309" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.pendingTitle}>Aguardando Aprovação do Administrador</Text>
+                <Text style={styles.pendingDesc}>
+                  Sua loja ainda não está visível para clientes. Aproveite para anexar fotos e cadastrar todos os seus produtos!
+                </Text>
               </View>
-            </GlassCard>
-
-            <TouchableOpacity onPress={handleRegisterStore} disabled={savingStore} style={styles.primaryBtn}>
-              {savingStore ? (
-                <ActivityIndicator color="#0F172A" />
-              ) : (
-                <Text style={styles.primaryBtnText}>Enviar Cadastro para Aprovação</Text>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
-        ) : (
-          <View style={{ flex: 1 }}>
-            {/* Seletor multi-loja se o parceiro tiver mais de 1 estabelecimento */}
-            {stores.length > 1 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ maxHeight: 46, paddingHorizontal: 12, marginTop: 8 }}
-              >
-                {stores.map((st) => (
-                  <TouchableOpacity
-                    key={st.id}
-                    onPress={() => setSelectedStoreId(st.id)}
-                    style={[styles.storeSwitchPill, st.id === activeStore.id && styles.storeSwitchPillActive]}
-                  >
-                    <Text style={{ color: st.id === activeStore.id ? '#0F172A' : '#E2E8F0', fontWeight: '800', fontSize: 12 }}>
-                      {st.name}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            )}
-
-            {/* Banner de Status de Aprovação Administrativa */}
-            {!activeStore.isApproved ? (
-              <View style={styles.pendingBanner}>
-                <Ionicons name="time-outline" size={22} color="#FBBF24" />
+            </View>
+          ) : (
+            <View style={[styles.card, styles.statusBar]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                {activeStore.logoUrl ? (
+                  <Image source={{ uri: activeStore.logoUrl }} style={styles.miniLogo} />
+                ) : (
+                  <Illustration3D type="store" size={38} />
+                )}
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.pendingTitle}>Aguardando Aprovação do Administrador</Text>
-                  <Text style={styles.pendingDesc}>
-                    Sua loja ainda não está visível para clientes. Aproveite para anexar fotos e cadastrar todos os seus produtos no catálogo!
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 13.5 }}>
+                      {activeStore.isTemporarilyPaused
+                        ? '⏸️ Pausada (30 min)'
+                        : activeStore.isOpen
+                        ? '🟢 Loja Aberta'
+                        : '🔴 Loja Fechada'}
+                    </Text>
+                    {activeStore.isFeatured && (
+                      <View style={styles.featuredTag}>
+                        <Text style={styles.featuredTagText}>★ Destaque</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={{ color: '#64748B', fontSize: 11.5, marginTop: 2 }}>
+                    {activeStore.neighborhood} • SLA {activeStore.slaMinutes || 6} min
                   </Text>
                 </View>
               </View>
-            ) : (
-              <GlassCard accent="emerald" style={styles.statusBar}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  {activeStore.logoUrl ? (
-                    <Image source={{ uri: activeStore.logoUrl }} style={styles.miniLogo} />
-                  ) : (
-                    <Illustration3D type="store" size={38} />
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 13.5 }}>
-                      {activeStore.isOpen ? '🟢 Loja Aberta e Verificada' : '🔴 Loja Pausada'}
-                    </Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
-                      {activeStore.neighborhood} • {activeStore.whatsappPhone}
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={!!activeStore.isOpen}
-                  onValueChange={toggleStoreOpen}
-                  trackColor={{ false: '#334155', true: '#22C55E' }}
-                />
-              </GlassCard>
-            )}
 
-            {/* Tabs */}
-            <View style={styles.tabsRow}>
               <TouchableOpacity
-                onPress={() => setActiveTab('orders')}
-                style={[styles.tabBtn, activeTab === 'orders' && styles.tabBtnActive]}
+                onPress={() => handlePause30Min(activeStore.isTemporarilyPaused ? 0 : 30)}
+                style={[
+                  styles.pauseQuickBtn,
+                  activeStore.isTemporarilyPaused && { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' },
+                ]}
               >
-                <Text style={[styles.tabText, activeTab === 'orders' && styles.tabTextActive]}>
-                  Pedidos ({orders.length})
+                <Ionicons
+                  name={activeStore.isTemporarilyPaused ? 'play' : 'pause'}
+                  size={13}
+                  color={activeStore.isTemporarilyPaused ? '#B45309' : '#334155'}
+                />
+                <Text style={{ fontSize: 11, fontWeight: '800', color: activeStore.isTemporarilyPaused ? '#B45309' : '#334155' }}>
+                  {activeStore.isTemporarilyPaused ? 'Retomar' : 'Pausar 30m'}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setActiveTab('catalog')}
-                style={[styles.tabBtn, activeTab === 'catalog' && styles.tabBtnActive]}
-              >
-                <Text style={[styles.tabText, activeTab === 'catalog' && styles.tabTextActive]}>
-                  Produtos ({activeStore.products?.length || 0})
+
+              <Switch
+                value={!!activeStore.isOpen}
+                onValueChange={toggleStoreOpen}
+                trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          )}
+
+          {/* Alerta Sonoro Ativo quando há novo pedido */}
+          {awaitingOrders.length > 0 && (
+            <View style={styles.urgentOrderBanner}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                <Ionicons name="alarm" size={20} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>
+                  {awaitingOrders.length} {awaitingOrders.length === 1 ? 'pedido novo aguardando aceite!' : 'pedidos novos aguardando aceite!'}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setActiveTab('finance')}
-                style={[styles.tabBtn, activeTab === 'finance' && styles.tabBtnActive]}
-              >
-                <Text style={[styles.tabText, activeTab === 'finance' && styles.tabTextActive]}>Financeiro</Text>
+              </View>
+              <TouchableOpacity onPress={playMerchantChime} style={styles.testBellPill}>
+                <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 11 }}>🔔 Tocar</Text>
               </TouchableOpacity>
             </View>
+          )}
 
-            {activeTab === 'orders' && (
-              <ScrollView
-                contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
-                refreshControl={
-                  <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={() => {
-                      setRefreshing(true);
-                      loadStores();
-                    }}
-                    tintColor="#FACC15"
-                  />
-                }
-              >
-                {orders.length === 0 ? (
-                  <GlassCard>
-                    <Text style={{ color: '#F8FAFC', fontWeight: '800', textAlign: 'center', fontSize: 15 }}>
-                      Aguardando novos pedidos
-                    </Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 12.5, textAlign: 'center', marginTop: 6 }}>
-                      Assim que um cliente fizer um pedido, ele aparecerá aqui com alerta sonoro e no seu WhatsApp.
-                    </Text>
-                  </GlassCard>
-                ) : (
-                  orders.map((ord) => (
-                    <GlassCard key={ord.id} accent="gold" style={{ marginBottom: 12 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <Text style={{ color: '#F8FAFC', fontWeight: '900', fontSize: 15 }}>
+          {/* Tabs */}
+          <View style={styles.tabsRow}>
+            <TouchableOpacity
+              onPress={() => setActiveTab('orders')}
+              style={[styles.tabBtn, activeTab === 'orders' && styles.tabBtnActive]}
+            >
+              <Text style={[styles.tabText, activeTab === 'orders' && styles.tabTextActive]}>
+                Pedidos ({orders.length})
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setActiveTab('catalog')}
+              style={[styles.tabBtn, activeTab === 'catalog' && styles.tabBtnActive]}
+            >
+              <Text style={[styles.tabText, activeTab === 'catalog' && styles.tabTextActive]}>
+                Cardápio ({activeStore.products?.length || 0})
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setActiveTab('finance')}
+              style={[styles.tabBtn, activeTab === 'finance' && styles.tabBtnActive]}
+            >
+              <Text style={[styles.tabText, activeTab === 'finance' && styles.tabTextActive]}>Financeiro & Promo</Text>
+            </TouchableOpacity>
+          </View>
+
+          {activeTab === 'orders' && (
+            <ScrollView
+              contentContainerStyle={{ padding: 14, paddingBottom: 90 }}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={() => {
+                    setRefreshing(true);
+                    loadStores();
+                  }}
+                  tintColor="#0F172A"
+                />
+              }
+            >
+              {orders.length === 0 ? (
+                <View style={[styles.card, { alignItems: 'center', paddingVertical: 28 }]}>
+                  <Illustration3D type="parcel" size={54} />
+                  <Text style={{ color: '#0F172A', fontWeight: '900', textAlign: 'center', fontSize: 15, marginTop: 10 }}>
+                    Aguardando novos pedidos
+                  </Text>
+                  <Text style={{ color: '#64748B', fontSize: 12.5, textAlign: 'center', marginTop: 6 }}>
+                    Assim que um cliente fizer um pedido, a campainha tocará aqui e você também será notificado no WhatsApp.
+                  </Text>
+                </View>
+              ) : (
+                orders.map((ord) => {
+                  const stMeta = ORDER_STATUS_META[ord.status] || { label: ord.status, bg: '#F1F5F9', fg: '#334155' };
+                  const isAwaiting = ord.status === 'AWAITING_STORE';
+                  const sla = isAwaiting ? getSlaCountdown(ord) : null;
+
+                  return (
+                    <View
+                      key={ord.id}
+                      style={[
+                        styles.card,
+                        { marginBottom: 12 },
+                        isAwaiting && { borderColor: '#22C55E', borderWidth: 2, backgroundColor: '#F0FDF4' },
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 15 }}>
                           {ord.orderCode} • {ord.customerName}
                         </Text>
-                        <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 11 }}>{ord.status}</Text>
+                        <View style={{ backgroundColor: stMeta.bg, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99 }}>
+                          <Text style={{ color: stMeta.fg, fontWeight: '800', fontSize: 11 }}>{stMeta.label}</Text>
+                        </View>
                       </View>
-                      <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 3 }}>📍 {ord.deliveryAddress}</Text>
-                      <View
-                        style={{
-                          marginVertical: 8,
-                          paddingVertical: 8,
-                          borderTopWidth: 1,
-                          borderBottomWidth: 1,
-                          borderColor: 'rgba(255,255,255,0.12)',
-                        }}
-                      >
-                        {(ord.items || []).map((it: any) => (
-                          <Text key={it.id} style={{ color: '#E2E8F0', fontSize: 13 }}>
-                            • {it.quantity}x {it.productName}
+
+                      {isAwaiting && sla && (
+                        <View style={styles.slaBar}>
+                          <Ionicons name="timer-outline" size={15} color="#B45309" />
+                          <Text style={{ color: '#92400E', fontWeight: '800', fontSize: 12 }}>
+                            Aceite em até {sla.formatted} para não cancelar automaticamente
                           </Text>
+                        </View>
+                      )}
+
+                      <Text style={{ color: '#475569', fontSize: 12.5, marginTop: 6 }}>📍 {ord.deliveryAddress}</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11.5, marginTop: 2 }}>
+                        💳 {ord.paymentMethod} ({ord.paymentStatus}) • 📞 {ord.customerPhone}
+                      </Text>
+
+                      <View style={styles.orderItemsBox}>
+                        {(ord.items || []).map((it: any) => (
+                          <View key={it.id} style={{ marginBottom: 4 }}>
+                            <Text style={{ color: '#0F172A', fontSize: 13.5, fontWeight: '700' }}>
+                              • {it.quantity}x {it.productName}
+                            </Text>
+                            {!!it.selectedOptions && (
+                              <Text style={{ color: '#475569', fontSize: 11.5, marginLeft: 12 }}>
+                                + {it.selectedOptions}
+                              </Text>
+                            )}
+                            {!!it.notes && (
+                              <Text style={{ color: '#B45309', fontSize: 11.5, marginLeft: 12, fontWeight: '600' }}>
+                                Obs: {it.notes}
+                              </Text>
+                            )}
+                          </View>
                         ))}
                       </View>
+
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ color: '#4ADE80', fontWeight: '800' }}>
+                        <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 14 }}>
                           Líquido Loja: {Number(ord.storeNetXof).toLocaleString('pt-PT')} XOF
                         </Text>
-                        <Text style={{ color: '#FACC15', fontWeight: '900' }}>PIN Coleta: {ord.pickupPin}</Text>
+                        <View style={styles.pickupPinBox}>
+                          <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '800' }}>PIN COLETA</Text>
+                          <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 15 }}>{ord.pickupPin}</Text>
+                        </View>
                       </View>
 
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -628,15 +923,15 @@ export function MerchantPortal() {
                           <>
                             <TouchableOpacity
                               onPress={() => handleOrderAction(ord.id, 'accept')}
-                              style={[styles.smallBtn, { backgroundColor: '#22C55E', flex: 2 }]}
+                              style={[styles.smallBtn, { backgroundColor: '#16A34A', flex: 2 }]}
                             >
-                              <Text style={[styles.smallBtnText, { color: '#052E16' }]}>Aceitar & Preparar</Text>
+                              <Text style={[styles.smallBtnText, { color: '#FFFFFF' }]}>✓ Aceitar & Preparar</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               onPress={() => handleOrderAction(ord.id, 'cancel')}
-                              style={[styles.smallBtn, { backgroundColor: 'rgba(239,68,68,0.2)', flex: 1 }]}
+                              style={[styles.smallBtn, { backgroundColor: '#FEE2E2', flex: 1 }]}
                             >
-                              <Text style={[styles.smallBtnText, { color: '#F87171' }]}>Recusar</Text>
+                              <Text style={[styles.smallBtnText, { color: '#B91C1C' }]}>Recusar</Text>
                             </TouchableOpacity>
                           </>
                         )}
@@ -645,249 +940,319 @@ export function MerchantPortal() {
                             onPress={() => handleOrderAction(ord.id, 'ready')}
                             style={[styles.smallBtn, { backgroundColor: '#FACC15', flex: 1 }]}
                           >
-                            <Text style={[styles.smallBtnText, { color: '#0F172A' }]}>Marcar Pronto p/ Entregador</Text>
+                            <Text style={[styles.smallBtnText, { color: '#0F172A' }]}>Pronto p/ Entregador</Text>
                           </TouchableOpacity>
                         )}
+                        <TouchableOpacity
+                          onPress={() => handlePrintThermalReceipt(ord)}
+                          style={[styles.smallBtn, { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#CBD5E1' }]}
+                        >
+                          <Ionicons name="print-outline" size={17} color="#0F172A" />
+                        </TouchableOpacity>
                         <TouchableOpacity
                           onPress={() =>
                             Linking.openURL(`https://wa.me/${String(ord.customerPhone || '').replace(/\D/g, '')}`)
                           }
                           style={[
                             styles.smallBtn,
-                            { backgroundColor: 'rgba(34,197,94,0.15)', borderWidth: 1, borderColor: '#22C55E' },
+                            { backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#86EFAC' },
                           ]}
                         >
-                          <Ionicons name="logo-whatsapp" size={16} color="#22C55E" />
-                        </TouchableOpacity>
-                      </View>
-                    </GlassCard>
-                  ))
-                )}
-              </ScrollView>
-            )}
-
-            {activeTab === 'catalog' && (
-              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
-                {/* Atualizar Foto de Capa / Logo da Loja */}
-                <GlassCard style={{ marginBottom: 14 }}>
-                  <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 12.5, marginBottom: 8 }}>
-                    Fotos da Vitrine da Loja
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <TouchableOpacity
-                      onPress={() => pickAndUploadImage('logo')}
-                      disabled={uploadingMedia === 'logo'}
-                      style={styles.mediaActionBtn}
-                    >
-                      <Ionicons name="camera-outline" size={16} color="#FACC15" />
-                      <Text style={styles.mediaActionText}>
-                        {uploadingMedia === 'logo' ? 'Enviando...' : 'Atualizar Logo'}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => pickAndUploadImage('banner')}
-                      disabled={uploadingMedia === 'banner'}
-                      style={styles.mediaActionBtn}
-                    >
-                      <Ionicons name="image-outline" size={16} color="#38BDF8" />
-                      <Text style={styles.mediaActionText}>
-                        {uploadingMedia === 'banner' ? 'Enviando...' : 'Atualizar Capa'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </GlassCard>
-
-                {/* Formulário Profissional de Novo Produto com Foto */}
-                <GlassCard accent="gold" style={{ marginBottom: 16 }}>
-                  <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 15, marginBottom: 10 }}>
-                    + Anexar Novo Produto ou Prato
-                  </Text>
-
-                  <TouchableOpacity
-                    onPress={() => pickAndUploadImage('product')}
-                    disabled={uploadingMedia === 'product'}
-                    style={styles.productPhotoPicker}
-                  >
-                    {prodImageUrl ? (
-                      <Image source={{ uri: prodImageUrl }} style={styles.productPhotoPreview} />
-                    ) : (
-                      <View style={{ alignItems: 'center' }}>
-                        <Ionicons name="camera" size={28} color="#FACC15" />
-                        <Text style={{ color: '#F8FAFC', fontWeight: '700', fontSize: 13, marginTop: 4 }}>
-                          {uploadingMedia === 'product'
-                            ? 'Enviando foto em alta qualidade...'
-                            : 'Anexar Foto do Produto / Prato'}
-                        </Text>
-                        <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 2 }}>
-                          Produtos com foto real vendem até 3x mais
-                        </Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
-
-                  <TextInput
-                    value={prodName}
-                    onChangeText={setProdName}
-                    placeholder="Nome do prato ou produto *"
-                    placeholderTextColor="#64748B"
-                    style={styles.input}
-                  />
-                  <TextInput
-                    value={prodDesc}
-                    onChangeText={setProdDesc}
-                    placeholder="Descrição detalhada (ingredientes, tamanho, marca...)"
-                    placeholderTextColor="#64748B"
-                    style={styles.input}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <TextInput
-                      value={prodPrice}
-                      onChangeText={setProdPrice}
-                      keyboardType="numeric"
-                      placeholder="Preço XOF *"
-                      placeholderTextColor="#64748B"
-                      style={[styles.input, { flex: 1 }]}
-                    />
-                    <TextInput
-                      value={prodPromoPrice}
-                      onChangeText={setProdPromoPrice}
-                      keyboardType="numeric"
-                      placeholder="Promoção (opc)"
-                      placeholderTextColor="#64748B"
-                      style={[styles.input, { flex: 1 }]}
-                    />
-                  </View>
-                  <TextInput
-                    value={prodStock}
-                    onChangeText={setProdStock}
-                    keyboardType="numeric"
-                    placeholder="Quantidade em estoque (deixe vazio se ilimitado)"
-                    placeholderTextColor="#64748B"
-                    style={styles.input}
-                  />
-                  <TouchableOpacity onPress={handleAddProduct} disabled={addingProd} style={styles.primaryBtn}>
-                    {addingProd ? (
-                      <ActivityIndicator color="#0F172A" />
-                    ) : (
-                      <Text style={styles.primaryBtnText}>Salvar Produto no Catálogo</Text>
-                    )}
-                  </TouchableOpacity>
-                </GlassCard>
-
-                <Text style={styles.sectionHeading}>Itens Cadastrados ({activeStore.products?.length || 0})</Text>
-                {(activeStore.products || []).map((p: any) => (
-                  <GlassCard key={p.id} style={{ marginBottom: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                      {p.imageUrl ? (
-                        <Image source={{ uri: p.imageUrl }} style={styles.catalogThumb} />
-                      ) : (
-                        <View style={styles.catalogThumbPlaceholder}>
-                          <Ionicons name="fast-food-outline" size={22} color="#94A3B8" />
-                        </View>
-                      )}
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 15 }}>{p.name}</Text>
-                        {!!p.description && (
-                          <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 2 }} numberOfLines={2}>
-                            {p.description}
-                          </Text>
-                        )}
-                        <Text style={{ color: '#FACC15', fontWeight: '900', marginTop: 4 }}>
-                          {Number(p.promoPriceXof || p.priceXof).toLocaleString('pt-PT')} XOF
-                        </Text>
-                      </View>
-                      <View style={{ alignItems: 'flex-end', gap: 8 }}>
-                        <Switch
-                          value={!!p.isAvailable}
-                          onValueChange={() => toggleProductAvailable(p)}
-                          trackColor={{ false: '#334155', true: '#22C55E' }}
-                        />
-                        <TouchableOpacity onPress={() => handleDeleteProduct(p)}>
-                          <Ionicons name="trash-outline" size={18} color="#F87171" />
+                          <Ionicons name="logo-whatsapp" size={17} color="#15803D" />
                         </TouchableOpacity>
                       </View>
                     </View>
-                  </GlassCard>
-                ))}
-              </ScrollView>
-            )}
+                  );
+                })
+              )}
+            </ScrollView>
+          )}
 
-            {activeTab === 'finance' && (
-              <ScrollView contentContainerStyle={{ padding: 16 }}>
-                <GlassCard accent="emerald">
-                  <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '700' }}>SALDO DISPONÍVEL PARA SAQUE</Text>
-                  <Text style={{ color: '#4ADE80', fontSize: 30, fontWeight: '900', marginVertical: 8 }}>
-                    {Number(activeStore.walletBalanceXof || 0).toLocaleString('pt-PT')} XOF
-                  </Text>
-                  <Text style={{ color: '#CBD5E1', fontSize: 12.5, marginBottom: 16 }}>
-                    Destino: {activeStore.payoutProvider} ({activeStore.payoutPhone}) • Taxa Plataforma:{' '}
-                    {Number(activeStore.commissionRate)}%
-                  </Text>
-                  <TouchableOpacity onPress={handleRequestPayout} disabled={requestingPayout} style={styles.primaryBtn}>
-                    {requestingPayout ? (
-                      <ActivityIndicator color="#0F172A" />
-                    ) : (
-                      <Text style={styles.primaryBtnText}>Transferir para Meu Orange Money</Text>
-                    )}
+          {activeTab === 'catalog' && (
+            <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}>
+              <View style={[styles.card, { marginBottom: 14 }]}>
+                <Text style={styles.sectionHeading}>Fotos da Vitrine da Loja</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TouchableOpacity
+                    onPress={() => pickAndUploadImage('logo')}
+                    disabled={uploadingMedia === 'logo'}
+                    style={styles.mediaActionBtn}
+                  >
+                    <Ionicons name="camera-outline" size={16} color="#0F172A" />
+                    <Text style={styles.mediaActionText}>
+                      {uploadingMedia === 'logo' ? 'Enviando...' : 'Atualizar Logo'}
+                    </Text>
                   </TouchableOpacity>
-                </GlassCard>
-              </ScrollView>
-            )}
-          </View>
-        )}
-      </View>
-    </GlassBackdrop>
+                  <TouchableOpacity
+                    onPress={() => pickAndUploadImage('banner')}
+                    disabled={uploadingMedia === 'banner'}
+                    style={styles.mediaActionBtn}
+                  >
+                    <Ionicons name="image-outline" size={16} color="#0F172A" />
+                    <Text style={styles.mediaActionText}>
+                      {uploadingMedia === 'banner' ? 'Enviando...' : 'Atualizar Capa'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={[styles.card, { marginBottom: 16, borderColor: '#FDE047' }]}>
+                <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 15, marginBottom: 10 }}>
+                  + Novo Produto, Prato ou Combo
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => pickAndUploadImage('product')}
+                  disabled={uploadingMedia === 'product'}
+                  style={styles.productPhotoPicker}
+                >
+                  {prodImageUrl ? (
+                    <Image source={{ uri: prodImageUrl }} style={styles.productPhotoPreview} />
+                  ) : (
+                    <View style={{ alignItems: 'center' }}>
+                      <Ionicons name="camera" size={28} color="#B45309" />
+                      <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 13, marginTop: 4 }}>
+                        {uploadingMedia === 'product'
+                          ? 'Enviando foto em alta qualidade...'
+                          : 'Anexar Foto do Produto / Prato'}
+                      </Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 2 }}>
+                        Produtos com foto real vendem até 3x mais
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+
+                <TextInput
+                  value={prodName}
+                  onChangeText={setProdName}
+                  placeholder="Nome do prato ou produto *"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.input}
+                />
+                <TextInput
+                  value={prodDesc}
+                  onChangeText={setProdDesc}
+                  placeholder="Descrição detalhada (ingredientes, tamanho, marca...)"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.input}
+                />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TextInput
+                    value={prodPrice}
+                    onChangeText={setProdPrice}
+                    keyboardType="numeric"
+                    placeholder="Preço XOF *"
+                    placeholderTextColor="#94A3B8"
+                    style={[styles.input, { flex: 1 }]}
+                  />
+                  <TextInput
+                    value={prodPromoPrice}
+                    onChangeText={setProdPromoPrice}
+                    keyboardType="numeric"
+                    placeholder="Promoção (opc)"
+                    placeholderTextColor="#94A3B8"
+                    style={[styles.input, { flex: 1 }]}
+                  />
+                </View>
+                <TextInput
+                  value={prodAddonsRaw}
+                  onChangeText={setProdAddonsRaw}
+                  placeholder="Adicionais / Opções (ex: Queijo Extra:300, Batata:500, Sem Pimenta:0)"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.input}
+                />
+                <TextInput
+                  value={prodStock}
+                  onChangeText={setProdStock}
+                  keyboardType="numeric"
+                  placeholder="Quantidade em estoque (deixe vazio se ilimitado)"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.input}
+                />
+                <TouchableOpacity onPress={handleAddProduct} disabled={addingProd} style={styles.primaryBtn}>
+                  {addingProd ? (
+                    <ActivityIndicator color="#0F172A" />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Salvar Produto no Catálogo</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.sectionHeading}>Itens Cadastrados ({activeStore.products?.length || 0})</Text>
+              {(activeStore.products || []).map((p: any) => (
+                <View key={p.id} style={[styles.card, { marginBottom: 10, opacity: p.isAvailable ? 1 : 0.72 }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    {p.imageUrl ? (
+                      <Image source={{ uri: p.imageUrl }} style={styles.catalogThumb} />
+                    ) : (
+                      <View style={styles.catalogThumbPlaceholder}>
+                        <Ionicons name="fast-food-outline" size={22} color="#64748B" />
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 15 }}>{p.name}</Text>
+                      {!!p.description && (
+                        <Text style={{ color: '#64748B', fontSize: 12, marginTop: 2 }} numberOfLines={2}>
+                          {p.description}
+                        </Text>
+                      )}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                        <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 14 }}>
+                          {Number(p.promoPriceXof || p.priceXof).toLocaleString('pt-PT')} XOF
+                        </Text>
+                        <View
+                          style={{
+                            backgroundColor: p.isAvailable ? '#DCFCE7' : '#FEE2E2',
+                            paddingHorizontal: 8,
+                            paddingVertical: 2,
+                            borderRadius: 99,
+                          }}
+                        >
+                          <Text style={{ color: p.isAvailable ? '#15803D' : '#B91C1C', fontSize: 10.5, fontWeight: '800' }}>
+                            {p.isAvailable ? 'Disponível' : 'Esgotado Hoje'}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                    <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                      <Switch
+                        value={!!p.isAvailable}
+                        onValueChange={() => toggleProductAvailable(p)}
+                        trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
+                        thumbColor="#FFFFFF"
+                      />
+                      <TouchableOpacity onPress={() => handleDeleteProduct(p)}>
+                        <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+
+          {activeTab === 'finance' && (
+            <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 90 }}>
+              <View style={[styles.card, { marginBottom: 14, borderColor: '#86EFAC', backgroundColor: '#F0FDF4' }]}>
+                <Text style={{ color: '#166534', fontSize: 11.5, fontWeight: '800' }}>SALDO DISPONÍVEL PARA SAQUE</Text>
+                <Text style={{ color: '#15803D', fontSize: 30, fontWeight: '900', marginVertical: 8 }}>
+                  {Number(activeStore.walletBalanceXof || 0).toLocaleString('pt-PT')} XOF
+                </Text>
+                <Text style={{ color: '#334155', fontSize: 12.5, marginBottom: 16 }}>
+                  Destino: {activeStore.payoutProvider} ({activeStore.payoutPhone}) • Taxa Plataforma:{' '}
+                  {Number(activeStore.commissionRate)}%
+                </Text>
+                <TouchableOpacity onPress={handleRequestPayout} disabled={requestingPayout} style={styles.primaryBtn}>
+                  {requestingPayout ? (
+                    <ActivityIndicator color="#0F172A" />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Transferir para Meu Orange Money</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              {/* Promoção de Frete Grátis da Loja */}
+              <View style={styles.card}>
+                <Text style={styles.sectionHeading}>🚚 Promoção de Entrega Grátis</Text>
+                <Text style={{ color: '#64748B', fontSize: 12.5, marginBottom: 10 }}>
+                  Defina um valor mínimo de compra para oferecer entrega grátis aos clientes e aumentar o ticket médio (deixe 0 para desativar).
+                </Text>
+                <TextInput
+                  value={freeDeliveryInput}
+                  onChangeText={setFreeDeliveryInput}
+                  keyboardType="numeric"
+                  placeholder="Ex: 5000 (Entrega grátis acima de 5.000 XOF)"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.input}
+                />
+                <TouchableOpacity
+                  onPress={saveFreeDeliveryConfig}
+                  disabled={savingOps}
+                  style={[styles.primaryBtn, { backgroundColor: '#0F172A' }]}
+                >
+                  <Text style={[styles.primaryBtnText, { color: '#FFFFFF' }]}>
+                    {savingOps ? 'Salvando...' : 'Salvar Regra de Entrega Grátis'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  screen: { flex: 1, backgroundColor: '#F8FAFC' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.12)',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    borderBottomColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
   },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
-  headerSub: { color: '#94A3B8', fontSize: 12 },
+  headerTitle: { color: '#0F172A', fontSize: 16.5, fontWeight: '900' },
+  headerSub: { color: '#64748B', fontSize: 12 },
+  soundBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
   vitrineBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(250, 204, 21, 0.14)',
+    backgroundColor: '#FEF9C3',
     borderWidth: 1,
-    borderColor: 'rgba(250, 204, 21, 0.35)',
+    borderColor: '#FACC15',
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 99,
-    marginRight: 8,
+    marginRight: 6,
   },
-  vitrineBtnText: { color: '#FACC15', fontWeight: '800', fontSize: 12 },
-  addBranchBtn: { backgroundColor: '#FACC15', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99 },
-  addBranchText: { color: '#0F172A', fontWeight: '800', fontSize: 12 },
-  heroTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '900', marginTop: 10, textAlign: 'center' },
-  heroSub: { color: '#CBD5E1', fontSize: 12.5, textAlign: 'center', marginTop: 4, lineHeight: 18 },
-  sectionHeading: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginBottom: 10 },
+  vitrineBtnText: { color: '#0F172A', fontWeight: '800', fontSize: 12 },
+  addBranchBtn: { backgroundColor: '#0F172A', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 99 },
+  addBranchText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  heroTitle: { color: '#0F172A', fontSize: 18, fontWeight: '900', marginTop: 10, textAlign: 'center' },
+  heroSub: { color: '#475569', fontSize: 12.5, textAlign: 'center', marginTop: 4, lineHeight: 18 },
+  sectionHeading: { color: '#0F172A', fontSize: 14, fontWeight: '900', marginBottom: 10 },
   bannerPicker: {
     height: 125,
     borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(250, 204, 21, 0.45)',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -899,36 +1264,37 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(250, 204, 21, 0.45)',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   logoPreview: { width: '100%', height: '100%', resizeMode: 'cover' },
-  uploadHint: { color: '#FDE047', fontSize: 12, fontWeight: '700', marginTop: 6 },
-  label: { color: '#CBD5E1', fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  uploadHint: { color: '#B45309', fontSize: 12, fontWeight: '800', marginTop: 6 },
+  label: { color: '#334155', fontSize: 12, fontWeight: '800', marginBottom: 6 },
   vCard: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: '#FFFFFF',
     padding: 10,
     borderRadius: 14,
     marginRight: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    minWidth: 86,
+    borderColor: '#E2E8F0',
+    minWidth: 88,
   },
-  vCardActive: { borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.16)' },
-  vLabel: { color: '#E2E8F0', fontSize: 11, fontWeight: '700', marginTop: 4 },
+  vCardActive: { borderColor: '#FACC15', backgroundColor: '#FEF9C3' },
+  vLabel: { color: '#475569', fontSize: 11, fontWeight: '700', marginTop: 4 },
   input: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    color: '#F8FAFC',
+    borderColor: '#CBD5E1',
+    color: '#0F172A',
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 46,
     marginBottom: 12,
+    fontSize: 14,
   },
   primaryBtn: {
     backgroundColor: '#FACC15',
@@ -943,9 +1309,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: '#CBD5E1',
     marginRight: 8,
   },
   storeSwitchPillActive: { backgroundColor: '#FACC15', borderColor: '#FACC15' },
@@ -956,32 +1322,96 @@ const styles = StyleSheet.create({
     margin: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+    backgroundColor: '#FEF3C7',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.45)',
+    borderColor: '#FCD34D',
   },
-  pendingTitle: { color: '#FDE047', fontWeight: '900', fontSize: 13.5 },
-  pendingDesc: { color: '#E2E8F0', fontSize: 11.5, marginTop: 2, lineHeight: 16 },
+  pendingTitle: { color: '#92400E', fontWeight: '900', fontSize: 13.5 },
+  pendingDesc: { color: '#78350F', fontSize: 11.5, marginTop: 2, lineHeight: 16 },
   statusBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     margin: 12,
+    gap: 8,
   },
   miniLogo: { width: 40, height: 40, borderRadius: 12 },
-  tabsRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 6 },
+  featuredTag: {
+    backgroundColor: '#FEF9C3',
+    borderWidth: 1,
+    borderColor: '#FACC15',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 99,
+  },
+  featuredTagText: { color: '#A16207', fontSize: 10, fontWeight: '900' },
+  pauseQuickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  urgentOrderBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#16A34A',
+    marginHorizontal: 12,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  testBellPill: {
+    backgroundColor: '#FACC15',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+  },
+  slaBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  orderItemsBox: {
+    marginVertical: 10,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  pickupPinBox: {
+    backgroundColor: '#FEF9C3',
+    borderWidth: 1,
+    borderColor: '#FACC15',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabsRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 4 },
   tabBtn: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
   },
-  tabBtnActive: { backgroundColor: '#FACC15', borderColor: '#FACC15' },
-  tabText: { color: '#CBD5E1', fontWeight: '700', fontSize: 12 },
-  tabTextActive: { color: '#0F172A', fontWeight: '800' },
+  tabBtnActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  tabText: { color: '#475569', fontWeight: '700', fontSize: 12 },
+  tabTextActive: { color: '#FFFFFF', fontWeight: '800' },
   mediaActionBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -990,18 +1420,18 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: '#CBD5E1',
   },
-  mediaActionText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  mediaActionText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
   productPhotoPicker: {
     height: 130,
     borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(250, 204, 21, 0.45)',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -1013,7 +1443,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },

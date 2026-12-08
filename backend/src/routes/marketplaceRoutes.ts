@@ -14,6 +14,9 @@ import {
   cancelStoreOrderWithRules,
   completeStoreOrderDeliveryWithPin,
   buildStoreWhatsappNotification,
+  enrichStoreWithMeta,
+  serializeStoreOperationalConfig,
+  enforceStoreOrderSlaTimeouts,
 } from '../services/marketplaceService';
 
 const marketplaceRoutes = Router();
@@ -79,7 +82,7 @@ marketplaceRoutes.get('/home', async (_req: Request, res: Response) => {
         take: 40,
       }),
     ]);
-    res.json({ success: true, brands, stores });
+    res.json({ success: true, brands, stores: stores.map(enrichStoreWithMeta) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -105,7 +108,7 @@ marketplaceRoutes.get('/stores', async (req: Request, res: Response) => {
       include: { brand: true, products: { where: { isAvailable: true }, take: 3 } },
       orderBy: [{ isOpen: 'desc' }, { ratingAvg: 'desc' }],
     });
-    res.json({ success: true, stores });
+    res.json({ success: true, stores: stores.map(enrichStoreWithMeta) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -124,7 +127,7 @@ marketplaceRoutes.get('/stores/:idOrSlug', async (req: Request, res: Response) =
       },
     });
     if (!store) return res.status(404).json({ success: false, error: 'Loja não encontrada.' });
-    res.json({ success: true, store });
+    res.json({ success: true, store: enrichStoreWithMeta(store) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -137,6 +140,12 @@ marketplaceRoutes.post('/orders/quote', authenticate, async (req: Request, res: 
       success: true,
       subtotalXof: q.subtotalXof,
       deliveryFeeXof: q.deliveryFeeXof,
+      baseDeliveryFeeXof: q.baseDeliveryFeeXof,
+      freeDeliveryApplied: q.freeDeliveryApplied,
+      freeDeliveryMinXof: q.freeDeliveryMinXof,
+      discountXof: q.discountXof,
+      couponLabel: q.couponLabel,
+      recommendedVehicle: q.recommendedVehicle,
       totalXof: q.totalXof,
       distanceKm: q.distanceKm,
       etaMinutes: q.etaMinutes,
@@ -162,6 +171,7 @@ marketplaceRoutes.post('/orders', authenticate, async (req: Request, res: Respon
 
 marketplaceRoutes.get('/orders/my', authenticate, async (req: Request, res: Response) => {
   try {
+    await enforceStoreOrderSlaTimeouts().catch(() => {});
     const orders = await prisma.storeOrder.findMany({
       where: { passengerId: getUserId(req) },
       include: { store: true, items: true },
@@ -330,7 +340,7 @@ marketplaceRoutes.get('/merchant/my-stores', authenticate, async (req: Request, 
       },
       orderBy: { createdAt: 'desc' },
     });
-    res.json({ success: true, stores });
+    res.json({ success: true, stores: stores.map(enrichStoreWithMeta) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -355,7 +365,15 @@ marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: R
       payoutPhone,
       minOrderXof,
       prepTimeMinutes,
+      freeDeliveryMinXof,
+      slaMinutes,
     } = req.body;
+    const updatedOpenHoursJson = (freeDeliveryMinXof !== undefined || slaMinutes !== undefined)
+      ? serializeStoreOperationalConfig(existing.openHoursJson, {
+          ...(freeDeliveryMinXof !== undefined ? { freeDeliveryMinXof: Number(freeDeliveryMinXof) > 0 ? Number(freeDeliveryMinXof) : null } : {}),
+          ...(slaMinutes !== undefined ? { slaMinutes: Number(slaMinutes) || 6 } : {}),
+        })
+      : undefined;
     const store = await prisma.store.update({
       where: { id: storeId },
       data: {
@@ -372,6 +390,8 @@ marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: R
         ...(payoutPhone ? { payoutPhone: formatPhoneNumber(payoutPhone) } : {}),
         ...(minOrderXof !== undefined ? { minOrderXof: new Prisma.Decimal(Number(minOrderXof)) } : {}),
         ...(prepTimeMinutes !== undefined ? { prepTimeMinutes: Number(prepTimeMinutes) } : {}),
+        ...(updatedOpenHoursJson !== undefined ? { openHoursJson: updatedOpenHoursJson } : {}),
+        ...(typeof isOpen === 'boolean' && isOpen ? { openHoursJson: serializeStoreOperationalConfig(updatedOpenHoursJson ?? existing.openHoursJson, { pausedUntil: null }) } : {}),
       },
     });
     res.json({ success: true, store });
@@ -434,7 +454,7 @@ marketplaceRoutes.patch('/merchant/products/:productId', authenticate, async (re
     if (!prod || prod.store.ownerPassengerId !== getUserId(req)) {
       return res.status(403).json({ success: false, error: 'Acesso negado.' });
     }
-    const { name, description, priceXof, promoPriceXof, imageUrl, isAvailable, stockQuantity } = req.body;
+    const { name, description, priceXof, promoPriceXof, imageUrl, isAvailable, stockQuantity, optionsJson } = req.body;
     const product = await prisma.storeProduct.update({
       where: { id: productId },
       data: {
@@ -445,6 +465,7 @@ marketplaceRoutes.patch('/merchant/products/:productId', authenticate, async (re
         ...(imageUrl !== undefined ? { imageUrl } : {}),
         ...(typeof isAvailable === 'boolean' ? { isAvailable } : {}),
         ...(stockQuantity !== undefined ? { stockQuantity: stockQuantity === null ? null : Number(stockQuantity) } : {}),
+        ...(optionsJson !== undefined ? { optionsJson } : {}),
       },
     });
     res.json({ success: true, product });
@@ -467,11 +488,30 @@ marketplaceRoutes.delete('/merchant/products/:productId', authenticate, async (r
   }
 });
 
+marketplaceRoutes.post('/merchant/stores/:storeId/pause', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const existing = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!existing) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const minutes = Math.max(0, Math.min(240, Number(req.body?.minutes) || 0));
+    const pausedUntil = minutes > 0 ? new Date(Date.now() + minutes * 60 * 1000).toISOString() : null;
+    const nextJson = serializeStoreOperationalConfig(existing.openHoursJson, { pausedUntil });
+    const store = await prisma.store.update({
+      where: { id: storeId },
+      data: { openHoursJson: nextJson, ...(minutes === 0 ? { isOpen: true } : {}) },
+    });
+    res.json({ success: true, store: enrichStoreWithMeta(store) });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message });
+  }
+});
+
 marketplaceRoutes.get('/merchant/stores/:storeId/orders', authenticate, async (req: Request, res: Response) => {
   try {
     const storeId = String(req.params.storeId);
     const store = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
     if (!store) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    await enforceStoreOrderSlaTimeouts(storeId).catch(() => {});
     const orders = await prisma.storeOrder.findMany({
       where: { storeId },
       include: { items: true },
