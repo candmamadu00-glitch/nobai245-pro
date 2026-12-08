@@ -361,13 +361,13 @@ export function Profile() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" translucent />
+      <StatusBar barStyle="dark-content" backgroundColor="#0F172A" translucent />
 
       {/* HERO HEADER LUXURY */}
       <View style={[styles.heroHeader, { paddingTop: topPad }]}>
         <View style={styles.headerTopRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerIconBtn} activeOpacity={0.75}>
-            <Ionicons name="arrow-back" size={21} color="#F8FAFC" />
+            <Ionicons name="arrow-back" size={21} color="#0F172A" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t('my_profile', 'Meu Perfil')}</Text>
           <TouchableOpacity onPress={() => syncProfile(true)} style={styles.headerIconBtn} activeOpacity={0.75}>
@@ -415,14 +415,14 @@ export function Profile() {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={() => syncProfile(true)}
-                  colors={['#0F172A']}
+                  colors={['#FFFFFF', '#F8FAFC']}
                 />
               }
             >
               {/* WALLET CARD */}
               <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Wallet')}>
                 <LinearGradient
-                  colors={['#0F172A', '#1E293B']}
+                  colors={['#FFFFFF', '#F8FAFC']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={styles.walletCardGradient}
@@ -846,24 +846,24 @@ export function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A' },
-  heroHeader: { paddingHorizontal: 20, paddingBottom: 22, backgroundColor: '#0F172A' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  heroHeader: { paddingHorizontal: 20, paddingBottom: 22, backgroundColor: '#FFFFFF' },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerIconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#F1F5F9',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#F8FAFC' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   avatarContainer: { alignItems: 'center', marginTop: 14 },
   avatarWrapper: { position: 'relative', marginBottom: 10 },
   avatarGlowRing: {
     padding: 3,
     borderRadius: 52,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderWidth: 2,
     borderColor: '#EAB308',
   },
@@ -871,11 +871,11 @@ const styles = StyleSheet.create({
     width: 86,
     height: 86,
     borderRadius: 43,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarImage: { width: 86, height: 86, borderRadius: 43, backgroundColor: '#334155' },
+  avatarImage: { width: 86, height: 86, borderRadius: 43, backgroundColor: '#E2E8F0' },
   cameraBadge: {
     position: 'absolute',
     bottom: 2,
@@ -884,10 +884,10 @@ const styles = StyleSheet.create({
     padding: 7,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#0F172A',
+    borderColor: '#FFFFFF',
   },
-  userName: { fontSize: 19, fontWeight: '900', color: '#F8FAFC' },
-  userPhone: { fontSize: 13, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
+  userName: { fontSize: 19, fontWeight: '900', color: '#0F172A' },
+  userPhone: { fontSize: 13, color: '#64748B', fontWeight: '600', marginTop: 2 },
   ratingBadgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -899,10 +899,10 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   ratingText: { color: '#EAB308', fontWeight: '800', fontSize: 13 },
-  ratingSubtext: { color: '#CBD5E1', fontSize: 12, fontWeight: '600' },
+  ratingSubtext: { color: '#334155', fontSize: 12, fontWeight: '600' },
   contentSheet: {
     flex: 1,
-    backgroundColor: '#0B1222',
+    backgroundColor: '#F8FAFC',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     overflow: 'hidden',
@@ -933,8 +933,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   walletChipText: { color: '#EAB308', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  walletLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
-  walletValue: { color: '#F8FAFC', fontSize: 28, fontWeight: '900', marginTop: 2 },
+  walletLabel: { color: '#64748B', fontSize: 12, fontWeight: '600' },
+  walletValue: { color: '#0F172A', fontSize: 28, fontWeight: '900', marginTop: 2 },
   walletCurrency: { color: '#EAB308', fontSize: 15, fontWeight: '800' },
   walletFooterRow: {
     flexDirection: 'row',
@@ -946,32 +946,32 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.1)',
   },
   walletFooterText: { color: '#EAB308', fontWeight: '800', fontSize: 13 },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#CBD5E1', marginBottom: 10, marginTop: 6 },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#334155', marginBottom: 10, marginTop: 6 },
   formCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: '#CBD5E1',
     marginBottom: 18,
   },
-  inputLabel: { fontSize: 12, fontWeight: '700', color: '#94A3B8', marginBottom: 6, marginTop: 6 },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#64748B', marginBottom: 6, marginTop: 6 },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0B1222',
+    backgroundColor: '#F8FAFC',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: '#CBD5E1',
     paddingHorizontal: 12,
     height: 46,
     marginBottom: 8,
     gap: 8,
   },
-  disabledInputContainer: { backgroundColor: '#0B1222', borderColor: 'rgba(255, 255, 255, 0.14)' },
-  input: { flex: 1, fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  disabledInputContainer: { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' },
+  input: { flex: 1, fontSize: 14, fontWeight: '700', color: '#0F172A' },
   disabledInput: { color: '#64748B' },
-  countryPrefix: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  countryPrefix: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
   primarySaveButton: {
     backgroundColor: '#EAB308',
     height: 46,
@@ -980,7 +980,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
-  primarySaveButtonText: { color: '#F8FAFC', fontSize: 14, fontWeight: '900' },
+  primarySaveButtonText: { color: '#0F172A', fontSize: 14, fontWeight: '900' },
   buttonDisabled: { opacity: 0.65 },
   paymentHelperText: { color: '#64748B', fontSize: 12, lineHeight: 17, marginBottom: 10 },
   providerContainer: { flexDirection: 'row', gap: 10, marginBottom: 8 },
@@ -991,25 +991,25 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    backgroundColor: '#0B1222',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
   },
-  providerSquareText: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  providerSquareText: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
   providerPrefixHint: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 2 },
   menuRowCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: '#CBD5E1',
     marginBottom: 10,
   },
   menuRowLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
   iconBox: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  menuRowTitle: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  menuRowTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   menuRowSubtext: { fontSize: 12, color: '#64748B', fontWeight: '600', marginTop: 2 },
   logoutButton: {
     flexDirection: 'row',
@@ -1026,14 +1026,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
   },
-  deleteAccountButtonText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  deleteAccountButtonText: { color: '#64748B', fontSize: 12, fontWeight: '700' },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: 'rgba(15, 23, 42, 0.32)',
     justifyContent: 'flex-end',
   },
   langModalContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -1044,12 +1044,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  langModalTitle: { fontSize: 17, fontWeight: '900', color: '#F8FAFC' },
+  langModalTitle: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
   modalCloseIcon: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#0B1222',
+    backgroundColor: '#F8FAFC',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1060,7 +1060,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: '#0B1222',
+    backgroundColor: '#F8FAFC',
     marginBottom: 8,
   },
   langOptionActive: {
@@ -1068,5 +1068,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EAB308',
   },
-  langOptionText: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  langOptionText: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
 });

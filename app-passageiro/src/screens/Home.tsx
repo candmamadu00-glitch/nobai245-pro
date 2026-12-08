@@ -5954,7 +5954,7 @@ const handleOpenChat = () => {
                 style={styles.backButton}
                 activeOpacity={0.75}
               >
-                <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
+                <Ionicons name="arrow-back" size={20} color="#0F172A" />
               </TouchableOpacity>
 
               <View style={styles.searchHeaderCenter}>
@@ -6241,7 +6241,7 @@ const handleOpenChat = () => {
                           setSearchQuery('');
                         }}
                       >
-                        <Ionicons name="add-circle" size={14} color="#60A5FA" />
+                        <Ionicons name="add-circle" size={14} color="#B45309" />
                         <Text style={styles.addStopPillText}>{t('stop_pill', 'Parada')}</Text>
                       </TouchableOpacity>
                     )}
@@ -6260,12 +6260,12 @@ const handleOpenChat = () => {
                       <Ionicons
                         name={showReferenceFields ? 'chevron-up' : 'compass-outline'}
                         size={14}
-                        color={showReferenceFields ? '#FACC15' : '#94A3B8'}
+                        color={showReferenceFields ? '#92400E' : '#64748B'}
                       />
                       <Text
                         style={[
                           styles.addStopPillText,
-                          { color: showReferenceFields ? '#FACC15' : '#CBD5E1' },
+                          { color: showReferenceFields ? '#92400E' : '#334155' },
                         ]}
                       >
                         {showReferenceFields ? 'Ocultar ref.' : '+ Referência'}
@@ -7683,7 +7683,7 @@ const styles = StyleSheet.create({
   },
   searchModalContainer: {
     flex: 1,
-    backgroundColor: '#0B1120',
+    backgroundColor: '#FFFFFF',
   },
   searchHeader: {
     flexDirection: 'row',
@@ -7691,17 +7691,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(148, 163, 184, 0.12)',
+    borderBottomColor: '#E2E8F0',
   },
   backButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.16)',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -7709,7 +7709,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   searchHeaderTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
@@ -7723,7 +7723,7 @@ const styles = StyleSheet.create({
   passengerSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(234, 179, 8, 0.12)',
+    backgroundColor: '#FEFCE8',
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
@@ -7732,7 +7732,7 @@ const styles = StyleSheet.create({
     maxWidth: 124,
   },
   passengerSelectorText: {
-    color: '#FACC15',
+    color: '#92400E',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -7742,11 +7742,11 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   routePlannerCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 18,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.16)',
+    borderColor: '#E2E8F0',
     marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
@@ -7806,7 +7806,7 @@ const styles = StyleSheet.create({
   },
   routeConnectorLine: {
     width: 2,
-    backgroundColor: '#334155',
+    backgroundColor: '#CBD5E1',
     marginVertical: 3,
   },
   routeStepBlock: {
@@ -7850,7 +7850,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(234, 179, 8, 0.15)',
+    backgroundColor: '#FEFCE8',
     borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.35)',
     paddingHorizontal: 7,
@@ -7859,7 +7859,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   inlineGpsChipText: {
-    color: '#FACC15',
+    color: '#92400E',
     fontSize: 10,
     fontWeight: '800',
   },
@@ -7875,29 +7875,28 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingVertical: 6,
   },
-  mapboxInputIdle: {
-    backgroundColor: '#0F172A',
+  mapboxInputIdle: { backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.16)',
+    borderColor: '#E2E8F0',
   },
   mapboxInputFocusedPickup: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#EAB308',
   },
   mapboxInputFocusedStop: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#3B82F6',
   },
   mapboxInputFocusedDropoff: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#EF4444',
   },
   mapboxSearchInput: {
     flex: 1,
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     fontWeight: '600',
     paddingVertical: 2,
@@ -7915,7 +7914,7 @@ const styles = StyleSheet.create({
   addStopPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(59, 130, 246, 0.14)',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: 'rgba(96, 165, 250, 0.3)',
     paddingHorizontal: 11,
@@ -7924,7 +7923,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   addStopPillText: {
-    color: '#93C5FD',
+    color: '#334155',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -7955,7 +7954,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   sectionHeaderTitle: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
@@ -7967,10 +7966,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   savedPlacesCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.14)',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
   },
   savedPlaceRow: {
@@ -7991,20 +7990,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   savedPlaceTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
   savedPlaceSub: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     marginTop: 1,
   },
   resultsListCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.14)',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
   },
   listRowDivider: {
@@ -8017,7 +8016,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   recentText: {
-    color: '#E2E8F0',
+    color: '#1E293B',
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
@@ -8032,7 +8031,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -8045,7 +8044,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchResultText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -8058,20 +8057,20 @@ const styles = StyleSheet.create({
   phoneInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: '#F8FAFC',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: '#CBD5E1',
   },
   phoneInput: {
     flex: 1,
-    color: '#F8FAFC',
+    color: '#0F172A',
     paddingVertical: 10,
     paddingHorizontal: 10,
     fontSize: 14,
   },
   inputLabel: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 4,

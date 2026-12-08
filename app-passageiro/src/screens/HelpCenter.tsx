@@ -331,7 +331,7 @@ export function HelpCenter() {
                 onPress={() => handleOpenCreateModal(cat)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.categoryIconBg, { backgroundColor: '#0B1222' }]}>
+                <View style={[styles.categoryIconBg, { backgroundColor: '#F8FAFC' }]}>
                   <Ionicons name={cat === 'LOST_ITEM' ? 'briefcase-outline' : cat === 'CHARGE_DISPUTE' ? 'card-outline' : cat === 'CONDUCT_REPORT' ? 'alert-circle-outline' : 'help-circle-outline'} size={24} color="#0F172A" />
                 </View>
                 <Text style={styles.categoryTitle}>{getCategoryLabel(cat)}</Text>
@@ -425,9 +425,9 @@ export function HelpCenter() {
               </ScrollView>
 
               {(activeTicket?.status === 'RESOLVED' || activeTicket?.status === 'CLOSED') ? (
-                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#0B1222' }]}>
+                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#F8FAFC' }]}>
                   <Ionicons name="lock-closed-outline" size={16} color="#64748B" style={{ marginRight: 6 }} />
-                  <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
+                  <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
                     Chamado encerrado pelo suporte. Para novo atendimento, abra outro chamado.
                   </Text>
                 </View>
@@ -549,38 +549,38 @@ export function HelpCenter() {
 
 const styles = StyleSheet.create({
   keyboardContainer: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#0B1222' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   header: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     justifyContent: 'space-between', 
     paddingHorizontal: 20, 
     paddingBottom: 14, 
-    backgroundColor: '#0B1222',
+    backgroundColor: '#F8FAFC',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.10)'
+    borderBottomColor: '#E2E8F0'
   },
   backButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
   content: { flex: 1, paddingHorizontal: 20 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#F8FAFC', marginBottom: 14, marginTop: 16 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 14, marginTop: 16 },
   categoriesGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 12 },
-  categoryCard: { width: '48%', backgroundColor: 'rgba(255, 255, 255, 0.08)', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)', marginBottom: 12 },
+  categoryCard: { width: '48%', backgroundColor: 'rgba(255, 255, 255, 0.92)', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', marginBottom: 12 },
   categoryIconBg: { width: 42, height: 42, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
-  categoryTitle: { fontSize: 13, fontWeight: '700', color: '#F8FAFC', marginBottom: 4 },
-  emptyCard: { backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)' },
+  categoryTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
+  emptyCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#CBD5E1' },
   emptyText: { color: '#64748B', fontSize: 13, marginTop: 8 },
-  ticketCard: { backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)' },
+  ticketCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#CBD5E1' },
   ticketHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  ticketCategory: { fontSize: 14, fontWeight: '800', color: '#F8FAFC' },
+  ticketCategory: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   statusBadgeText: { fontSize: 11, fontWeight: '800' },
-  ticketDescription: { fontSize: 13, color: '#94A3B8', marginBottom: 10, lineHeight: 18 },
+  ticketDescription: { fontSize: 13, color: '#64748B', marginBottom: 10, lineHeight: 18 },
   ticketFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 },
-  ticketDate: { fontSize: 11, color: '#94A3B8' },
+  ticketDate: { fontSize: 11, color: '#64748B' },
   viewChatText: { fontSize: 12, fontWeight: '800', color: '#D97706' },
   
-  chatContainer: { flex: 1, backgroundColor: '#0B1222' },
+  chatContainer: { flex: 1, backgroundColor: '#F8FAFC' },
   chatHeader: { 
     flexDirection: 'row', 
     alignItems: 'center', 
@@ -588,42 +588,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, 
     paddingBottom: 14, 
     borderBottomWidth: 1, 
-    borderBottomColor: 'rgba(255, 255, 255, 0.10)', 
-    backgroundColor: 'rgba(255, 255, 255, 0.08)' 
+    borderBottomColor: '#E2E8F0', 
+    backgroundColor: 'rgba(255, 255, 255, 0.92)' 
   },
   chatBody: { flex: 1, padding: 16 },
   chatBubble: { maxWidth: '80%', padding: 12, borderRadius: 16, marginBottom: 12 },
   chatBubbleRight: { alignSelf: 'flex-end', backgroundColor: '#EAB308', borderBottomRightRadius: 4 },
-  chatBubbleLeft: { alignSelf: 'flex-start', backgroundColor: 'rgba(255, 255, 255, 0.08)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)', borderBottomLeftRadius: 4 },
-  chatBubbleTextRight: { color: '#F8FAFC', fontSize: 14, fontWeight: '500' },
-  chatBubbleTextLeft: { color: '#CBD5E1', fontSize: 14, fontWeight: '500' },
+  chatBubbleLeft: { alignSelf: 'flex-start', backgroundColor: 'rgba(255, 255, 255, 0.92)', borderWidth: 1, borderColor: '#CBD5E1', borderBottomLeftRadius: 4 },
+  chatBubbleTextRight: { color: '#0F172A', fontSize: 14, fontWeight: '500' },
+  chatBubbleTextLeft: { color: '#334155', fontSize: 14, fontWeight: '500' },
   adminLabel: { fontSize: 11, fontWeight: '800', color: '#0284C7', marginBottom: 4 },
   inputContainer: { 
     flexDirection: 'row', 
     paddingHorizontal: 12, 
     paddingTop: 10, 
-    backgroundColor: 'rgba(255, 255, 255, 0.08)', 
+    backgroundColor: 'rgba(255, 255, 255, 0.92)', 
     borderTopWidth: 1, 
     borderTopColor: '#E2E8F0', 
     alignItems: 'center' 
   },
   chatInput: { 
     flex: 1, 
-    backgroundColor: '#0B1222', 
+    backgroundColor: '#F8FAFC', 
     borderRadius: 20, 
     paddingHorizontal: 16, 
     paddingTop: 10, 
     paddingBottom: 10, 
     minHeight: 42, 
     maxHeight: 100, 
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14 
   },
   sendBtn: { backgroundColor: '#EAB308', width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
   
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'flex-end' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.32)', justifyContent: 'flex-end' },
   modalContent: { 
-    backgroundColor: 'rgba(255, 255, 255, 0.08)', 
+    backgroundColor: 'rgba(255, 255, 255, 0.92)', 
     borderTopLeftRadius: 24, 
     borderTopRightRadius: 24, 
     paddingHorizontal: 22, 
@@ -635,15 +635,15 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
-  inputLabel: { fontSize: 13, fontWeight: '700', color: '#94A3B8', marginBottom: 8 },
-  noRidesText: { fontSize: 12, color: '#94A3B8', marginBottom: 16, fontStyle: 'italic' },
-  rideCard: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.16)', backgroundColor: 'rgba(255, 255, 255, 0.08)', marginRight: 8, minWidth: 140 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 8 },
+  noRidesText: { fontSize: 12, color: '#64748B', marginBottom: 16, fontStyle: 'italic' },
+  rideCard: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: 'rgba(255, 255, 255, 0.92)', marginRight: 8, minWidth: 140 },
   rideCardSelected: { borderColor: '#EAB308', backgroundColor: '#FEF9C3' },
-  rideDate: { fontWeight: '800', fontSize: 12, color: '#F8FAFC' },
-  rideDriver: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
-  textArea: { backgroundColor: '#0B1222', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.16)', borderRadius: 14, padding: 12, fontSize: 14, color: '#F8FAFC', minHeight: 100, marginBottom: 18 },
+  rideDate: { fontWeight: '800', fontSize: 12, color: '#0F172A' },
+  rideDriver: { fontSize: 11, color: '#64748B', marginTop: 2 },
+  textArea: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 14, padding: 12, fontSize: 14, color: '#0F172A', minHeight: 100, marginBottom: 18 },
   submitButton: { backgroundColor: '#EAB308', paddingVertical: 15, borderRadius: 14, alignItems: 'center' },
-  submitButtonText: { color: '#F8FAFC', fontWeight: '800', fontSize: 15 },
+  submitButtonText: { color: '#0F172A', fontWeight: '800', fontSize: 15 },
   buttonDisabled: { backgroundColor: '#CBD5E1', opacity: 0.7 }
 });
