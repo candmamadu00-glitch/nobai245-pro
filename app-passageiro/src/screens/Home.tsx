@@ -3346,7 +3346,7 @@ const handleOpenChat = () => {
   if (false && !passengerLocation && !hasActiveRestoredRide && locationError) {
     return (
       <View style={[styles.loadingContainer, { paddingTop: Math.max(insets?.top || 0, 40), paddingBottom: Math.max(insets?.bottom || 0, 20) }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#0F172A" translucent />
+        <StatusBar barStyle="dark-content" backgroundColor="#0F172A" translucent />
         <MaterialCommunityIcons name="map-marker-radius" size={54} color="#EAB308" />
         <Text style={styles.loadingText}>{locationError || t('getting_location', 'Obtendo localização exata...')}</Text>
         <TouchableOpacity
@@ -3366,7 +3366,7 @@ const handleOpenChat = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
       {/* 1. HEADER FLUTUANTE COM VIDRO FOSCO (GLASSMORPHISM) */}
       <View style={[styles.floatingHeader, { top: topHeaderInset }]}>
@@ -3478,7 +3478,7 @@ const handleOpenChat = () => {
             left: 16,
             right: 16,
             zIndex: 45,
-            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
             borderColor: 'rgba(234, 179, 8, 0.55)',
             borderWidth: 1,
             borderRadius: 14,
@@ -3497,12 +3497,12 @@ const handleOpenChat = () => {
           <Ionicons name="information-circle" size={20} color="#EAB308" />
           <View style={{ flex: 1 }}>
             {!!topNotice.title && (
-              <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+              <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
                 {topNotice.title}
               </Text>
             )}
             {!!topNotice.message && (
-              <Text style={{ color: '#CBD5E1', fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={2}>
+              <Text style={{ color: '#334155', fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={2}>
                 {topNotice.message}
               </Text>
             )}
@@ -3592,7 +3592,7 @@ const handleOpenChat = () => {
                 aboveLayerID="routeLineCasing"
                 style={{
                   visibility: hasValidRoute ? 'visible' : 'none',
-                  lineColor: rideStatus === 'in_progress' ? '#3B82F6' : '#EAB308',
+                  lineColor: rideStatus === 'in_progress' ? '#EAB308' : '#EAB308',
                   lineWidth: 5,
                   lineCap: 'round',
                   lineJoin: 'round',
@@ -3670,7 +3670,7 @@ const handleOpenChat = () => {
             id="extraStopMarker"
             coordinate={[Number(extraStopCoords.longitude), Number(extraStopCoords.latitude)]}
           >
-            <View style={[styles.carMarker, { backgroundColor: '#3B82F6', borderColor: '#FFF', borderWidth: 2 }]}>
+            <View style={[styles.carMarker, { backgroundColor: '#EAB308', borderColor: '#FFF', borderWidth: 2 }]}>
               <Ionicons name="location" size={16} color="#FFF" />
             </View>
           </Mapbox.PointAnnotation>
@@ -3873,7 +3873,7 @@ const handleOpenChat = () => {
                 <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: '#009E49' }} />
               </View>
               {['accepted', 'arrived', 'in_progress'].includes(rideStatus) && (
-                <Text style={{ color: '#94A3B8', fontSize: 10, fontWeight: '700', marginTop: 4, letterSpacing: 0.4 }}>
+                <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 4, letterSpacing: 0.4 }}>
                   {isSheetCollapsed ? '▲ Arraste ou toque para ver detalhes' : '▼ Deslize para baixo para ver o mapa'}
                 </Text>
               )}
@@ -3895,7 +3895,7 @@ const handleOpenChat = () => {
                     <Text style={[styles.sheetTitle, { marginBottom: 2 }]}>{t('where_to', 'Para onde vamos?')}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' }} />
-                      <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '600' }}>
+                      <Text style={{ color: '#64748B', fontSize: 11, fontWeight: '600' }}>
                         GPS de alta precisão ativo
                       </Text>
                     </View>
@@ -3926,11 +3926,11 @@ const handleOpenChat = () => {
 
                 {/* CARTÃO CONECTADO DE ORIGEM E DESTINO */}
                 <View style={{
-                  backgroundColor: 'rgba(30, 41, 59, 0.58)',
+                  backgroundColor: 'rgba(248, 250, 252, 0.90)',
                   borderRadius: 18,
                   padding: 12,
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderColor: 'rgba(15, 23, 42, 0.10)',
                   marginBottom: 10,
                 }}>
                   {/* EMBARQUE */}
@@ -3962,7 +3962,7 @@ const handleOpenChat = () => {
                     </View>
 
                     <TouchableOpacity
-                      style={[styles.mainSearchInput, { backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: 'rgba(234, 179, 8, 0.35)' }]}
+                      style={[styles.mainSearchInput, { backgroundColor: 'rgba(255, 255, 255, 0.88)', borderColor: 'rgba(234, 179, 8, 0.35)' }]}
                       activeOpacity={0.8}
                       onPress={() => openSearchModal('pickup')}
                     >
@@ -3970,7 +3970,7 @@ const handleOpenChat = () => {
                         <Ionicons name="radio-button-on" size={15} color="#EAB308" />
                       </View>
                       <Text
-                        style={[styles.mainSearchText, !pickupAddress && { color: '#94A3B8' }]}
+                        style={[styles.mainSearchText, !pickupAddress && { color: '#64748B' }]}
                         numberOfLines={1}
                         ellipsizeMode="tail"
                       >
@@ -3996,11 +3996,11 @@ const handleOpenChat = () => {
                   {showExtraStop && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
                       <TouchableOpacity
-                        style={[styles.mainSearchInput, { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: '#3B82F6', marginBottom: 0 }]}
+                        style={[styles.mainSearchInput, { flex: 1, backgroundColor: 'rgba(255, 255, 255, 0.88)', borderColor: '#EAB308', marginBottom: 0 }]}
                         activeOpacity={0.8}
                         onPress={() => openSearchModal('extraStop')}
                       >
-                        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(59, 130, 246, 0.18)', justifyContent: 'center', alignItems: 'center', marginRight: 10 }}>
+                        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(234, 179, 8, 0.18)', justifyContent: 'center', alignItems: 'center', marginRight: 10 }}>
                           <Ionicons name="location-sharp" size={15} color="#60A5FA" />
                         </View>
                         <Text style={styles.mainSearchText} numberOfLines={1} ellipsizeMode="tail">
@@ -4040,7 +4040,7 @@ const handleOpenChat = () => {
                         <Ionicons name="flag" size={15} color="#EF4444" />
                       </View>
                       <Text
-                        style={[styles.mainSearchText, !dropoffAddress && { color: '#CBD5E1', fontWeight: '700' }]}
+                        style={[styles.mainSearchText, !dropoffAddress && { color: '#334155', fontWeight: '700' }]}
                         numberOfLines={1}
                         ellipsizeMode="tail"
                       >
@@ -4068,10 +4068,10 @@ const handleOpenChat = () => {
                                 {/* GRADE DE SERVIÇOS 3D ESTILO UBER "OPÇÕES" */}
                 <View style={{ marginBottom: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={{ color: '#F8FAFC', fontSize: 13.5, fontWeight: '900', letterSpacing: 0.2 }}>
+                    <Text style={{ color: '#0F172A', fontSize: 13.5, fontWeight: '900', letterSpacing: 0.2 }}>
                       Opções Nô Bai 245
                     </Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+                    <Text style={{ color: '#64748B', fontSize: 11, fontWeight: '700' }}>
                       Vá para onde quiser
                     </Text>
                   </View>
@@ -4096,7 +4096,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <Illustration3D type="car" size={44} />
-                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Viagem</Text>
+                      <Text style={{ color: '#0F172A', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Viagem</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4118,7 +4118,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <Illustration3D type="moto" size={44} />
-                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Moto</Text>
+                      <Text style={{ color: '#0F172A', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Moto</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4140,10 +4140,10 @@ const handleOpenChat = () => {
                       }}
                     >
                       <View style={{ position: 'absolute', top: -7, backgroundColor: '#059669', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '900' }}>Novo</Text>
+                        <Text style={{ color: '#0F172A', fontSize: 9.5, fontWeight: '900' }}>Novo</Text>
                       </View>
                       <Illustration3D type="parcel" size={44} />
-                      <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Enviar</Text>
+                      <Text style={{ color: '#0F172A', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Enviar</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4162,7 +4162,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <View style={{ position: 'absolute', top: -7, backgroundColor: '#EA580C', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>LOJAS • FOOD</Text>
+                        <Text style={{ color: '#0F172A', fontSize: 9, fontWeight: '900' }}>LOJAS • FOOD</Text>
                       </View>
                       <Illustration3D type="food" size={44} />
                       <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Comida</Text>
@@ -4185,11 +4185,11 @@ const handleOpenChat = () => {
                         paddingHorizontal: 4,
                         alignItems: 'center',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderColor: 'rgba(15, 23, 42, 0.08)',
                       }}
                     >
                       <Illustration3D type="motocarro" size={38} />
-                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Moto-Carro</Text>
+                      <Text style={{ color: '#1E293B', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Moto-Carro</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4210,11 +4210,11 @@ const handleOpenChat = () => {
                         paddingHorizontal: 4,
                         alignItems: 'center',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderColor: 'rgba(15, 23, 42, 0.08)',
                       }}
                     >
                       <Illustration3D type="calendar" size={38} />
-                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Alugar</Text>
+                      <Text style={{ color: '#1E293B', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Alugar</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4228,11 +4228,11 @@ const handleOpenChat = () => {
                         paddingHorizontal: 4,
                         alignItems: 'center',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderColor: 'rgba(15, 23, 42, 0.08)',
                       }}
                     >
                       <Illustration3D type="guest" size={38} />
-                      <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Convidado</Text>
+                      <Text style={{ color: '#1E293B', fontSize: 11, fontWeight: '800', marginTop: 3 }} numberOfLines={1}>Convidado</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -4277,7 +4277,7 @@ const handleOpenChat = () => {
                     activeOpacity={0.8}
                   >
                     <Ionicons name="add-circle" size={16} color="#60A5FA" style={{ marginRight: 6 }} />
-                    <Text style={{ color: '#93C5FD', fontWeight: '700', fontSize: 12 }}>{t('add_intermediate_stop', 'Adicionar Parada Intermediária')}</Text>
+                    <Text style={{ color: '#B45309', fontWeight: '700', fontSize: 12 }}>{t('add_intermediate_stop', 'Adicionar Parada Intermediária')}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -4320,7 +4320,7 @@ const handleOpenChat = () => {
               <View style={{ width: '100%' }}>
                 {/* CARTÃO EXECUTIVO DE RESUMO DA CORRIDA */}
                 <View style={{
-                  backgroundColor: 'rgba(30, 41, 59, 0.85)',
+                  backgroundColor: 'rgba(248, 250, 252, 0.90)',
                   borderRadius: 16,
                   padding: 12,
                   marginBottom: 12,
@@ -4331,12 +4331,12 @@ const handleOpenChat = () => {
                   justifyContent: 'space-between',
                 }}>
                   <View style={{ flex: 1, paddingRight: 10 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>{t('trip_summary_upper', 'RESUMO DA VIAGEM')}</Text>
-                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
+                    <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>{t('trip_summary_upper', 'RESUMO DA VIAGEM')}</Text>
+                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
                       {VEHICLE_OPTIONS.find((v) => v.id === vehicleType)?.title || 'Nobai245'}
                       {estimatedDistance ? ` • ${estimatedDistance.toFixed(1)} km` : ''}
                     </Text>
-                    <Text style={{ color: '#CBD5E1', fontSize: 11, marginTop: 2 }} numberOfLines={1}>
+                    <Text style={{ color: '#334155', fontSize: 11, marginTop: 2 }} numberOfLines={1}>
                       ➔ {dropoffAddress}
                     </Text>
                   </View>
@@ -4350,7 +4350,7 @@ const handleOpenChat = () => {
                     alignItems: 'flex-end',
                   }}>
                     <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('total_upper', 'TOTAL')}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
+                    <Text style={{ color: '#0F172A', fontSize: 15, fontWeight: '900' }}>
                       {(() => {
                         const val = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null);
                         return val ? `${formatXof(val)} XOF` : 'A calcular';
@@ -4371,8 +4371,8 @@ const handleOpenChat = () => {
                           width: '100%',
                           flexDirection: 'row',
                           alignItems: 'center',
-                          backgroundColor: useCorporateAccount ? 'rgba(59, 130, 246, 0.18)' : 'rgba(30, 41, 59, 0.8)',
-                          borderColor: useCorporateAccount ? '#3B82F6' : 'rgba(255,255,255,0.12)',
+                          backgroundColor: useCorporateAccount ? 'rgba(234, 179, 8, 0.18)' : 'rgba(30, 41, 59, 0.8)',
+                          borderColor: useCorporateAccount ? '#EAB308' : 'rgba(255,255,255,0.12)',
                           borderWidth: 1.5,
                           paddingVertical: 12,
                           paddingHorizontal: 12,
@@ -4398,16 +4398,16 @@ const handleOpenChat = () => {
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>{t('corporate_account', 'Conta Corporativa')}</Text>
+                          <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 14 }}>{t('corporate_account', 'Conta Corporativa')}</Text>
                           <View style={{ backgroundColor: 'rgba(59, 130, 246, 0.22)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                            <Text style={{ color: '#93C5FD', fontSize: 9, fontWeight: '800' }}>{t('company_upper', 'EMPRESA')}</Text>
+                            <Text style={{ color: '#B45309', fontSize: 9, fontWeight: '800' }}>{t('company_upper', 'EMPRESA')}</Text>
                           </View>
                         </View>
-                        <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }} numberOfLines={1}>
                           {corporateInfo.name} • Fatura empresarial (não paga ao motorista)
                         </Text>
                       </View>
-                      <Ionicons name={useCorporateAccount ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={useCorporateAccount ? '#3B82F6' : '#64748B'} />
+                      <Ionicons name={useCorporateAccount ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={useCorporateAccount ? '#EAB308' : '#64748B'} />
                     </TouchableOpacity>
                   )}
 
@@ -4437,8 +4437,8 @@ const handleOpenChat = () => {
                       <Ionicons name="cash-outline" size={18} color="#10B981" />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>{t('cash_payment', 'Dinheiro em Espécie')}</Text>
-                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>{t('pay_driver_arrival', 'Pague ao motorista ao chegar ao destino')}</Text>
+                      <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 14 }}>{t('cash_payment', 'Dinheiro em Espécie')}</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('pay_driver_arrival', 'Pague ao motorista ao chegar ao destino')}</Text>
                     </View>
                     <Ionicons name={(paymentMethod === 'CASH' && !useCorporateAccount) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={(paymentMethod === 'CASH' && !useCorporateAccount) ? '#10B981' : '#64748B'} />
                   </TouchableOpacity>
@@ -4469,12 +4469,12 @@ const handleOpenChat = () => {
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 14 }}>Orange Money</Text>
+                        <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 14 }}>Orange Money</Text>
                         <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
                           <Text style={{ color: '#34D399', fontSize: 9, fontWeight: '800' }}>{t('instant_upper', 'AUTOMÁTICO')}</Text>
                         </View>
                       </View>
-                      <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>{t('pay_orange_instant', 'Pagamento digital instantâneo (+245 95...)')}</Text>
+                      <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>{t('pay_orange_instant', 'Pagamento digital instantâneo (+245 95...)')}</Text>
                     </View>
                     <Ionicons
                       name={paymentMethod === 'ORANGE_MONEY' ? 'checkmark-circle' : 'ellipse-outline'}
@@ -4490,8 +4490,8 @@ const handleOpenChat = () => {
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(30, 41, 59, 0.45)',
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        backgroundColor: 'rgba(248, 250, 252, 0.90)',
+                        borderColor: 'rgba(15, 23, 42, 0.08)',
                         borderWidth: 1.5,
                         paddingVertical: 12,
                         paddingHorizontal: 12,
@@ -4513,7 +4513,7 @@ const handleOpenChat = () => {
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={{ color: '#CBD5E1', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
+                        <Text style={{ color: '#334155', fontWeight: '800', fontSize: 14 }}>Telecel (antigo MTN)</Text>
                         <View style={{ backgroundColor: 'rgba(234, 179, 8, 0.18)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
                           <Text style={{ color: '#FACC15', fontSize: 9, fontWeight: '800' }}>{t('coming_soon_upper', 'EM BREVE')}</Text>
                         </View>
@@ -4526,7 +4526,7 @@ const handleOpenChat = () => {
 
                 {/* CAMPO DE TELEFONE PARA COBRANÇA MOBILE MONEY */}
                 {(paymentMethod === 'ORANGE_MONEY' || paymentMethod === 'MTN_MOMO') && (
-                  <View style={{ marginTop: 10, backgroundColor: 'rgba(15, 23, 42, 0.75)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                  <View style={{ marginTop: 10, backgroundColor: 'rgba(255, 255, 255, 0.84)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(15, 23, 42, 0.10)' }}>
                     <Text style={styles.inputLabel}>
                       Número {paymentMethod === 'ORANGE_MONEY' ? 'Orange Money (95...)' : 'Telecel / MTN (96 ou 97...)'}:
                     </Text>
@@ -4546,15 +4546,15 @@ const handleOpenChat = () => {
                 )}
 
                 {/* 🔐 SEGURANÇA POR PIN (PADRÃO ATIVO — PASSAGEIRO PODE DESATIVAR) */}
-                <View style={{ marginTop: 10, backgroundColor: 'rgba(15, 23, 42, 0.72)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.25)' }}>
+                <View style={{ marginTop: 10, backgroundColor: 'rgba(255, 255, 255, 0.84)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.25)' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Ionicons name="shield-checkmark" size={14} color="#EAB308" />
-                      <Text style={{ color: '#F8FAFC', fontSize: 11.5, fontWeight: '800' }}>
+                      <Text style={{ color: '#0F172A', fontSize: 11.5, fontWeight: '800' }}>
                         {t('pin_security_header', 'Proteção por Código PIN')}
                       </Text>
                     </View>
-                    <Text style={{ color: '#94A3B8', fontSize: 10 }}>
+                    <Text style={{ color: '#64748B', fontSize: 10 }}>
                       {t('tap_to_toggle', 'Toque para alterar')}
                     </Text>
                   </View>
@@ -4577,7 +4577,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <View style={{ flex: 1, paddingRight: 4 }}>
-                        <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
+                        <Text style={{ color: '#0F172A', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
                           {serviceType === 'entrega' ? 'PIN Coleta' : 'PIN Embarque'}
                         </Text>
                         <Text style={{ color: requireStartPin ? '#34D399' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
@@ -4605,7 +4605,7 @@ const handleOpenChat = () => {
                         }}
                       >
                         <View style={{ flex: 1, paddingRight: 4 }}>
-                          <Text style={{ color: '#F8FAFC', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
+                          <Text style={{ color: '#0F172A', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
                             PIN Entrega
                           </Text>
                           <Text style={{ color: requireFinishPin ? '#FACC15' : '#94A3B8', fontSize: 10, fontWeight: '700' }}>
@@ -4796,15 +4796,15 @@ const handleOpenChat = () => {
                 <View style={{
                   width: '100%',
                   marginTop: 14,
-                  backgroundColor: 'rgba(30, 41, 59, 0.78)',
+                  backgroundColor: 'rgba(248, 250, 252, 0.90)',
                   borderRadius: 14,
                   padding: 12,
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderColor: 'rgba(15, 23, 42, 0.10)',
                   gap: 6,
                 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{t('destination_label', 'Destino')}</Text>
+                    <Text style={{ color: '#64748B', fontSize: 11, fontWeight: '700' }}>{t('destination_label', 'Destino')}</Text>
                     <Text style={{ color: '#EAB308', fontSize: 12, fontWeight: '900' }}>
                       {(() => {
                         const val = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null);
@@ -4812,7 +4812,7 @@ const handleOpenChat = () => {
                       })()}
                     </Text>
                   </View>
-                  <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
+                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
                     📍 {dropoffAddress}
                   </Text>
                 </View>
@@ -4842,12 +4842,12 @@ const handleOpenChat = () => {
                   ];
                   return (
                     <View style={{
-                      backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                      backgroundColor: 'rgba(255, 255, 255, 0.84)',
                       borderRadius: 16,
                       paddingHorizontal: 12,
                       paddingVertical: 10,
                       borderWidth: 1,
-                      borderColor: 'rgba(255, 255, 255, 0.1)',
+                      borderColor: 'rgba(15, 23, 42, 0.10)',
                     }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {steps.map((step, idx) => {
@@ -4911,7 +4911,7 @@ const handleOpenChat = () => {
                   style={[
                     styles.activeRideHeader,
                     {
-                      backgroundColor: 'rgba(30, 41, 59, 0.78)',
+                      backgroundColor: 'rgba(248, 250, 252, 0.90)',
                       padding: 12,
                       borderRadius: 18,
                       borderWidth: 1,
@@ -4958,18 +4958,18 @@ const handleOpenChat = () => {
                       <View style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.88)',
                         paddingHorizontal: 8,
                         paddingVertical: 3,
                         borderRadius: 8,
                         marginTop: 6,
                         alignSelf: 'flex-start',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderColor: 'rgba(15, 23, 42, 0.08)',
                         gap: 4,
                       }}>
                         <Ionicons name="navigate" size={11} color="#EAB308" />
-                        <Text style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '800' }}>
+                        <Text style={{ color: '#1E293B', fontSize: 11, fontWeight: '800' }}>
                           {estimatedDistance.toFixed(1)} km de trajeto
                         </Text>
                       </View>
@@ -4987,7 +4987,7 @@ const handleOpenChat = () => {
                     }
                   ]}>
                     <Text style={[styles.priceBadgeLabel, { color: '#FACC15', letterSpacing: 0.6 }]}>{t('fare_upper', 'TARIFA')}</Text>
-                    <Text style={[styles.priceBadgeValue, { color: '#FFFFFF', fontSize: 15, marginTop: 1 }]}>
+                    <Text style={[styles.priceBadgeValue, { color: '#0F172A', fontSize: 15, marginTop: 1 }]}>
                       {(() => { const displayPrice = estimatedPrice || (estimatedDistance ? calculateVehiclePrice(vehicleType, estimatedDistance) : null); return displayPrice ? `${formatXof(displayPrice)} XOF` : 'A calcular'; })()}
                     </Text>
                   </View>
@@ -4997,11 +4997,11 @@ const handleOpenChat = () => {
                 <View style={[
                   styles.driverCardCompact,
                   {
-                    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.80)',
                     padding: 14,
                     borderRadius: 18,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.14)',
+                    borderColor: 'rgba(15, 23, 42, 0.10)',
                   }
                 ]}>
                   <TouchableOpacity
@@ -5032,7 +5032,7 @@ const handleOpenChat = () => {
                       gap: 2,
                     }}>
                       <Ionicons name="star" size={9} color="#FACC15" />
-                      <Text style={{ color: '#F8FAFC', fontSize: 10, fontWeight: '900' }}>
+                      <Text style={{ color: '#0F172A', fontSize: 10, fontWeight: '900' }}>
                         {Number((driverInfo as any)?.rating || 5.0).toFixed(1)}
                       </Text>
                     </View>
@@ -5052,7 +5052,7 @@ const handleOpenChat = () => {
                     </View>
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 3 }}>
-                      <Text style={[styles.vehicleModelCompact, { color: '#CBD5E1', fontWeight: '600' }]}>
+                      <Text style={[styles.vehicleModelCompact, { color: '#334155', fontWeight: '600' }]}>
                         {driverInfo.carModel || 'Veículo'}
                       </Text>
                       {!!driverInfo.carColor && (
@@ -5068,7 +5068,7 @@ const handleOpenChat = () => {
                               marginRight: 4,
                             }}
                           />
-                          <Text style={[styles.vehicleModelCompact, { color: '#94A3B8' }]}>
+                          <Text style={[styles.vehicleModelCompact, { color: '#64748B' }]}>
                             {VEHICLE_COLOR_OPTIONS.find((c) => c.key === resolveVehicleColorKey(driverInfo.carColor))?.label || driverInfo.carColor}
                           </Text>
                         </View>
@@ -5097,9 +5097,9 @@ const handleOpenChat = () => {
                     width: 58,
                     height: 52,
                     borderRadius: 14,
-                    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.84)',
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.08)',
+                    borderColor: 'rgba(15, 23, 42, 0.08)',
                     justifyContent: 'center',
                     alignItems: 'center',
                   }}>
@@ -5178,11 +5178,11 @@ const handleOpenChat = () => {
                     borderRadius: 18,
                     padding: 13,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderColor: 'rgba(15, 23, 42, 0.10)',
                   }
                 ]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                    <Text style={[styles.routeTimelineHeaderTitle, { color: '#94A3B8', letterSpacing: 0.7 }]}>{t('trip_itinerary_upper', 'ITINERÁRIO DA VIAGEM')}</Text>
+                    <Text style={[styles.routeTimelineHeaderTitle, { color: '#64748B', letterSpacing: 0.7 }]}>{t('trip_itinerary_upper', 'ITINERÁRIO DA VIAGEM')}</Text>
                     <View style={styles.paymentMethodChip}>
                       <Ionicons
                         name={useCorporateAccount ? 'briefcase' : paymentMethod === 'CASH' ? 'cash' : 'phone-portrait'}
@@ -5213,7 +5213,7 @@ const handleOpenChat = () => {
 
                   {extraStopCoords && (
                     <View style={styles.timelineItem}>
-                      <View style={[styles.timelineIconBg, { backgroundColor: 'rgba(59, 130, 246, 0.2)', borderWidth: 1, borderColor: '#3B82F6' }]}>
+                      <View style={[styles.timelineIconBg, { backgroundColor: 'rgba(59, 130, 246, 0.2)', borderWidth: 1, borderColor: '#EAB308' }]}>
                         <Ionicons name="location-sharp" size={12} color="#60A5FA" />
                       </View>
                       <View style={styles.timelineTextWrapper}>
@@ -5283,27 +5283,27 @@ const handleOpenChat = () => {
         transparent={true}
         onRequestClose={() => setBookingStep('ADDRESS')}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.88)' }}>
-          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(255, 255, 255, 0.88)' }}>
+          <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
           <View style={{
             paddingHorizontal: 16,
             paddingTop: Math.max((insets?.top || 0) + 10, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 12 : 16),
             paddingBottom: 14,
             borderBottomWidth: 1,
-            borderBottomColor: 'rgba(255,255,255,0.1)',
-            backgroundColor: 'rgba(15, 23, 42, 0.96)'
+            borderBottomColor: 'rgba(15, 23, 42, 0.08)',
+            backgroundColor: 'rgba(255, 255, 255, 0.94)'
           }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <TouchableOpacity
                 onPress={() => setBookingStep('ADDRESS')}
-                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(15, 23, 42, 0.52)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255, 255, 255, 0.80)', borderWidth: 1, borderColor: 'rgba(15, 23, 42, 0.10)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
               >
                 <Ionicons name="arrow-back" size={20} color="#EAB308" />
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 0.2 }}>{t('choose_vehicle', 'Escolher Veículo')}</Text>
-                <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>
+                <Text style={{ color: '#0F172A', fontSize: 18, fontWeight: '900', letterSpacing: 0.2 }}>{t('choose_vehicle', 'Escolher Veículo')}</Text>
+                <Text style={{ color: '#64748B', fontSize: 11, marginTop: 1 }}>
                   Selecione a categoria ideal para sua viagem
                 </Text>
               </View>
@@ -5318,7 +5318,7 @@ const handleOpenChat = () => {
                   alignItems: 'flex-end',
                 }}>
                   <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '900' }}>{estimatedDistance.toFixed(1)} km</Text>
-                  {driverEta ? <Text style={{ color: '#CBD5E1', fontSize: 10, fontWeight: '600' }}>~{driverEta} min</Text> : null}
+                  {driverEta ? <Text style={{ color: '#334155', fontSize: 10, fontWeight: '600' }}>~{driverEta} min</Text> : null}
                 </View>
               )}
             </View>
@@ -5335,13 +5335,13 @@ const handleOpenChat = () => {
             }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#10B981' }} />
-                <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                <Text style={{ color: '#1E293B', fontSize: 12, fontWeight: '600', flex: 1 }} numberOfLines={1}>
                   {pickupAddress || 'Local atual'}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#EF4444' }} />
-                <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+                <Text style={{ color: '#0F172A', fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
                   {dropoffAddress}
                 </Text>
               </View>
@@ -5513,7 +5513,7 @@ const handleOpenChat = () => {
       >
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.72)', justifyContent: 'flex-end' }}>
           <View style={{
-            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+            backgroundColor: 'rgba(255, 255, 255, 0.88)',
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
             paddingHorizontal: 18,
@@ -5533,10 +5533,10 @@ const handleOpenChat = () => {
                   <Ionicons name={favoriteModalType === 'work' ? 'briefcase' : 'home'} size={18} color="#0F172A" />
                 </View>
                 <View>
-                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
+                  <Text style={{ color: '#0F172A', fontSize: 16, fontWeight: '900' }}>
                     {favoriteModalType === 'work' ? 'Cadastrar Endereço de Trabalho' : 'Cadastrar Endereço de Moradia'}
                   </Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 11 }}>
+                  <Text style={{ color: '#64748B', fontSize: 11 }}>
                     Sincronizado com ruas do Admin e entregas automáticas
                   </Text>
                 </View>
@@ -5546,7 +5546,7 @@ const handleOpenChat = () => {
               </TouchableOpacity>
             </View>
 
-            <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+            <Text style={{ color: '#1E293B', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
               Rua, Avenida ou Bairro (Catálogo Admin ou Manual)
             </Text>
             <View style={{
@@ -5568,7 +5568,7 @@ const handleOpenChat = () => {
                 }}
                 placeholder="Ex: Bairro Militar, Av. Amílcar Cabral..."
                 placeholderTextColor="#64748B"
-                style={{ flex: 1, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 }}
+                style={{ flex: 1, color: '#0F172A', fontSize: 14, paddingVertical: 11 }}
               />
               {favSearchQuery.length > 0 && (
                 <TouchableOpacity onPress={() => { setFavSearchQuery(''); setFavSelectedCoords(null); }}>
@@ -5604,7 +5604,7 @@ const handleOpenChat = () => {
                   }}
                 >
                   <Ionicons name="location" size={15} color="#EAB308" />
-                  <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '600', flex: 1 }} numberOfLines={1}>
                     {place.description}
                   </Text>
                   <Text style={{ color: '#10B981', fontSize: 10, fontWeight: '800' }}>Admin</Text>
@@ -5612,7 +5612,7 @@ const handleOpenChat = () => {
               ))}
             </ScrollView>
 
-            <Text style={{ color: '#E2E8F0', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+            <Text style={{ color: '#1E293B', fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
               Ponto de Referência / Casa / Portão (Opcional)
             </Text>
             <TextInput
@@ -5624,8 +5624,8 @@ const handleOpenChat = () => {
                 backgroundColor: 'rgba(255, 255, 255, 0.08)',
                 borderRadius: 14,
                 borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.14)',
-                color: '#FFFFFF',
+                borderColor: 'rgba(15, 23, 42, 0.10)',
+                color: '#0F172A',
                 fontSize: 13.5,
                 paddingHorizontal: 12,
                 paddingVertical: 10,
@@ -6120,7 +6120,7 @@ const handleOpenChat = () => {
                             }}
                           />
                           {isSearchingMapbox && searchType === 'extraStop' ? (
-                            <ActivityIndicator size="small" color="#3B82F6" style={{ marginLeft: 6 }} />
+                            <ActivityIndicator size="small" color="#EAB308" style={{ marginLeft: 6 }} />
                           ) : (searchType === 'extraStop' ? searchQuery : extraStopAddress) ? (
                             <TouchableOpacity
                               onPress={() => {
@@ -6152,7 +6152,7 @@ const handleOpenChat = () => {
 
                         {showReferenceFields && (
                           <View style={styles.referenceInputContainer}>
-                            <Ionicons name="compass-outline" size={13} color="#3B82F6" style={{ marginRight: 6 }} />
+                            <Ionicons name="compass-outline" size={13} color="#EAB308" style={{ marginRight: 6 }} />
                             <TextInput
                               style={styles.referenceTextInput}
                               placeholder={t('ref_stop_optional_ph', 'Ref. parada (opcional)')}
@@ -6532,7 +6532,7 @@ const handleOpenChat = () => {
                 </TouchableOpacity>
               </View>
 
-              <Text style={{ color: '#94A3B8', fontSize: 13, marginBottom: 16 }}>
+              <Text style={{ color: '#64748B', fontSize: 13, marginBottom: 16 }}>
                 O motorista receberá o nome e o número de telefone do passageiro para facilitá-lo no momento do embarque.
               </Text>
 
@@ -6608,7 +6608,7 @@ const handleOpenChat = () => {
           animationType="fade"
           onRequestClose={() => setShowDriverProfileModal(false)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.68)', justifyContent: 'flex-end' }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.30)', justifyContent: 'flex-end' }}>
             <View style={{
               backgroundColor: '#FFFFFF',
               borderTopLeftRadius: 28,
@@ -6799,7 +6799,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   loadingText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     textAlign: 'center',
     marginVertical: 16,
@@ -6822,8 +6822,8 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.34,
@@ -6852,7 +6852,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   greetingText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -6864,12 +6864,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   langHeaderBtn: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   langHeaderBtnText: {
     color: '#EAB308',
@@ -6880,11 +6880,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   radarWaveCircle: {
     position: 'absolute',
@@ -6999,7 +6999,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.34,
@@ -7024,7 +7024,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.28,
@@ -7041,7 +7041,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   favoriteText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 12,
     fontWeight: '600',
     flex: 1,
@@ -7050,7 +7050,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: 16,
     padding: 12,
     flexDirection: 'row',
@@ -7069,11 +7069,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   pinSecuritySub: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
   },
   pinCodeBox: {
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -7119,7 +7119,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   sheetTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 18,
     fontWeight: '800',
     marginBottom: 12,
@@ -7140,7 +7140,7 @@ const styles = StyleSheet.create({
     elevation: 7,
   },
   mainSearchText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '500',
     flex: 1,
@@ -7148,7 +7148,7 @@ const styles = StyleSheet.create({
   referenceInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(255, 255, 255, 0.80)',
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.14)',
     borderRadius: 10,
@@ -7157,7 +7157,7 @@ const styles = StyleSheet.create({
   },
   referenceTextInput: {
     flex: 1,
-    color: '#CBD5E1',
+    color: '#334155',
     fontSize: 12,
     paddingVertical: 6,
   },
@@ -7181,7 +7181,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sectionLabel: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -7200,7 +7200,7 @@ const styles = StyleSheet.create({
     borderColor: '#10B981',
   },
   paymentBtnText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
   },
   actionRow: {
     flexDirection: 'row',
@@ -7224,7 +7224,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   pinCardContainer: {
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    backgroundColor: 'rgba(255, 255, 255, 0.80)',
     borderRadius: 20,
     padding: 15,
     borderWidth: 1,
@@ -7247,7 +7247,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   pinSubtitle: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
     marginVertical: 4,
   },
@@ -7259,7 +7259,7 @@ const styles = StyleSheet.create({
   pinDigitBox: {
     flex: 1,
     height: 44,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
@@ -7267,7 +7267,7 @@ const styles = StyleSheet.create({
     borderColor: '#10B981',
   },
   pinDigitText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 20,
     fontWeight: '900',
   },
@@ -7276,13 +7276,13 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   statusTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 16,
     fontWeight: '800',
     textAlign: 'center',
   },
   statusSub: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
@@ -7306,21 +7306,21 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   activeRideStatusTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     fontWeight: '800',
   },
   priceBadgeHeader: {
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
     alignItems: 'flex-end',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   priceBadgeLabel: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 9,
     fontWeight: '800',
   },
@@ -7330,12 +7330,12 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   routeTimelineContainer: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     borderRadius: 16,
     padding: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   routeTimelineHeaderTitle: {
     color: '#64748B',
@@ -7358,11 +7358,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   timelineLabel: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 10,
   },
   timelineValue: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -7401,16 +7401,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#334155',
   },
   driverNameCompact: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
   vehicleModelCompact: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
   },
   plateBadgeCompact: {
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -7505,19 +7505,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     paddingVertical: 10,
     borderRadius: 12,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   serviceTypeActive: {
     backgroundColor: '#EAB308',
     borderColor: '#EAB308',
   },
   serviceTypeText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -7527,11 +7527,11 @@ const styles = StyleSheet.create({
   categoryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+    backgroundColor: 'rgba(255, 255, 255, 0.80)',
     padding: 14,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   categoryCardActive: {
     borderColor: '#EAB308',
@@ -7541,7 +7541,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   categoryTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -7549,11 +7549,11 @@ const styles = StyleSheet.create({
     color: '#EAB308',
   },
   categorySubtitle: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
   },
   categoryPriceText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -7575,10 +7575,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   modalTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 18,
     fontWeight: '800',
     marginBottom: 12,
@@ -7586,10 +7586,10 @@ const styles = StyleSheet.create({
   langOption: {
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
+    borderBottomColor: 'rgba(15, 23, 42, 0.08)',
   },
   langOptionText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -7615,13 +7615,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   locationModalTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 18,
     fontWeight: '800',
     marginBottom: 8,
   },
   locationModalText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 20,
@@ -7636,12 +7636,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(11, 18, 34, 0.68)',
     paddingHorizontal: 20,
     borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   menuHeader: {
     paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
+    borderBottomColor: 'rgba(15, 23, 42, 0.08)',
   },
   avatarPlaceholderLarge: {
     width: 60,
@@ -7653,12 +7653,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   menuUserName: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 16,
     fontWeight: '800',
   },
   menuUserPhone: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
   },
   menuItems: {
@@ -7672,7 +7672,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   menuItemText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -7709,7 +7709,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   searchHeaderTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
@@ -7742,7 +7742,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   routePlannerCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 18,
     padding: 12,
     borderWidth: 1,
@@ -7788,7 +7788,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#3B82F6',
+    backgroundColor: '#EAB308',
   },
   routeDotDropoffOuter: {
     width: 16,
@@ -7888,7 +7888,7 @@ const styles = StyleSheet.create({
   mapboxInputFocusedStop: {
     backgroundColor: '#0F172A',
     borderWidth: 1.5,
-    borderColor: '#3B82F6',
+    borderColor: '#EAB308',
   },
   mapboxInputFocusedDropoff: {
     backgroundColor: '#0F172A',
@@ -7897,7 +7897,7 @@ const styles = StyleSheet.create({
   },
   mapboxSearchInput: {
     flex: 1,
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
     fontWeight: '600',
     paddingVertical: 2,
@@ -7924,7 +7924,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   addStopPillText: {
-    color: '#93C5FD',
+    color: '#B45309',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -7955,7 +7955,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   sectionHeaderTitle: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
@@ -7967,7 +7967,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   savedPlacesCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.14)',
@@ -7991,17 +7991,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   savedPlaceTitle: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
   },
   savedPlaceSub: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     marginTop: 1,
   },
   resultsListCard: {
-    backgroundColor: '#131C31',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.14)',
@@ -8017,7 +8017,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   recentText: {
-    color: '#E2E8F0',
+    color: '#1E293B',
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
@@ -8045,7 +8045,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchResultText: {
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -8058,20 +8058,20 @@ const styles = StyleSheet.create({
   phoneInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: 'rgba(248, 250, 252, 0.90)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
   },
   phoneInput: {
     flex: 1,
-    color: '#F8FAFC',
+    color: '#0F172A',
     paddingVertical: 10,
     paddingHorizontal: 10,
     fontSize: 14,
   },
   inputLabel: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 4,

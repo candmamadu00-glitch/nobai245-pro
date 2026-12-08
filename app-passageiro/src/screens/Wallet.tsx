@@ -374,7 +374,7 @@ export function Wallet() {
       >
         {/* CARTÃO LUXURY NÔ BAI WALLET */}
         <LinearGradient
-          colors={['#1E293B', '#0F172A']}
+          colors={['#FFFFFF', '#F8FAFC']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.walletCard}
@@ -469,7 +469,7 @@ export function Wallet() {
             <TouchableOpacity
               disabled={checkingPayment}
               onPress={() => checkOrangeRechargeStatus(pendingPaymentRef, false)}
-              style={{ flex: 1, backgroundColor: '#0F172A', paddingVertical: 9, borderRadius: 8, alignItems: 'center' }}
+              style={{ flex: 1, backgroundColor: '#FFFFFF', paddingVertical: 9, borderRadius: 8, alignItems: 'center' }}
             >
               <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 12 }}>
                 {checkingPayment ? 'Verificando...' : 'Verificar Agora'}
@@ -545,7 +545,7 @@ export function Wallet() {
             ) : rechargeProvider === 'ORANGE_MONEY' ? (
               <>
                 <Ionicons name="flash" size={17} color="#FFFFFF" />
-                <Text style={[styles.primaryBtnText, { color: '#FFFFFF' }]}>
+                <Text style={[styles.primaryBtnText, { color: '#0F172A' }]}>
                   Recarregar com Orange Money
                 </Text>
               </>
@@ -721,17 +721,17 @@ export function Wallet() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingBottom: 14, backgroundColor: '#0F172A',
+    paddingHorizontal: 20, paddingBottom: 14, backgroundColor: '#FFFFFF',
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19,
     backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
+  headerTitle: { color: '#0F172A', fontSize: 17, fontWeight: '800' },
   walletCard: {
     borderRadius: 20, padding: 20, borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.35)', marginBottom: 18,
@@ -742,63 +742,63 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, gap: 5,
   },
   walletBadgeText: { color: '#EAB308', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-  balanceCaption: { color: '#94A3B8', fontSize: 12, fontWeight: '600', marginTop: 14 },
-  balanceAmount: { color: '#F8FAFC', fontSize: 32, fontWeight: '900', marginTop: 2 },
+  balanceCaption: { color: '#64748B', fontSize: 12, fontWeight: '600', marginTop: 14 },
+  balanceAmount: { color: '#0F172A', fontSize: 32, fontWeight: '900', marginTop: 2 },
   balanceCurrency: { color: '#EAB308', fontSize: 16, fontWeight: '800' },
-  walletHint: { color: '#94A3B8', fontSize: 12, marginTop: 10, lineHeight: 17 },
+  walletHint: { color: '#64748B', fontSize: 12, marginTop: 10, lineHeight: 17 },
   pendingBanner: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 121, 0, 0.14)',
     borderWidth: 1, borderColor: '#FF7900', borderRadius: 14, padding: 12, marginBottom: 16,
   },
-  pendingTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
-  pendingSub: { color: '#CBD5E1', fontSize: 11, marginTop: 2 },
+  pendingTitle: { color: '#0F172A', fontWeight: '800', fontSize: 13 },
+  pendingSub: { color: '#334155', fontSize: 11, marginTop: 2 },
   pendingBtn: { backgroundColor: '#FF7900', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   pendingBtnText: { color: '#FFF', fontWeight: '800', fontSize: 12 },
-  sectionTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '800', marginBottom: 10, marginTop: 6 },
+  sectionTitle: { color: '#0F172A', fontSize: 15, fontWeight: '800', marginBottom: 10, marginTop: 6 },
   card: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 18, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', marginBottom: 18,
   },
-  label: { color: '#CBD5E1', fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 6 },
-  helperText: { color: '#94A3B8', fontSize: 12, lineHeight: 17, marginBottom: 10 },
+  label: { color: '#334155', fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 6 },
+  helperText: { color: '#64748B', fontSize: 12, lineHeight: 17, marginBottom: 10 },
   providerRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   providerBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 12, borderRadius: 12, borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.12)', backgroundColor: '#0F172A',
+    borderColor: 'rgba(255,255,255,0.12)', backgroundColor: '#FFFFFF',
   },
-  providerText: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
+  providerText: { color: '#0F172A', fontWeight: '800', fontSize: 13 },
   quickAmountsRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   amountChip: {
-    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#0F172A',
+    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#FFFFFF',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center',
   },
   amountChipActive: { borderColor: '#EAB308', backgroundColor: 'rgba(234, 179, 8, 0.16)' },
-  amountChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  amountChipText: { color: '#334155', fontSize: 12, fontWeight: '700' },
   amountChipTextActive: { color: '#EAB308', fontWeight: '900' },
   inputBox: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#0F172A',
+    flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF',
     borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 12, height: 48, marginBottom: 10,
   },
   prefixText: { color: '#EAB308', fontWeight: '800', fontSize: 14, marginRight: 8 },
-  input: { flex: 1, color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
+  input: { flex: 1, color: '#0F172A', fontSize: 15, fontWeight: '700' },
   primaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#EAB308', height: 48, borderRadius: 12, marginTop: 6,
   },
-  primaryBtnText: { color: '#F8FAFC', fontWeight: '900', fontSize: 15 },
+  primaryBtnText: { color: '#0F172A', fontWeight: '900', fontSize: 15 },
   secondaryBtn: {
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#334155',
     height: 44, borderRadius: 12, marginTop: 4,
   },
-  secondaryBtnText: { color: '#F8FAFC', fontWeight: '800', fontSize: 14 },
+  secondaryBtnText: { color: '#0F172A', fontWeight: '800', fontSize: 14 },
   officialRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingBottom: 10, marginBottom: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)',
   },
-  officialLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
-  officialNumber: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginTop: 2 },
+  officialLabel: { color: '#64748B', fontSize: 11, fontWeight: '600' },
+  officialNumber: { color: '#0F172A', fontSize: 14, fontWeight: '800', marginTop: 2 },
   copyOfficialBtn: { backgroundColor: '#334155', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   copyOfficialText: { color: '#EAB308', fontSize: 12, fontWeight: '800' },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
@@ -807,22 +807,22 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center',
   },
   filterChipActive: { backgroundColor: '#EAB308', borderColor: '#EAB308' },
-  filterChipText: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
-  filterChipTextActive: { color: '#F8FAFC', fontWeight: '900' },
+  filterChipText: { color: '#334155', fontSize: 12, fontWeight: '700' },
+  filterChipTextActive: { color: '#0F172A', fontWeight: '900' },
   emptyCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, alignItems: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
-  emptyTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 14, marginTop: 10 },
-  emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 4 },
+  emptyTitle: { color: '#0F172A', fontWeight: '800', fontSize: 14, marginTop: 10 },
+  emptySub: { color: '#64748B', fontSize: 12, textAlign: 'center', marginTop: 4 },
   txItem: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14, padding: 14, marginBottom: 10,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   txIcon: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  txTitle: { color: '#F8FAFC', fontWeight: '700', fontSize: 13 },
-  txMeta: { color: '#94A3B8', fontSize: 11, marginTop: 3 },
+  txTitle: { color: '#0F172A', fontWeight: '700', fontSize: 13 },
+  txMeta: { color: '#64748B', fontSize: 11, marginTop: 3 },
   txAmount: { fontWeight: '900', fontSize: 13 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 4 },
   statusPillText: { fontSize: 10, fontWeight: '800' },
