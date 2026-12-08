@@ -195,7 +195,7 @@ export function MerchantPortal() {
   const loadMyStores = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.get('/api/marketplace/merchant/my-stores');
+      const res = await api.get('/marketplace/merchant/my-stores');
       const list = Array.isArray(res.data?.stores) ? res.data.stores : [];
       setStores(list);
       if (list.length > 0 && !selectedStoreId) {
@@ -215,7 +215,7 @@ export function MerchantPortal() {
   const loadStoreOrders = useCallback(async () => {
     if (!activeStore?.id) return;
     try {
-      const res = await api.get(`/api/marketplace/merchant/stores/${activeStore.id}/orders`);
+      const res = await api.get(`/marketplace/merchant/stores/${activeStore.id}/orders`);
       const list = Array.isArray(res.data?.orders) ? res.data.orders : [];
       setOrders(list);
 
@@ -272,7 +272,7 @@ export function MerchantPortal() {
     }
     try {
       setSavingStore(true);
-      const res = await api.post('/api/marketplace/merchant/register', {
+      const res = await api.post('/marketplace/merchant/register', {
         name: newStoreName.trim(),
         vertical: newStoreVertical,
         description: newStoreDesc.trim(),
@@ -306,7 +306,7 @@ export function MerchantPortal() {
     if (!activeStore?.id || !editStoreName.trim()) return;
     try {
       setUpdatingStoreProfile(true);
-      await api.patch(`/api/marketplace/merchant/stores/${activeStore.id}`, {
+      await api.patch(`/marketplace/merchant/stores/${activeStore.id}`, {
         name: editStoreName.trim(),
         vertical: editStoreVertical,
         description: editStoreDesc.trim(),
@@ -331,7 +331,7 @@ export function MerchantPortal() {
   const handleToggleStorePause = async () => {
     if (!activeStore?.id) return;
     try {
-      await api.post(`/api/marketplace/merchant/stores/${activeStore.id}/pause`, {
+      await api.post(`/marketplace/merchant/stores/${activeStore.id}/pause`, {
         isPaused: !activeStore.isPaused,
       });
       await loadMyStores();
@@ -411,10 +411,10 @@ export function MerchantPortal() {
     try {
       setSavingProduct(true);
       if (editingProduct?.id) {
-        await api.patch(`/api/marketplace/merchant/products/${editingProduct.id}`, payload);
+        await api.patch(`/marketplace/merchant/products/${editingProduct.id}`, payload);
         setNotice({ type: 'success', text: `Produto "${prodName.trim()}" atualizado!` });
       } else {
-        await api.post(`/api/marketplace/merchant/stores/${activeStore.id}/products`, payload);
+        await api.post(`/marketplace/merchant/stores/${activeStore.id}/products`, payload);
         setNotice({ type: 'success', text: `Produto "${prodName.trim()}" publicado na vitrine!` });
       }
       setProductEditorOpen(false);
@@ -431,7 +431,7 @@ export function MerchantPortal() {
 
   const handleQuickToggleProduct = async (prod: any) => {
     try {
-      await api.patch(`/api/marketplace/merchant/products/${prod.id}`, {
+      await api.patch(`/marketplace/merchant/products/${prod.id}`, {
         isAvailable: prod.isAvailable === false,
       });
       await loadMyStores();
@@ -440,7 +440,7 @@ export function MerchantPortal() {
 
   const handleDeleteProduct = async (prod: any) => {
     try {
-      await api.delete(`/api/marketplace/merchant/products/${prod.id}`);
+      await api.delete(`/marketplace/merchant/products/${prod.id}`);
       setNotice({ type: 'success', text: `Produto "${prod.name}" removido.` });
       await loadMyStores();
     } catch (err: any) {
@@ -450,7 +450,7 @@ export function MerchantPortal() {
 
   const handleOrderAction = async (orderId: string, action: 'accept' | 'ready' | 'cancel') => {
     try {
-      await api.post(`/api/marketplace/merchant/orders/${orderId}/${action}`);
+      await api.post(`/marketplace/merchant/orders/${orderId}/${action}`);
       setNotice({
         type: 'success',
         text:
@@ -470,7 +470,7 @@ export function MerchantPortal() {
     if (!pinModalOrder) return;
     try {
       setFinalizingPin(true);
-      await api.post(`/api/marketplace/orders/${pinModalOrder.id}/complete`, {
+      await api.post(`/marketplace/orders/${pinModalOrder.id}/complete`, {
         deliveryPin: pinInput.trim(),
       });
       setPinModalOrder(null);
@@ -494,7 +494,7 @@ export function MerchantPortal() {
     setChatOrder(ord);
     setChatInput('');
     try {
-      const res = await api.get(`/api/marketplace/orders/${ord.id}/messages`);
+      const res = await api.get(`/marketplace/orders/${ord.id}/messages`);
       setChatMessages(Array.isArray(res.data?.messages) ? res.data.messages : []);
     } catch {
       setChatMessages([]);
@@ -505,7 +505,7 @@ export function MerchantPortal() {
     if (!chatOrder || !chatInput.trim()) return;
     try {
       setSendingChat(true);
-      const res = await api.post(`/api/marketplace/orders/${chatOrder.id}/messages`, {
+      const res = await api.post(`/marketplace/orders/${chatOrder.id}/messages`, {
         text: chatInput.trim(),
       });
       if (Array.isArray(res.data?.messages)) setChatMessages(res.data.messages);
@@ -521,7 +521,7 @@ export function MerchantPortal() {
     if (!activeStore?.id || !Number(payoutAmount)) return;
     try {
       setRequestingPayout(true);
-      await api.post(`/api/marketplace/merchant/stores/${activeStore.id}/payouts`, {
+      await api.post(`/marketplace/merchant/stores/${activeStore.id}/payouts`, {
         amountXof: Number(payoutAmount),
         accountInfo: payoutAccount.trim() || activeStore.whatsappPhone,
       });

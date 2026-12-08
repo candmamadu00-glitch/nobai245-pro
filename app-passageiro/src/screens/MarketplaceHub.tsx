@@ -236,8 +236,8 @@ export function MarketplaceHub() {
       if (searchQuery.trim()) params.search = searchQuery.trim();
 
       const [pubRes, ownRes] = await Promise.all([
-        api.get('/api/marketplace/stores', { params }).catch(() => ({ data: { stores: [] } })),
-        api.get('/api/marketplace/merchant/my-stores').catch(() => ({ data: { stores: [] } })),
+        api.get('/marketplace/stores', { params }).catch(() => ({ data: { stores: [] } })),
+        api.get('/marketplace/merchant/my-stores').catch(() => ({ data: { stores: [] } })),
       ]);
 
       const publicList = Array.isArray(pubRes.data?.stores) ? pubRes.data.stores : [];
@@ -253,7 +253,7 @@ export function MarketplaceHub() {
   const loadMyOrders = useCallback(async () => {
     try {
       setLoadingOrders(true);
-      const res = await api.get('/api/marketplace/orders/my');
+      const res = await api.get('/marketplace/orders/my');
       setMyOrders(Array.isArray(res.data?.orders) ? res.data.orders : []);
     } catch {
       // Silencioso se não autenticado
@@ -281,7 +281,7 @@ export function MarketplaceHub() {
     }
     try {
       setLoadingStoreDetail(true);
-      const res = await api.get(`/api/marketplace/stores/${id}`);
+      const res = await api.get(`/marketplace/stores/${id}`);
       if (res.data?.store) {
         setActiveStore(res.data.store);
       }
@@ -420,7 +420,7 @@ export function MarketplaceHub() {
     try {
       setQuoting(true);
       setCheckoutError(null);
-      const res = await api.post('/api/marketplace/orders/quote', {
+      const res = await api.post('/marketplace/orders/quote', {
         storeId: cartStore.id,
         items: cart.map((c) => ({
           productId: c.product.id,
@@ -468,7 +468,7 @@ export function MarketplaceHub() {
         customerNote: cart.map((c) => c.notes).filter(Boolean).join('; '),
       });
 
-      const res = await api.post('/api/marketplace/orders', {
+      const res = await api.post('/marketplace/orders', {
         storeId: cartStore.id,
         items: cart.map((c) => ({
           productId: c.product.id,
@@ -486,7 +486,7 @@ export function MarketplaceHub() {
 
       const createdOrder = res.data?.order;
       if (createdOrder?.id && paymentMethod !== 'CASH') {
-        await api.post(`/api/marketplace/orders/${createdOrder.id}/confirm-payment`).catch(() => {});
+        await api.post(`/marketplace/orders/${createdOrder.id}/confirm-payment`).catch(() => {});
       }
 
       setCart([]);
@@ -512,7 +512,7 @@ export function MarketplaceHub() {
     setChatInput('');
     try {
       setLoadingChat(true);
-      const res = await api.get(`/api/marketplace/orders/${order.id}/messages`);
+      const res = await api.get(`/marketplace/orders/${order.id}/messages`);
       setChatMessages(Array.isArray(res.data?.messages) ? res.data.messages : []);
       setChatSmsLogs(Array.isArray(res.data?.smsLogs) ? res.data.smsLogs : []);
     } catch {
@@ -526,7 +526,7 @@ export function MarketplaceHub() {
     if (!chatOrder || !chatInput.trim()) return;
     try {
       setSendingChat(true);
-      const res = await api.post(`/api/marketplace/orders/${chatOrder.id}/messages`, {
+      const res = await api.post(`/marketplace/orders/${chatOrder.id}/messages`, {
         text: chatInput.trim(),
       });
       if (Array.isArray(res.data?.messages)) {
@@ -543,7 +543,7 @@ export function MarketplaceHub() {
   const handleConfirmDelivery = async (order: any) => {
     try {
       setCompletingOrderId(order.id);
-      await api.post(`/api/marketplace/orders/${order.id}/complete`, {
+      await api.post(`/marketplace/orders/${order.id}/complete`, {
         deliveryPin: order.deliveryPin,
       });
       setBannerNotice({
@@ -564,7 +564,7 @@ export function MarketplaceHub() {
   const submitOrderRating = async () => {
     if (!ratingOrder) return;
     try {
-      await api.post(`/api/marketplace/orders/${ratingOrder.id}/rate`, {
+      await api.post(`/marketplace/orders/${ratingOrder.id}/rate`, {
         rating: ratingStars,
         comment: ratingComment.trim() || undefined,
       });
