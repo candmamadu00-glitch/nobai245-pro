@@ -748,3 +748,231 @@ export async function completeStoreOrderDeliveryWithPin(params: {
   emitRealtime('marketplace:order_updated', { orderId: updated.id, status: 'DELIVERED' });
   return updated;
 }
+
+
+// ============================================================================
+// EXTENSÕES CORPORATIVAS: CHAT AUDITÁVEL, SMS, FINALIZAÇÃO PIN E DESPACHO MOTO
+// ============================================================================
+
+function readSafeOrderMeta(order: any): Record<string, any> {
+  const raw = order?.notes ?? order?.notes ?? order?.metadata;
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(String(raw));
+    return parsed && typeof parsed === 'object' ? parsed : { legacyNote: String(raw) };
+  } catch {
+    return { legacyNote: String(raw) };
+  }
+}
+
+export async function dispatchMarketplaceSms(phone: string | undefined | null, message: string, context: string) {
+  const cleanPhone = String(phone || '').replace(/\D/g, '');
+  if (!cleanPhone) return { sent: false, reason: 'Telefone ausente' };
+
+  const formattedPhone = cleanPhone.startsWith('245') ? `+${cleanPhone}` : `+245${cleanPhone}`;
+  console.log(`[MARKETPLACE_SMS][${context}] -> ${formattedPhone}: ${message}`);
+
+  const smsWebhook = process.env.SMS_GATEWAY_URL;
+  if (smsWebhook) {
+    try {
+      await fetch(smsWebhook, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(process.env.SMS_GATEWAY_TOKEN ? { Authorization: `Bearer ${process.env.SMS_GATEWAY_TOKEN}` } : {}),
+        },
+        body: JSON.stringify({ to: formattedPhone, message, sender: 'NOBAI245' }),
+      });
+    } catch (err) {
+      console.warn('[MARKETPLACE_SMS] Falha no gateway externo:', err);
+    }
+  }
+
+  return { sent: true, to: formattedPhone, message, timestamp: new Date().toISOString() };
+}
+
+export async function getOrderChatMessages(orderId: string, requesterUserId: string, isAdmin = false) {
+  const order = await (prisma as any).storeOrder.findUnique({
+    where: { id: orderId },
+    include: { store: true },
+  });
+  if (!order) throw new Error('Pedido não encontrado.');
+
+  const isCustomer = order.customerId === requesterUserId;
+  const isMerchant = order.store?.ownerUserId === requesterUserId;
+  const isDriver = order.driverId === requesterUserId;
+
+  if (!isCustomer && !isMerchant && !isDriver && !isAdmin) {
+    throw new Error('Sem permissão para visualizar mensagens deste pedido.');
+  }
+
+  const meta = readSafeOrderMeta(order);
+  return {
+    orderId: order.id,
+    orderCode: order.orderCode,
+    status: order.status,
+    isClosed: ['DELIVERED', 'CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_STORE', 'CANCELLED_TIMEOUT'].includes(order.status),
+    messages: Array.isArray(meta.chatMessages) ? meta.chatMessages : [],
+    smsLogs: Array.isArray(meta.smsLogs) ? meta.smsLogs : [],
+    termsAcceptedAt: meta.termsAcceptedAt || order.createdAt,
+  };
+}
+
+export async function postOrderChatMessage(
+  orderId: string,
+  senderUserId: string,
+  text: string,
+  isAdmin = false
+) {
+  const cleanText = String(text || '').trim();
+  if (!cleanText) throw new Error('A mensagem não pode estar vazia.');
+
+  const order = await (prisma as any).storeOrder.findUnique({
+    where: { id: orderId },
+    include: { store: true },
+  });
+  if (!order) throw new Error('Pedido não encontrado.');
+
+  let senderRole: 'CUSTOMER' | 'MERCHANT' | 'DRIVER' | 'ADMIN' = 'CUSTOMER';
+  let senderName = order.customerName || 'Cliente';
+
+  if (isAdmin) {
+    senderRole = 'ADMIN';
+    senderName = 'Suporte Nô Bai 245';
+  } else if (order.store?.ownerUserId === senderUserId) {
+    senderRole = 'MERCHANT';
+    senderName = order.store.name;
+  } else if (order.driverId === senderUserId) {
+    senderRole = 'DRIVER';
+    senderName = 'Entregador Nô Bai';
+  } else if (order.customerId === senderUserId) {
+    senderRole = 'CUSTOMER';
+    senderName = order.customerName || 'Cliente';
+  } else {
+    throw new Error('Sem permissão para enviar mensagem neste pedido.');
+  }
+
+  const msgEntry = {
+    id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    senderRole,
+    senderName,
+    text: cleanText.slice(0, 600),
+    createdAt: new Date().toISOString(),
+  };
+
+  const meta = readSafeOrderMeta(order);
+  const currentMessages = Array.isArray(meta.chatMessages) ? meta.chatMessages : [];
+  const nextMessages = [...currentMessages, msgEntry];
+  let smsLogs = Array.isArray(meta.smsLogs) ? [...meta.smsLogs] : [];
+
+  if (senderRole === 'MERCHANT' && order.customerPhone) {
+    const smsRes = await dispatchMarketplaceSms(
+      order.customerPhone,
+      `NO BAI 245 (${order.store.name}): "${cleanText.slice(0, 110)}" - Responda no app em Meus Pedidos.`,
+      'CHAT_TO_CUSTOMER'
+    );
+    smsLogs.push(smsRes);
+  } else if (senderRole === 'CUSTOMER' && order.store?.whatsappPhone) {
+    const smsRes = await dispatchMarketplaceSms(
+      order.store.whatsappPhone,
+      `NO BAI 245 (Cliente ${order.orderCode}): "${cleanText.slice(0, 110)}" - Responda no Portal do Parceiro.`,
+      'CHAT_TO_MERCHANT'
+    );
+    smsLogs.push(smsRes);
+  }
+
+  await updateOrderMetadata(orderId, {
+    chatMessages: nextMessages,
+    smsLogs,
+  });
+
+  return { message: msgEntry, messages: nextMessages };
+}
+
+export async function recordOrderMilestoneSms(orderId: string, milestone: 'ACCEPTED' | 'READY' | 'DELIVERED') {
+  const order = await (prisma as any).storeOrder.findUnique({
+    where: { id: orderId },
+    include: { store: true },
+  });
+  if (!order) return;
+
+  let text = '';
+  if (milestone === 'ACCEPTED') {
+    text = `NO BAI 245: Pedido ${order.orderCode} aceito por ${order.store.name}! Previsao: ${order.store.prepTimeMinutes || 25} min.`;
+  } else if (milestone === 'READY') {
+    text = `NO BAI 245: Pedido ${order.orderCode} pronto! Entregador Moto a caminho. Informe o PIN ${order.deliveryPin} somente ao receber.`;
+  } else if (milestone === 'DELIVERED') {
+    text = `NO BAI 245: Pedido ${order.orderCode} entregue com sucesso! Avalie ${order.store.name} no app.`;
+  }
+
+  if (!text) return;
+  const smsRes = await dispatchMarketplaceSms(order.customerPhone, text, `ORDER_${milestone}`);
+  const meta = readSafeOrderMeta(order);
+  const logs = Array.isArray(meta.smsLogs) ? meta.smsLogs : [];
+  await updateOrderMetadata(orderId, { smsLogs: [...logs, smsRes] });
+}
+
+export async function finalizeMarketplaceOrder(
+  orderId: string,
+  actorUserId: string,
+  deliveryPin?: string,
+  isAdmin = false
+) {
+  const order = await (prisma as any).storeOrder.findUnique({
+    where: { id: orderId },
+    include: { store: true },
+  });
+  if (!order) throw new Error('Pedido não encontrado.');
+
+  if (order.status === 'DELIVERED') {
+    return order;
+  }
+  if (['CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_STORE', 'CANCELLED_TIMEOUT'].includes(order.status)) {
+    throw new Error('Este pedido já foi cancelado e não pode ser finalizado.');
+  }
+
+  const isCustomer = order.customerId === actorUserId;
+  const isMerchant = order.store?.ownerUserId === actorUserId;
+  const isDriver = order.driverId === actorUserId;
+
+  if (!isCustomer && !isMerchant && !isDriver && !isAdmin) {
+    throw new Error('Sem permissão para finalizar este pedido.');
+  }
+
+  // Se não for o próprio cliente confirmando o recebimento, exige o PIN de 4 dígitos do cliente
+  if (!isCustomer && !isAdmin) {
+    const cleanPin = String(deliveryPin || '').trim();
+    if (!cleanPin || cleanPin !== String(order.deliveryPin || '').trim()) {
+      throw new Error('PIN de entrega inválido. Peça o código de 4 dígitos ao cliente.');
+    }
+  }
+
+  const updated = await (prisma as any).storeOrder.update({
+    where: { id: orderId },
+    data: {
+      status: 'DELIVERED',
+      paymentStatus: 'PAID',
+    },
+    include: { store: true, items: true },
+  });
+
+  // Creditar saldo líquido na carteira da loja se ainda não creditado
+  const meta = readSafeOrderMeta(order);
+  if (!meta.walletCredited && order.storeId && Number(order.storeNetXof || 0) > 0) {
+    await (prisma as any).marketplaceStore.update({
+      where: { id: order.storeId },
+      data: {
+        walletBalanceXof: { increment: Number(order.storeNetXof) },
+      },
+    }).catch(() => {});
+    await updateOrderMetadata(orderId, {
+      walletCredited: true,
+      deliveredAt: new Date().toISOString(),
+      deliveredByUserId: actorUserId,
+    });
+  }
+
+  await recordOrderMilestoneSms(orderId, 'DELIVERED').catch(() => {});
+  return updated;
+}

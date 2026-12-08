@@ -19,6 +19,10 @@ import {
   enforceStoreOrderSlaTimeouts,
   attachOrdersMetadata,
   updateOrderMetadata,
+  getOrderChatMessages,
+  postOrderChatMessage,
+  recordOrderMilestoneSms,
+  finalizeMarketplaceOrder,
 } from '../services/marketplaceService';
 
 const marketplaceRoutes = Router();
@@ -805,3 +809,60 @@ marketplaceRoutes.patch('/admin/payouts/:payoutId', authenticate, async (req: Re
 });
 
 export default marketplaceRoutes;
+
+
+// Chat auditável do pedido (Cliente <-> Loja <-> Entregador)
+marketplaceRoutes.get('/orders/:orderId/messages', authenticate, async (req, res) => {
+  try {
+    const data = await getOrderChatMessages(
+      String(req.params.orderId),
+      req.user!.id,
+      req.user?.role === 'ADMIN'
+    );
+    res.json({ success: true, ...data });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao carregar mensagens.' });
+  }
+});
+
+marketplaceRoutes.post('/orders/:orderId/messages', authenticate, async (req, res) => {
+  try {
+    const data = await postOrderChatMessage(
+      String(req.params.orderId),
+      req.user!.id,
+      req.body?.text,
+      req.user?.role === 'ADMIN'
+    );
+    res.json({ success: true, ...data });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao enviar mensagem.' });
+  }
+});
+
+// Finalizar / Confirmar Entrega do Pedido (via PIN de 4 dígitos ou confirmação do cliente)
+marketplaceRoutes.post('/orders/:orderId/complete', authenticate, async (req, res) => {
+  try {
+    const order = await finalizeMarketplaceOrder(
+      String(req.params.orderId),
+      req.user!.id,
+      req.body?.deliveryPin,
+      req.user?.role === 'ADMIN'
+    );
+    res.json({ success: true, order });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao finalizar pedido.' });
+  }
+});
+
+// Auditoria administrativa completa de mensagens e logs SMS de qualquer pedido
+marketplaceRoutes.get('/admin/orders/:orderId/audit', authenticate, async (req, res) => {
+  try {
+    if (req.user?.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, error: 'Acesso restrito ao administrador.' });
+    }
+    const data = await getOrderChatMessages(String(req.params.orderId), req.user!.id, true);
+    res.json({ success: true, ...data });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro na auditoria.' });
+  }
+});
