@@ -12,7 +12,6 @@ import {
   RefreshControl,
   Image,
   Platform,
-
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,6 +21,7 @@ import { api } from '../services/api';
 import { Illustration3D, Illustration3DType } from '../components/Illustration3D';
 
 const CART_STORAGE_KEY = '@nobai245:marketplace_cart_v4';
+const FAVORITES_STORAGE_KEY = '@nobai245:marketplace_favorites_v1';
 
 const DEPARTMENTS: Array<{
   id: string;
@@ -52,7 +52,7 @@ const DEPARTMENTS: Array<{
     label: 'Eletrônicos',
     subtitle: 'Smartphones, áudio, cabos e garantia',
     icon3d: 'electronics',
-    accent: '#7C3AED',
+    accent: '#6D28D9',
     bg: '#F5F3FF',
   },
   {
@@ -60,7 +60,7 @@ const DEPARTMENTS: Array<{
     label: 'Moda & Loja',
     subtitle: 'Roupas, calçados, tamanhos e cores',
     icon3d: 'fashion',
-    accent: '#D97706',
+    accent: '#B45309',
     bg: '#FFFBEB',
   },
   {
@@ -68,7 +68,7 @@ const DEPARTMENTS: Array<{
     label: 'Cosméticos',
     subtitle: 'Perfumes, cuidados com pele e cabelo',
     icon3d: 'cosmetics',
-    accent: '#DB2777',
+    accent: '#BE185D',
     bg: '#FDF2F8',
   },
   {
@@ -76,7 +76,7 @@ const DEPARTMENTS: Array<{
     label: 'Mercado',
     subtitle: 'Mercearia, frescos e itens do lar',
     icon3d: 'grocery',
-    accent: '#16A34A',
+    accent: '#15803D',
     bg: '#F0FDF4',
   },
 ];
@@ -110,6 +110,16 @@ interface CartEntry {
   quantity: number;
   notes: string;
   selectedOptions: string;
+}
+
+interface FavoriteProductEntry {
+  product: any;
+  store: {
+    id: string;
+    name: string;
+    vertical?: string;
+    address?: string;
+  };
 }
 
 function SafeOverlayModal({
@@ -157,20 +167,27 @@ export function MarketplaceHub() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
 
-  const [mainTab, setMainTab] = useState<'EXPLORE' | 'ORDERS'>('EXPLORE');
+  // Navegação principal em 4 pilares (Explorar, Favoritos, Sacola, Pedidos)
+  const [mainTab, setMainTab] = useState<'EXPLORE' | 'FAVORITES' | 'CART' | 'ORDERS'>('EXPLORE');
   const [selectedDept, setSelectedDept] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [onlyFeatured, setOnlyFeatured] = useState(false);
+  const [quickFilter, setQuickFilter] = useState<'ALL' | 'FEATURED' | 'FAST' | 'FAVORITES'>('ALL');
+  const [ordersFilter, setOrdersFilter] = useState<'ACTIVE' | 'HISTORY'>('ACTIVE');
 
   const [stores, setStores] = useState<any[]>([]);
   const [myOwnedStores, setMyOwnedStores] = useState<any[]>([]);
   const [loadingStores, setLoadingStores] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Favoritos (Lojas e Produtos salvos localmente)
+  const [favoriteStores, setFavoriteStores] = useState<any[]>([]);
+  const [favoriteProducts, setFavoriteProducts] = useState<FavoriteProductEntry[]>([]);
+
   // Loja aberta
   const [activeStore, setActiveStore] = useState<any | null>(null);
   const [loadingStoreDetail, setLoadingStoreDetail] = useState(false);
   const [storeCategoryFilter, setStoreCategoryFilter] = useState<string>('ALL');
+  const [storeProductSearch, setStoreProductSearch] = useState('');
 
   // Produto em configuração antes de adicionar ao carrinho
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
@@ -183,7 +200,6 @@ export function MarketplaceHub() {
   // Carrinho & Checkout
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartStore, setCartStore] = useState<any | null>(null);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedArea, setSelectedArea] = useState(BISSAU_AREAS[0]);
   const [addressDetail, setAddressDetail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -192,6 +208,7 @@ export function MarketplaceHub() {
   const [grocerySubRule, setGrocerySubRule] = useState(GROCERY_SUB_RULES[0]);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [areaPickerOpen, setAreaPickerOpen] = useState(false);
 
   const [quoteData, setQuoteData] = useState<any | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -220,8 +237,9 @@ export function MarketplaceHub() {
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
   const [completingOrderId, setCompletingOrderId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
 
-  // Carregar carrinho salvo
+  // Carregar carrinho e favoritos salvos
   useEffect(() => {
     AsyncStorage.getItem(CART_STORAGE_KEY)
       .then((raw) => {
@@ -231,11 +249,90 @@ export function MarketplaceHub() {
         if (parsed?.store) setCartStore(parsed.store);
       })
       .catch(() => {});
+
+    AsyncStorage.getItem(FAVORITES_STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.stores)) setFavoriteStores(parsed.stores);
+        if (Array.isArray(parsed?.products)) setFavoriteProducts(parsed.products);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     AsyncStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ store: cartStore, items: cart })).catch(() => {});
   }, [cart, cartStore]);
+
+  useEffect(() => {
+    AsyncStorage.setItem(
+      FAVORITES_STORAGE_KEY,
+      JSON.stringify({ stores: favoriteStores, products: favoriteProducts })
+    ).catch(() => {});
+  }, [favoriteStores, favoriteProducts]);
+
+  const isStoreFavorite = useCallback(
+    (storeId: string) => favoriteStores.some((s) => s.id === storeId),
+    [favoriteStores]
+  );
+
+  const toggleFavoriteStore = useCallback(
+    (store: any) => {
+      if (!store?.id) return;
+      setFavoriteStores((prev) => {
+        const exists = prev.some((s) => s.id === store.id);
+        if (exists) {
+          setBannerNotice({ type: 'success', text: `${store.name} removida dos favoritos.` });
+          return prev.filter((s) => s.id !== store.id);
+        }
+        setBannerNotice({ type: 'success', text: `${store.name} salva nos seus favoritos!` });
+        return [
+          {
+            id: store.id,
+            name: store.name,
+            vertical: store.vertical,
+            description: store.description,
+            address: store.address,
+            logoUrl: store.logoUrl,
+            ratingAvg: store.ratingAvg,
+            prepTimeMinutes: store.prepTimeMinutes,
+            minOrderXof: store.minOrderXof,
+          },
+          ...prev,
+        ];
+      });
+    },
+    []
+  );
+
+  const isProductFavorite = useCallback(
+    (productId: string) => favoriteProducts.some((p) => p.product?.id === productId),
+    [favoriteProducts]
+  );
+
+  const toggleFavoriteProduct = useCallback((product: any, store: any) => {
+    if (!product?.id || !store?.id) return;
+    setFavoriteProducts((prev) => {
+      const exists = prev.some((p) => p.product?.id === product.id);
+      if (exists) {
+        setBannerNotice({ type: 'success', text: `"${product.name}" removido dos favoritos.` });
+        return prev.filter((p) => p.product?.id !== product.id);
+      }
+      setBannerNotice({ type: 'success', text: `"${product.name}" salvo nos favoritos!` });
+      return [
+        {
+          product,
+          store: {
+            id: store.id,
+            name: store.name,
+            vertical: store.vertical,
+            address: store.address,
+          },
+        },
+        ...prev,
+      ];
+    });
+  }, []);
 
   const loadStores = useCallback(async () => {
     try {
@@ -281,29 +378,31 @@ export function MarketplaceHub() {
     return () => clearInterval(timer);
   }, [loadMyOrders]);
 
-  const openStore = useCallback(async (storeOrId: any) => {
-    const id = typeof storeOrId === 'string' ? storeOrId : storeOrId?.id || storeOrId?.slug;
-    if (!id) return;
-    setStoreCategoryFilter('ALL');
-    if (typeof storeOrId === 'object' && storeOrId?.id) {
-      setActiveStore(storeOrId);
-    }
-    try {
-      setLoadingStoreDetail(true);
-      const res = await api.get(`/marketplace/stores/${id}`);
-      if (res.data?.store) {
-        setActiveStore(res.data.store);
+  const openStore = useCallback(
+    async (storeOrId: any) => {
+      const id = typeof storeOrId === 'string' ? storeOrId : storeOrId?.id || storeOrId?.slug;
+      if (!id) return;
+      setStoreCategoryFilter('ALL');
+      setStoreProductSearch('');
+      if (typeof storeOrId === 'object' && storeOrId?.id) {
+        setActiveStore(storeOrId);
       }
-    } catch {
-      // Se for pré-visualização de loja ainda não aprovada, usa dados de my-stores
-      const localOwn = myOwnedStores.find((s) => s.id === id);
-      if (localOwn) setActiveStore(localOwn);
-    } finally {
-      setLoadingStoreDetail(false);
-    }
-  }, [myOwnedStores]);
+      try {
+        setLoadingStoreDetail(true);
+        const res = await api.get(`/marketplace/stores/${id}`);
+        if (res.data?.store) {
+          setActiveStore(res.data.store);
+        }
+      } catch {
+        const localOwn = myOwnedStores.find((s) => s.id === id);
+        if (localOwn) setActiveStore(localOwn);
+      } finally {
+        setLoadingStoreDetail(false);
+      }
+    },
+    [myOwnedStores]
+  );
 
-  // Suporte para abrir direto uma loja vindo do botão "Ver Minha Loja" do MerchantPortal
   useEffect(() => {
     const targetStoreId = route?.params?.storeId;
     if (targetStoreId) {
@@ -312,7 +411,6 @@ export function MarketplaceHub() {
     }
   }, [route?.params?.storeId, openStore]);
 
-  // Mesclar lojas públicas + lojas próprias ainda em aprovação para o dono poder visualizar
   const displayStores = useMemo(() => {
     const map = new Map<string, any>();
     stores.forEach((s) => map.set(s.id, s));
@@ -324,11 +422,15 @@ export function MarketplaceHub() {
       }
     });
     let list = Array.from(map.values());
-    if (onlyFeatured) {
+    if (quickFilter === 'FEATURED') {
       list = list.filter((s) => s.isFeatured || Number(s.ratingAvg || 5) >= 4.7);
+    } else if (quickFilter === 'FAST') {
+      list = list.filter((s) => Number(s.prepTimeMinutes || 25) <= 25);
+    } else if (quickFilter === 'FAVORITES') {
+      list = list.filter((s) => isStoreFavorite(s.id));
     }
     return list;
-  }, [stores, myOwnedStores, selectedDept, onlyFeatured]);
+  }, [stores, myOwnedStores, selectedDept, quickFilter, isStoreFavorite]);
 
   const deptCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -353,15 +455,28 @@ export function MarketplaceHub() {
   }, [activeStore]);
 
   const filteredProducts = useMemo(() => {
-    const prods = Array.isArray(activeStore?.products) ? activeStore.products : [];
-    if (storeCategoryFilter === 'ALL') return prods;
-    return prods.filter((p: any) => {
-      const opts = parseProductOptions(p.optionsJson);
-      return String(opts.category || '') === storeCategoryFilter;
-    });
-  }, [activeStore, storeCategoryFilter]);
+    let prods = Array.isArray(activeStore?.products) ? activeStore.products : [];
+    if (storeCategoryFilter !== 'ALL') {
+      prods = prods.filter((p: any) => {
+        const opts = parseProductOptions(p.optionsJson);
+        return String(opts.category || '') === storeCategoryFilter;
+      });
+    }
+    if (storeProductSearch.trim()) {
+      const q = storeProductSearch.trim().toLowerCase();
+      prods = prods.filter(
+        (p: any) =>
+          String(p.name || '').toLowerCase().includes(q) ||
+          String(p.description || '').toLowerCase().includes(q)
+      );
+    }
+    return prods;
+  }, [activeStore, storeCategoryFilter, storeProductSearch]);
 
-  const openProductConfigurator = (product: any) => {
+  const openProductConfigurator = (product: any, targetStore?: any) => {
+    if (targetStore && (!activeStore || activeStore.id !== targetStore.id)) {
+      setActiveStore(targetStore);
+    }
     const opts = parseProductOptions(product.optionsJson);
     const sizes = Array.isArray(opts.sizes) ? opts.sizes : [];
     const colors = Array.isArray(opts.colors) ? opts.colors : [];
@@ -371,6 +486,33 @@ export function MarketplaceHub() {
     setProdSize(sizes[0] || '');
     setProdColor(colors[0] || '');
     setRxImageUri(null);
+  };
+
+  const quickAddProduct = (product: any, store: any) => {
+    const opts = parseProductOptions(product.optionsJson);
+    const hasChoices =
+      opts.requiresPrescription ||
+      (Array.isArray(opts.sizes) && opts.sizes.length > 0) ||
+      (Array.isArray(opts.colors) && opts.colors.length > 0);
+    if (hasChoices) {
+      openProductConfigurator(product, store);
+      return;
+    }
+    let nextCart = cartStore && cartStore.id !== store.id ? [] : [...cart];
+    const existingIdx = nextCart.findIndex(
+      (c) => c.product.id === product.id && !c.selectedOptions && !c.notes
+    );
+    if (existingIdx >= 0) {
+      nextCart[existingIdx] = {
+        ...nextCart[existingIdx],
+        quantity: nextCart[existingIdx].quantity + 1,
+      };
+    } else {
+      nextCart.push({ product, quantity: 1, notes: '', selectedOptions: '' });
+    }
+    setCartStore(store);
+    setCart(nextCart);
+    setBannerNotice({ type: 'success', text: `"${product.name}" adicionado à sacola!` });
   };
 
   const pickPrescriptionPhoto = async () => {
@@ -393,7 +535,6 @@ export function MarketplaceHub() {
       return;
     }
 
-    // Se trocar de loja, limpa carrinho anterior automaticamente
     let nextCart = cartStore && cartStore.id !== activeStore.id ? [] : [...cart];
     const variantParts = [
       prodSize ? `Tam: ${prodSize}` : '',
@@ -411,8 +552,37 @@ export function MarketplaceHub() {
     setCartStore(activeStore);
     setCart(nextCart);
     setSelectedProduct(null);
-    setBannerNotice({ type: 'success', text: `"${selectedProduct.name}" adicionado ao carrinho!` });
+    setBannerNotice({ type: 'success', text: `"${selectedProduct.name}" adicionado à sacola!` });
   };
+
+  const updateCartItemQty = (index: number, delta: number) => {
+    setCart((prev) => {
+      const next = [...prev];
+      if (!next[index]) return prev;
+      const newQty = next[index].quantity + delta;
+      if (newQty <= 0) {
+        next.splice(index, 1);
+      } else {
+        next[index] = { ...next[index], quantity: newQty };
+      }
+      if (next.length === 0) {
+        setCartStore(null);
+      }
+      return next;
+    });
+  };
+
+  const clearCart = () => {
+    setCart([]);
+    setCartStore(null);
+    setQuoteData(null);
+    setCheckoutError(null);
+  };
+
+  const cartTotalCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart]
+  );
 
   const cartSubtotal = useMemo(() => {
     return cart.reduce((acc, item) => {
@@ -451,10 +621,10 @@ export function MarketplaceHub() {
   }, [cartStore, cart, selectedArea, couponCode]);
 
   useEffect(() => {
-    if (checkoutOpen) {
+    if (mainTab === 'CART' && cart.length > 0) {
       refreshQuote();
     }
-  }, [checkoutOpen, refreshQuote]);
+  }, [mainTab, cart, refreshQuote]);
 
   const handlePlaceOrder = async () => {
     if (!cartStore?.id || cart.length === 0) return;
@@ -498,9 +668,9 @@ export function MarketplaceHub() {
 
       setCart([]);
       setCartStore(null);
-      setCheckoutOpen(false);
       setActiveStore(null);
       setMainTab('ORDERS');
+      setOrdersFilter('ACTIVE');
 
       if (createdOrder?.id && paymentMethod === 'ORANGE_MONEY' && createdOrder?.paymentStatus !== 'PAID') {
         const payUrl = gatewayInfo?.paymentUrl;
@@ -536,7 +706,56 @@ export function MarketplaceHub() {
     }
   };
 
-  
+  const handleReorder = async (order: any) => {
+    const storeId = order.storeId || order.store?.id;
+    const rawItems = Array.isArray(order.items) ? order.items : [];
+    if (!storeId || rawItems.length === 0) {
+      setBannerNotice({ type: 'error', text: 'Itens deste pedido indisponíveis para repetição rápida.' });
+      return;
+    }
+
+    try {
+      setReorderingId(order.id);
+      const res = await api.get(`/marketplace/stores/${storeId}`).catch(() => ({ data: { store: order.store } }));
+      const storeObj = res.data?.store || order.store || { id: storeId, name: order.store?.name || 'Loja Parceira' };
+      const catalog: any[] = Array.isArray(storeObj?.products) ? storeObj.products : [];
+
+      const rebuiltCart: CartEntry[] = [];
+      for (const item of rawItems) {
+        const prodId = item.productId || item.product?.id;
+        const matched = catalog.find((p) => p.id === prodId) || item.product || {
+          id: prodId,
+          name: item.productName || item.name || 'Item do pedido',
+          priceXof: item.unitPriceXof || item.priceXof || 0,
+        };
+        if (matched?.id) {
+          rebuiltCart.push({
+            product: matched,
+            quantity: Number(item.quantity || 1),
+            notes: '',
+            selectedOptions: '',
+          });
+        }
+      }
+
+      if (rebuiltCart.length === 0) {
+        setBannerNotice({ type: 'error', text: 'Os produtos deste pedido não estão mais no catálogo.' });
+        return;
+      }
+
+      setCartStore(storeObj);
+      setCart(rebuiltCart);
+      setActiveStore(null);
+      setMainTab('CART');
+      setBannerNotice({
+        type: 'success',
+        text: `Itens do pedido #${order.orderCode} carregados na sacola! Confira e finalize.`,
+      });
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
   const verifyPendingOrangeOrder = useCallback(
     async (silent = false) => {
       if (!pendingOrangeOrder?.orderId) return;
@@ -645,33 +864,86 @@ export function MarketplaceHub() {
     }
   };
 
+  const activeOrders = useMemo(
+    () =>
+      myOrders.filter(
+        (o) => o.status !== 'DELIVERED' && !String(o.status || '').startsWith('CANCELLED')
+      ),
+    [myOrders]
+  );
+
+  const historyOrders = useMemo(
+    () =>
+      myOrders.filter(
+        (o) => o.status === 'DELIVERED' || String(o.status || '').startsWith('CANCELLED')
+      ),
+    [myOrders]
+  );
+
+  const displayedOrders = ordersFilter === 'ACTIVE' ? activeOrders : historyOrders;
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* CABEÇALHO SUPERIOR */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => (activeStore ? setActiveStore(null) : navigation.goBack())}
-        >
-          <Ionicons name="arrow-back" size={20} color="#0F172A" />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>
-            {activeStore ? activeStore.name : 'Nô Bai Food & Shop'}
-          </Text>
-          <Text style={styles.headerSub}>
-            {activeStore
-              ? `${activeStore.address || 'Bissau'} • Entrega Moto Rastreada`
-              : 'Restaurantes, Farmácias, Eletrônicos, Moda & Mercado'}
-          </Text>
+      {/* CABEÇALHO INSTITUCIONAL ESTILO BANCO DO BRASIL (AZUL ROYAL + DOURADO + VIDRO) */}
+      <View style={styles.bbHeader}>
+        <View style={styles.bbHeaderTopRow}>
+          <TouchableOpacity
+            style={styles.bbBackBtn}
+            onPress={() => (activeStore ? setActiveStore(null) : navigation.goBack())}
+          >
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+
+          <View style={{ flex: 1 }}>
+            <Text style={styles.bbHeaderTitle} numberOfLines={1}>
+              {activeStore ? activeStore.name : 'Nô Bai Food & Shop'}
+            </Text>
+            <TouchableOpacity
+              style={styles.bbLocationPill}
+              onPress={() => setAreaPickerOpen(!areaPickerOpen)}
+            >
+              <Ionicons name="location" size={13} color="#FACC15" />
+              <Text style={styles.bbLocationText}>Entregar em: {selectedArea.name}</Text>
+              <Ionicons name="chevron-down" size={13} color="#E0F2FE" />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            style={styles.bbMerchantPill}
+            onPress={() => navigation.navigate('MerchantPortal')}
+          >
+            <Ionicons name="storefront" size={15} color="#0038A8" />
+            <Text style={styles.bbMerchantPillText}>Minha Loja</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={styles.merchantBtn}
-          onPress={() => navigation.navigate('MerchantPortal')}
-        >
-          <Ionicons name="storefront" size={16} color="#0F172A" />
-          <Text style={styles.merchantBtnText}>Minha Loja</Text>
-        </TouchableOpacity>
+
+        {/* SELETOR RÁPIDO DE BAIRRO NO TOPO */}
+        {areaPickerOpen && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginTop: 10 }}
+            contentContainerStyle={{ gap: 6 }}
+          >
+            {BISSAU_AREAS.map((area) => {
+              const selected = area.name === selectedArea.name;
+              return (
+                <TouchableOpacity
+                  key={area.name}
+                  style={[styles.bbAreaChip, selected && styles.bbAreaChipActive]}
+                  onPress={() => {
+                    setSelectedArea(area);
+                    setAreaPickerOpen(false);
+                  }}
+                >
+                  <Text style={[styles.bbAreaChipText, selected && styles.bbAreaChipTextActive]}>
+                    {area.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
 
       {/* AVISO GLOBAL */}
@@ -682,6 +954,11 @@ export function MarketplaceHub() {
             bannerNotice.type === 'error' ? styles.noticeError : styles.noticeSuccess,
           ]}
         >
+          <Ionicons
+            name={bannerNotice.type === 'error' ? 'alert-circle' : 'checkmark-circle'}
+            size={18}
+            color={bannerNotice.type === 'error' ? '#991B1B' : '#065F46'}
+          />
           <Text style={styles.noticeText}>{bannerNotice.text}</Text>
           <TouchableOpacity onPress={() => setBannerNotice(null)}>
             <Ionicons name="close" size={18} color="#0F172A" />
@@ -689,42 +966,21 @@ export function MarketplaceHub() {
         </View>
       )}
 
-      {/* ABAS PRINCIPAIS */}
-      {!activeStore && (
-        <View style={styles.topTabs}>
-          <TouchableOpacity
-            style={[styles.topTab, mainTab === 'EXPLORE' && styles.topTabActive]}
-            onPress={() => setMainTab('EXPLORE')}
-          >
-            <Text style={[styles.topTabText, mainTab === 'EXPLORE' && styles.topTabTextActive]}>
-              Explorar Departamentos
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.topTab, mainTab === 'ORDERS' && styles.topTabActive]}
-            onPress={() => setMainTab('ORDERS')}
-          >
-            <Text style={[styles.topTabText, mainTab === 'ORDERS' && styles.topTabTextActive]}>
-              Meus Pedidos ({myOrders.length})
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* CONTEÚDO PRINCIPAL */}
+      {/* ==================== CONTEÚDO PRINCIPAL ==================== */}
       {activeStore ? (
-        /* ==================== VISÃO DETALHADA DA LOJA ==================== */
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+        /* ==================== 1. VITRINE DA LOJA ABERTA ==================== */
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 }]}>
           {activeStore.isApproved === false && (
             <View style={styles.previewAlert}>
               <Ionicons name="eye-outline" size={18} color="#92400E" />
               <Text style={styles.previewAlertText}>
-                Modo Pré-visualização do Lojista: esta loja ficará visível para todos os clientes assim que o Administrador aprovar o cadastro.
+                Modo Pré-visualização do Lojista: visível ao público após aprovação administrativa.
               </Text>
             </View>
           )}
 
-          <View style={styles.storeHeroCard}>
+          {/* CARTÃO VIDRO CLARO DO ESTABELECIMENTO */}
+          <View style={styles.glassCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               {activeStore.logoUrl ? (
                 <Image source={{ uri: activeStore.logoUrl }} style={styles.storeHeroLogo} />
@@ -742,12 +998,12 @@ export function MarketplaceHub() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.storeHeroName}>{activeStore.name}</Text>
                   <View style={styles.verifiedBadge}>
-                    <Ionicons name="shield-checkmark" size={12} color="#15803D" />
-                    <Text style={styles.verifiedBadgeText}>Parceiro Verificado</Text>
+                    <Ionicons name="shield-checkmark" size={12} color="#0038A8" />
+                    <Text style={styles.verifiedBadgeText}>Verificada</Text>
                   </View>
                 </View>
                 <Text style={styles.storeHeroDesc}>
-                  {activeStore.description || 'Atendimento rápido com entrega segura Nô Bai 245.'}
+                  {activeStore.description || 'Atendimento rápido com entrega moto rastreada Nô Bai 245.'}
                 </Text>
                 <View style={styles.storeMetaRow}>
                   <Text style={styles.storeMetaPill}>★ {Number(activeStore.ratingAvg || 5).toFixed(1)}</Text>
@@ -757,10 +1013,38 @@ export function MarketplaceHub() {
                   </Text>
                 </View>
               </View>
+
+              <TouchableOpacity
+                style={styles.favCircleBtn}
+                onPress={() => toggleFavoriteStore(activeStore)}
+              >
+                <Ionicons
+                  name={isStoreFavorite(activeStore.id) ? 'heart' : 'heart-outline'}
+                  size={22}
+                  color={isStoreFavorite(activeStore.id) ? '#E11D48' : '#0038A8'}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* BUSCA INTERNA DA LOJA */}
+            <View style={[styles.searchBox, { marginTop: 14, marginBottom: 0 }]}>
+              <Ionicons name="search" size={17} color="#0284C7" />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={`Buscar no cardápio / catálogo de ${activeStore.name}...`}
+                placeholderTextColor="#64748B"
+                value={storeProductSearch}
+                onChangeText={setStoreProductSearch}
+              />
+              {storeProductSearch.length > 0 && (
+                <TouchableOpacity onPress={() => setStoreProductSearch('')}>
+                  <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
-          {/* FILTRO DE SEÇÕES INTERNAS DA LOJA */}
+          {/* CATEGORIAS INTERNAS DA LOJA */}
           {storeCategories.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               <TouchableOpacity
@@ -786,13 +1070,13 @@ export function MarketplaceHub() {
           )}
 
           {loadingStoreDetail ? (
-            <ActivityIndicator size="large" color="#FACC15" style={{ marginTop: 30 }} />
+            <ActivityIndicator size="large" color="#0038A8" style={{ marginTop: 30 }} />
           ) : filteredProducts.length === 0 ? (
             <View style={styles.emptyBox}>
               <Illustration3D type="store" size={48} />
-              <Text style={styles.emptyTitle}>Nenhum produto cadastrado ainda</Text>
+              <Text style={styles.emptyTitle}>Nenhum produto encontrado</Text>
               <Text style={styles.emptySub}>
-                O lojista ainda está organizando os itens desta vitrine.
+                Tente limpar a busca ou aguarde o lojista publicar novos itens.
               </Text>
             </View>
           ) : (
@@ -800,6 +1084,7 @@ export function MarketplaceHub() {
               {filteredProducts.map((prod: any) => {
                 const opts = parseProductOptions(prod.optionsJson);
                 const hasPromo = prod.promoPriceXof && Number(prod.promoPriceXof) < Number(prod.priceXof);
+                const favProd = isProductFavorite(prod.id);
                 return (
                   <TouchableOpacity
                     key={prod.id}
@@ -820,21 +1105,35 @@ export function MarketplaceHub() {
                       </View>
                     )}
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <Text style={styles.productTitle}>{prod.name}</Text>
-                        {opts.requiresPrescription && (
-                          <View style={styles.rxBadge}>
-                            <Text style={styles.rxBadgeText}>RX Receita</Text>
-                          </View>
-                        )}
-                        {opts.warrantyMonths ? (
-                          <View style={styles.warrantyBadge}>
-                            <Text style={styles.warrantyBadgeText}>
-                              Garantia {opts.warrantyMonths}m
-                            </Text>
-                          </View>
-                        ) : null}
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text style={styles.productTitle}>{prod.name}</Text>
+                          {opts.requiresPrescription && (
+                            <View style={styles.rxBadge}>
+                              <Text style={styles.rxBadgeText}>RX Receita</Text>
+                            </View>
+                          )}
+                          {opts.warrantyMonths ? (
+                            <View style={styles.warrantyBadge}>
+                              <Text style={styles.warrantyBadgeText}>
+                                Garantia {opts.warrantyMonths}m
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+
+                        <TouchableOpacity
+                          onPress={() => toggleFavoriteProduct(prod, activeStore)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <Ionicons
+                            name={favProd ? 'heart' : 'heart-outline'}
+                            size={20}
+                            color={favProd ? '#E11D48' : '#64748B'}
+                          />
+                        </TouchableOpacity>
                       </View>
+
                       {!!prod.description && (
                         <Text style={styles.productDesc} numberOfLines={2}>
                           {prod.description}
@@ -856,10 +1155,13 @@ export function MarketplaceHub() {
                             {Number(hasPromo ? prod.promoPriceXof : prod.priceXof).toLocaleString()} XOF
                           </Text>
                         </View>
-                        <View style={styles.addBtn}>
-                          <Ionicons name="add" size={18} color="#0F172A" />
+                        <TouchableOpacity
+                          style={styles.addBtn}
+                          onPress={() => quickAddProduct(prod, activeStore)}
+                        >
+                          <Ionicons name="add" size={18} color="#0038A8" />
                           <Text style={styles.addBtnText}>Adicionar</Text>
-                        </View>
+                        </TouchableOpacity>
                       </View>
                     </View>
                   </TouchableOpacity>
@@ -869,49 +1171,70 @@ export function MarketplaceHub() {
           )}
         </ScrollView>
       ) : mainTab === 'EXPLORE' ? (
-        /* ==================== VITRINE ORGANIZADA POR DEPARTAMENTOS ==================== */
+        /* ==================== 2. EXPLORAR RESTAURANTES & LOJAS ==================== */
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadStores(); }} />}
         >
-          {/* BANNER INSTITUCIONAL */}
-          <View style={styles.heroBanner}>
+          {/* PAINEL RESUMO EM VIDRO CLARO (ESTILO HOME BANCO DO BRASIL) */}
+          <View style={styles.bbSummaryCard}>
             <View style={{ flex: 1 }}>
-              <View style={styles.heroTag}>
-                <Text style={styles.heroTagText}>ECOSSISTEMA INTERMEDIADO NÔ BAI 245</Text>
+              <View style={styles.bbBadgeRow}>
+                <View style={styles.bbGoldPill}>
+                  <Text style={styles.bbGoldPillText}>NÔ BAI SHOP & FOOD</Text>
+                </View>
+                <Text style={styles.bbSubTag}>Entrega Moto com PIN</Text>
               </View>
-              <Text style={styles.heroTitle}>Escolha o Departamento em Bissau</Text>
-              <Text style={styles.heroSubtitle}>
-                Compre direto de restaurantes, farmácias e lojas locais com entrega moto dedicada e PIN de segurança.
+              <Text style={styles.bbHeroTitle}>Restaurantes & Lojas em Bissau</Text>
+              <Text style={styles.bbHeroSubtitle}>
+                Peça refeições, farmácia, eletrônicos e mercado com pagamento seguro e rastreamento ao vivo.
               </Text>
             </View>
-            <Illustration3D type="store" size={52} />
+
+            <View style={styles.bbQuickMetrics}>
+              <TouchableOpacity
+                style={styles.bbMetricBox}
+                onPress={() => setMainTab('FAVORITES')}
+              >
+                <Ionicons name="heart" size={18} color="#E11D48" />
+                <Text style={styles.bbMetricVal}>{favoriteStores.length + favoriteProducts.length}</Text>
+                <Text style={styles.bbMetricLbl}>Favoritos</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.bbMetricBox}
+                onPress={() => setMainTab('ORDERS')}
+              >
+                <Ionicons name="receipt" size={18} color="#0038A8" />
+                <Text style={styles.bbMetricVal}>{myOrders.length}</Text>
+                <Text style={styles.bbMetricLbl}>Pedidos</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {/* BUSCA */}
+          {/* BARRA DE BUSCA MODERNA */}
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color="#64748B" />
+            <Ionicons name="search" size={19} color="#0038A8" />
             <TextInput
               style={styles.searchInput}
-              placeholder="Buscar restaurante, prato, remédio, iPhone, perfume ou loja..."
-              placeholderTextColor="#94A3B8"
+              placeholder="Buscar restaurante, prato, remédio, iPhone ou loja..."
+              placeholderTextColor="#64748B"
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                <Ionicons name="close-circle" size={19} color="#94A3B8" />
               </TouchableOpacity>
             )}
           </View>
 
-          {/* GRADE VISUAL DE DEPARTAMENTOS */}
+          {/* CARROSSEL / GRADE DE DEPARTAMENTOS */}
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Departamentos</Text>
+            <Text style={styles.sectionTitle}>Categorias & Departamentos</Text>
             {selectedDept !== 'ALL' && (
               <TouchableOpacity onPress={() => setSelectedDept('ALL')}>
-                <Text style={styles.clearFilterLink}>Mostrar todos os departamentos</Text>
+                <Text style={styles.clearFilterLink}>Ver todos</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -925,16 +1248,21 @@ export function MarketplaceHub() {
                   key={dept.id}
                   style={[
                     styles.deptCard,
-                    { backgroundColor: active ? dept.bg : '#FFFFFF' },
-                    active && { borderColor: dept.accent, borderWidth: 2 },
+                    active && {
+                      backgroundColor: '#EFF6FF',
+                      borderColor: '#0038A8',
+                      borderWidth: 2,
+                    },
                   ]}
                   onPress={() => setSelectedDept(active ? 'ALL' : dept.id)}
                 >
                   <View style={styles.deptCardTop}>
-                    <Illustration3D type={dept.icon3d} size={36} />
+                    <View style={[styles.deptIconCircle, { backgroundColor: dept.bg }]}>
+                      <Illustration3D type={dept.icon3d} size={32} />
+                    </View>
                     <View style={[styles.deptCountBadge, { backgroundColor: dept.bg }]}>
                       <Text style={[styles.deptCountText, { color: dept.accent }]}>
-                        {count} {count === 1 ? 'loja' : 'lojas'}
+                        {count}
                       </Text>
                     </View>
                   </View>
@@ -947,41 +1275,98 @@ export function MarketplaceHub() {
             })}
           </View>
 
-          {/* FILTROS RÁPIDOS + TERMOS */}
-          <View style={styles.filterPillsRow}>
-            <TouchableOpacity
-              style={[styles.pillFilter, onlyFeatured && styles.pillFilterActive]}
-              onPress={() => setOnlyFeatured(!onlyFeatured)}
-            >
-              <Ionicons name="star" size={14} color={onlyFeatured ? '#0F172A' : '#EAB308'} />
-              <Text style={styles.pillFilterText}>Lojas Destaque</Text>
+          {/* FILTROS EM PÍLULA MODERNA */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 14 }}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {[
+              { id: 'ALL', label: 'Todos', icon: 'apps-outline' },
+              { id: 'FEATURED', label: 'Destaques', icon: 'star' },
+              { id: 'FAST', label: 'Entrega Rápida', icon: 'flash' },
+              { id: 'FAVORITES', label: `Favoritos (${favoriteStores.length})`, icon: 'heart' },
+            ].map((f) => {
+              const active = quickFilter === f.id;
+              return (
+                <TouchableOpacity
+                  key={f.id}
+                  style={[styles.pillFilter, active && styles.pillFilterActive]}
+                  onPress={() => setQuickFilter(f.id as any)}
+                >
+                  <Ionicons
+                    name={f.icon as any}
+                    size={14}
+                    color={active ? '#FFFFFF' : '#0038A8'}
+                  />
+                  <Text style={[styles.pillFilterText, active && { color: '#FFFFFF' }]}>
+                    {f.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            <TouchableOpacity style={styles.pillFilter} onPress={() => setTermsModalOpen(true)}>
+              <Ionicons name="shield-checkmark-outline" size={14} color="#0038A8" />
+              <Text style={styles.pillFilterText}>Garantia Nô Bai</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.pillFilter}
-              onPress={() => setTermsModalOpen(true)}
-            >
-              <Ionicons name="document-text-outline" size={14} color="#334155" />
-              <Text style={styles.pillFilterText}>Política & Garantia Nô Bai</Text>
-            </TouchableOpacity>
-          </View>
+          </ScrollView>
 
-          {/* LISTA DE ESTABELECIMENTOS */}
+          {/* ATALHO RÁPIDO PARA FAVORITOS SE HOUVER */}
+          {favoriteStores.length > 0 && quickFilter !== 'FAVORITES' && (
+            <View style={{ marginBottom: 18 }}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>Seus Favoritos ❤️</Text>
+                <TouchableOpacity onPress={() => setMainTab('FAVORITES')}>
+                  <Text style={styles.clearFilterLink}>Abrir tudo</Text>
+                </TouchableOpacity>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                {favoriteStores.map((fav) => {
+                  const deptInfo = DEPARTMENTS.find((d) => d.id === fav.vertical) || DEPARTMENTS[0];
+                  return (
+                    <TouchableOpacity
+                      key={fav.id}
+                      style={styles.favMiniCard}
+                      onPress={() => openStore(fav)}
+                    >
+                      {fav.logoUrl ? (
+                        <Image source={{ uri: fav.logoUrl }} style={styles.favMiniLogo} />
+                      ) : (
+                        <View style={[styles.favMiniLogoBox, { backgroundColor: deptInfo.bg }]}>
+                          <Illustration3D type={deptInfo.icon3d} size={28} />
+                        </View>
+                      )}
+                      <Text style={styles.favMiniName} numberOfLines={1}>
+                        {fav.name}
+                      </Text>
+                      <Text style={styles.favMiniMeta}>
+                        ★ {Number(fav.ratingAvg || 5).toFixed(1)} • {fav.prepTimeMinutes || 25}m
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* LISTA DE RESTAURANTES E LOJAS */}
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>
               {selectedDept === 'ALL'
-                ? `Estabelecimentos em Bissau (${displayStores.length})`
+                ? `Estabelecimentos Disponíveis (${displayStores.length})`
                 : `${DEPARTMENTS.find((d) => d.id === selectedDept)?.label} (${displayStores.length})`}
             </Text>
           </View>
 
           {loadingStores ? (
-            <ActivityIndicator size="large" color="#FACC15" style={{ marginVertical: 30 }} />
+            <ActivityIndicator size="large" color="#0038A8" style={{ marginVertical: 30 }} />
           ) : displayStores.length === 0 ? (
             <View style={styles.emptyBox}>
               <Illustration3D type="store" size={50} />
-              <Text style={styles.emptyTitle}>Nenhuma loja ativa nesta categoria ainda</Text>
+              <Text style={styles.emptyTitle}>Nenhuma loja encontrada neste filtro</Text>
               <Text style={styles.emptySub}>
-                Tem um restaurante, farmácia, loja de eletrônicos ou cosméticos em Bissau? Cadastre agora e comece a vender!
+                Altere o departamento acima ou cadastre sua própria loja em Bissau para vender pelo app!
               </Text>
               <TouchableOpacity
                 style={styles.primaryCtaBtn}
@@ -994,6 +1379,7 @@ export function MarketplaceHub() {
             <View style={styles.storesGrid}>
               {displayStores.map((st: any) => {
                 const deptInfo = DEPARTMENTS.find((d) => d.id === st.vertical) || DEPARTMENTS[0];
+                const fav = isStoreFavorite(st.id);
                 return (
                   <TouchableOpacity
                     key={st.id}
@@ -1026,14 +1412,25 @@ export function MarketplaceHub() {
                           {st.description || st.address || 'Bissau • Entrega Rápida'}
                         </Text>
                         <View style={styles.storeStatsRow}>
-                          <Text style={styles.storeStat}>★ {Number(st.ratingAvg || 5).toFixed(1)}</Text>
+                          <Text style={styles.storeStatGold}>★ {Number(st.ratingAvg || 5).toFixed(1)}</Text>
                           <Text style={styles.storeStat}>• {st.prepTimeMinutes || 25} min</Text>
                           <Text style={styles.storeStat}>
                             • Mín. {Number(st.minOrderXof || 0).toLocaleString()} XOF
                           </Text>
                         </View>
                       </View>
-                      <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
+
+                      <TouchableOpacity
+                        style={styles.storeHeartBtn}
+                        onPress={() => toggleFavoriteStore(st)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons
+                          name={fav ? 'heart' : 'heart-outline'}
+                          size={20}
+                          color={fav ? '#E11D48' : '#64748B'}
+                        />
+                      </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
                 );
@@ -1041,23 +1438,391 @@ export function MarketplaceHub() {
             </View>
           )}
         </ScrollView>
-      ) : (
-        /* ==================== ABA MEUS PEDIDOS & RASTREAMENTO ==================== */
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={<RefreshControl refreshing={loadingOrders} onRefresh={loadMyOrders} />}
-        >
-          {myOrders.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Illustration3D type="moto" size={50} />
-              <Text style={styles.emptyTitle}>Você ainda não fez pedidos</Text>
+      ) : mainTab === 'FAVORITES' ? (
+        /* ==================== 3. ABA FAVORITOS (LOJAS + PRODUTOS) ==================== */
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 }]}>
+          <View style={styles.glassCard}>
+            <Text style={styles.sectionTitle}>Meus Favoritos Salvos ❤️</Text>
+            <Text style={styles.headerSub}>
+              Acesse seus restaurantes, lojas e itens preferidos com apenas um toque.
+            </Text>
+          </View>
+
+          <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>
+            Lojas & Restaurantes Favoritos ({favoriteStores.length})
+          </Text>
+          {favoriteStores.length === 0 ? (
+            <View style={[styles.emptyBox, { marginBottom: 18 }]}>
+              <Ionicons name="heart-outline" size={34} color="#0038A8" />
+              <Text style={styles.emptyTitle}>Nenhuma loja favoritada ainda</Text>
               <Text style={styles.emptySub}>
-                Explore os departamentos e acompanhe cada etapa da entrega em tempo real.
+                Toque no ícone de coração em qualquer restaurante ou loja para salvar aqui.
               </Text>
             </View>
           ) : (
-            myOrders.map((ord: any) => {
+            <View style={{ gap: 10, marginBottom: 20 }}>
+              {favoriteStores.map((st) => {
+                const deptInfo = DEPARTMENTS.find((d) => d.id === st.vertical) || DEPARTMENTS[0];
+                return (
+                  <TouchableOpacity key={st.id} style={styles.storeCard} onPress={() => openStore(st)}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={[styles.storeLogoBox, { backgroundColor: deptInfo.bg }]}>
+                        <Illustration3D type={deptInfo.icon3d} size={32} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.storeName}>{st.name}</Text>
+                        <Text style={styles.storeDesc} numberOfLines={1}>
+                          {st.description || st.address || deptInfo.label}
+                        </Text>
+                      </View>
+                      <TouchableOpacity onPress={() => toggleFavoriteStore(st)}>
+                        <Ionicons name="heart" size={22} color="#E11D48" />
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>
+            Produtos Favoritos ({favoriteProducts.length})
+          </Text>
+          {favoriteProducts.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Ionicons name="bookmark-outline" size={34} color="#0038A8" />
+              <Text style={styles.emptyTitle}>Nenhum produto favoritado ainda</Text>
+              <Text style={styles.emptySub}>
+                Salve pratos, remédios ou itens favoritos para adicioná-los direto à sacola.
+              </Text>
+            </View>
+          ) : (
+            <View style={{ gap: 10 }}>
+              {favoriteProducts.map((entry) => {
+                const { product, store } = entry;
+                const price = Number(product.promoPriceXof || product.priceXof || 0);
+                return (
+                  <View key={product.id} style={styles.productCard}>
+                    <View style={styles.productImgPlaceholder}>
+                      <Illustration3D
+                        type={DEPARTMENTS.find((d) => d.id === store.vertical)?.icon3d || 'store'}
+                        size={30}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.productTitle}>{product.name}</Text>
+                      <Text style={styles.variantHint}>{store.name}</Text>
+                      <View style={styles.productPriceRow}>
+                        <Text style={styles.productPrice}>{price.toLocaleString()} XOF</Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            style={styles.removeSmallBtn}
+                            onPress={() => toggleFavoriteProduct(product, store)}
+                          >
+                            <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.addBtn}
+                            onPress={() => quickAddProduct(product, store)}
+                          >
+                            <Ionicons name="cart" size={15} color="#0038A8" />
+                            <Text style={styles.addBtnText}>Adicionar</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </ScrollView>
+      ) : mainTab === 'CART' ? (
+        /* ==================== 4. SACOLA & CHECKOUT INTEGRADO ==================== */
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 }]}>
+          {cart.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Illustration3D type="store" size={54} />
+              <Text style={styles.emptyTitle}>Sua sacola está vazia</Text>
+              <Text style={styles.emptySub}>
+                Explore restaurantes, farmácias e lojas em Bissau para adicionar itens ao seu carrinho.
+              </Text>
+              <TouchableOpacity
+                style={styles.primaryCtaBtn}
+                onPress={() => setMainTab('EXPLORE')}
+              >
+                <Text style={styles.primaryCtaBtnText}>Explorar Lojas Agora</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.glassCard}>
+              <View style={styles.modalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>Sacola • {cartStore?.name}</Text>
+                  <Text style={styles.headerSub}>
+                    {cartTotalCount} {cartTotalCount === 1 ? 'item selecionado' : 'itens selecionados'}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.clearCartPill} onPress={clearCart}>
+                  <Ionicons name="trash-outline" size={14} color="#DC2626" />
+                  <Text style={styles.clearCartPillText}>Limpar</Text>
+                </TouchableOpacity>
+              </View>
+
+              {checkoutError && (
+                <View style={styles.errorBanner}>
+                  <Ionicons name="alert-circle" size={18} color="#B91C1C" />
+                  <Text style={styles.errorBannerText}>{checkoutError}</Text>
+                </View>
+              )}
+
+              {/* LISTA DE ITENS COM CONTROLE DE QUANTIDADE - / + */}
+              {cart.map((item, idx) => {
+                const unitPrice = Number(item.product.promoPriceXof || item.product.priceXof || 0);
+                return (
+                  <View key={idx} style={styles.cartItemRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cartItemTitle}>{item.product.name}</Text>
+                      {!!item.selectedOptions && (
+                        <Text style={styles.cartItemSub}>{item.selectedOptions}</Text>
+                      )}
+                      {!!item.notes && (
+                        <Text style={styles.cartItemSub}>Obs: {item.notes}</Text>
+                      )}
+                      <Text style={styles.cartItemPrice}>
+                        {(unitPrice * item.quantity).toLocaleString()} XOF
+                      </Text>
+                    </View>
+
+                    <View style={styles.stepperBox}>
+                      <TouchableOpacity
+                        style={styles.stepperBtn}
+                        onPress={() => updateCartItemQty(idx, -1)}
+                      >
+                        <Ionicons
+                          name={item.quantity === 1 ? 'trash-outline' : 'remove'}
+                          size={15}
+                          color={item.quantity === 1 ? '#DC2626' : '#0038A8'}
+                        />
+                      </TouchableOpacity>
+                      <Text style={styles.stepperQty}>{item.quantity}</Text>
+                      <TouchableOpacity
+                        style={styles.stepperBtn}
+                        onPress={() => updateCartItemQty(idx, 1)}
+                      >
+                        <Ionicons name="add" size={15} color="#0038A8" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })}
+
+              <TouchableOpacity
+                style={styles.addMoreLink}
+                onPress={() => {
+                  if (cartStore) openStore(cartStore);
+                  setMainTab('EXPLORE');
+                }}
+              >
+                <Ionicons name="add-circle-outline" size={18} color="#0038A8" />
+                <Text style={styles.addMoreLinkText}>Adicionar mais itens desta loja</Text>
+              </TouchableOpacity>
+
+              <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Bairro / Zona de Entrega em Bissau:</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                {BISSAU_AREAS.map((area) => (
+                  <TouchableOpacity
+                    key={area.name}
+                    style={[
+                      styles.chipBtn,
+                      selectedArea.name === area.name && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setSelectedArea(area)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selectedArea.name === area.name && styles.chipTextActive,
+                      ]}
+                    >
+                      {area.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <Text style={styles.fieldLabel}>Ponto de Referência / Casa / Rua *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex: Próximo à Padaria Central, portão azul"
+                placeholderTextColor="#94A3B8"
+                value={addressDetail}
+                onChangeText={setAddressDetail}
+              />
+
+              <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Telefone para Notificações SMS:</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex: 955123456"
+                placeholderTextColor="#94A3B8"
+                keyboardType="phone-pad"
+                value={customerPhone}
+                onChangeText={setCustomerPhone}
+              />
+
+              <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Cupom Promocional (opcional):</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder="Ex: NOBAI10"
+                  placeholderTextColor="#94A3B8"
+                  autoCapitalize="characters"
+                  value={couponCode}
+                  onChangeText={setCouponCode}
+                />
+                <TouchableOpacity style={styles.applyCouponBtn} onPress={refreshQuote}>
+                  <Text style={styles.applyCouponBtnText}>Aplicar</Text>
+                </TouchableOpacity>
+              </View>
+
+              {cartStore?.vertical === 'GROCERY' && (
+                <View style={{ marginTop: 12 }}>
+                  <Text style={styles.fieldLabel}>Se faltar algum item no mercado:</Text>
+                  {GROCERY_SUB_RULES.map((rule) => (
+                    <TouchableOpacity
+                      key={rule}
+                      style={styles.radioRow}
+                      onPress={() => setGrocerySubRule(rule)}
+                    >
+                      <Ionicons
+                        name={grocerySubRule === rule ? 'radio-button-on' : 'radio-button-off'}
+                        size={18}
+                        color="#0038A8"
+                      />
+                      <Text style={styles.radioLabel}>{rule}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+
+              <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Forma de Pagamento:</Text>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {[
+                  { id: 'CASH', label: 'Dinheiro na Entrega' },
+                  { id: 'ORANGE_MONEY', label: 'Orange Money' },
+                  { id: 'MTN_MOMO', label: 'MTN MoMo' },
+                ].map((pm) => {
+                  const active = paymentMethod === pm.id;
+                  return (
+                    <TouchableOpacity
+                      key={pm.id}
+                      style={[styles.variantChip, active && styles.variantChipActive]}
+                      onPress={() => setPaymentMethod(pm.id as any)}
+                    >
+                      <Text style={[styles.variantChipText, active && { color: '#FFFFFF' }]}>
+                        {pm.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* RESUMO DE VALORES */}
+              <View style={styles.summaryBox}>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.summaryLabel}>Subtotal Produtos</Text>
+                  <Text style={styles.summaryVal}>
+                    {Number(quoteData?.subtotalXof ?? cartSubtotal).toLocaleString()} XOF
+                  </Text>
+                </View>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.summaryLabel}>Entrega Moto Dedicada</Text>
+                  <Text style={styles.summaryVal}>
+                    {quoting ? 'Calculando...' : `${Number(quoteData?.deliveryFeeXof ?? 500).toLocaleString()} XOF`}
+                  </Text>
+                </View>
+                <View style={[styles.summaryLine, { borderTopWidth: 1, borderColor: '#CBD5E1', paddingTop: 10, marginTop: 6 }]}>
+                  <Text style={styles.summaryTotalLabel}>Total a Pagar</Text>
+                  <Text style={styles.summaryTotalVal}>
+                    {Number(quoteData?.totalXof ?? cartSubtotal + 500).toLocaleString()} XOF
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.termsCheckRow}
+                onPress={() => setTermsAccepted(!termsAccepted)}
+              >
+                <Ionicons
+                  name={termsAccepted ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color="#0038A8"
+                />
+                <Text style={styles.termsCheckText}>
+                  Concordo com os{' '}
+                  <Text
+                    style={{ textDecorationLine: 'underline', fontWeight: '700', color: '#0038A8' }}
+                    onPress={() => setTermsModalOpen(true)}
+                  >
+                    Termos de Compra, Privacidade e Intermediação Nô Bai 245
+                  </Text>
+                  .
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.primaryCtaBtn, { marginTop: 16 }, submittingOrder && { opacity: 0.6 }]}
+                disabled={submittingOrder}
+                onPress={handlePlaceOrder}
+              >
+                <Text style={styles.primaryCtaBtnText}>
+                  {submittingOrder ? 'Enviando Pedido...' : 'Confirmar e Enviar Pedido'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </ScrollView>
+      ) : (
+        /* ==================== 5. MEUS PEDIDOS & HISTÓRICO DE COMPRAS ==================== */
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 }]}
+          refreshControl={<RefreshControl refreshing={loadingOrders} onRefresh={loadMyOrders} />}
+        >
+          {/* SUB-ABAS: EM ANDAMENTO VS HISTÓRICO */}
+          <View style={styles.segmentedBar}>
+            <TouchableOpacity
+              style={[styles.segmentedBtn, ordersFilter === 'ACTIVE' && styles.segmentedBtnActive]}
+              onPress={() => setOrdersFilter('ACTIVE')}
+            >
+              <Text style={[styles.segmentedText, ordersFilter === 'ACTIVE' && styles.segmentedTextActive]}>
+                Em Andamento ({activeOrders.length})
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.segmentedBtn, ordersFilter === 'HISTORY' && styles.segmentedBtnActive]}
+              onPress={() => setOrdersFilter('HISTORY')}
+            >
+              <Text style={[styles.segmentedText, ordersFilter === 'HISTORY' && styles.segmentedTextActive]}>
+                Histórico ({historyOrders.length})
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {displayedOrders.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Illustration3D type="moto" size={50} />
+              <Text style={styles.emptyTitle}>
+                {ordersFilter === 'ACTIVE'
+                  ? 'Nenhum pedido em andamento agora'
+                  : 'Seu histórico de compras aparecerá aqui'}
+              </Text>
+              <Text style={styles.emptySub}>
+                Explore restaurantes, farmácias e lojas em Bissau e acompanhe cada etapa em tempo real.
+              </Text>
+            </View>
+          ) : (
+            displayedOrders.map((ord: any) => {
               const stepIdx = STATUS_STEPS.findIndex((s) => s.key === ord.status);
               const isDelivered = ord.status === 'DELIVERED';
               const isCancelled = String(ord.status || '').startsWith('CANCELLED');
@@ -1076,7 +1841,7 @@ export function MarketplaceHub() {
                           ? { backgroundColor: '#DCFCE7' }
                           : isCancelled
                           ? { backgroundColor: '#FEE2E2' }
-                          : { backgroundColor: '#FEF3C7' },
+                          : { backgroundColor: '#DBEAFE' },
                       ]}
                     >
                       <Text
@@ -1086,7 +1851,7 @@ export function MarketplaceHub() {
                             ? { color: '#166534' }
                             : isCancelled
                             ? { color: '#991B1B' }
-                            : { color: '#92400E' },
+                            : { color: '#0038A8' },
                         ]}
                       >
                         {ord.status}
@@ -1094,7 +1859,6 @@ export function MarketplaceHub() {
                     </View>
                   </View>
 
-                  {/* LINHA DO TEMPO DO PREPARO ATÉ ENTREGA */}
                   {!isCancelled && (
                     <View style={styles.timelineBox}>
                       {STATUS_STEPS.map((st, idx) => {
@@ -1121,20 +1885,18 @@ export function MarketplaceHub() {
                     </View>
                   )}
 
-                  {/* PIN DE SEGURANÇA */}
                   {!isDelivered && !isCancelled && ord.deliveryPin && (
                     <View style={styles.pinBox}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.pinTitle}>PIN de Entrega Segura</Text>
                         <Text style={styles.pinSub}>
-                          Informe este código de 4 dígitos somente ao receber o pedido em mãos:
+                          Informe este código de 4 dígitos somente ao receber o pedido:
                         </Text>
                       </View>
                       <Text style={styles.pinValue}>{ord.deliveryPin}</Text>
                     </View>
                   )}
 
-                  {/* RESUMO FINANCEIRO */}
                   <View style={styles.orderFooter}>
                     <Text style={styles.orderTotal}>
                       Total: {Number(ord.totalXof || 0).toLocaleString()} XOF
@@ -1144,7 +1906,7 @@ export function MarketplaceHub() {
                         style={styles.chatOrderBtn}
                         onPress={() => openOrderChat(ord)}
                       >
-                        <Ionicons name="chatbubbles-outline" size={15} color="#0F172A" />
+                        <Ionicons name="chatbubbles-outline" size={15} color="#0038A8" />
                         <Text style={styles.chatOrderBtnText}>Chat & SMS</Text>
                       </TouchableOpacity>
 
@@ -1161,6 +1923,19 @@ export function MarketplaceHub() {
                         </TouchableOpacity>
                       )}
 
+                      {(isDelivered || isCancelled) && (
+                        <TouchableOpacity
+                          style={styles.reorderBtn}
+                          disabled={reorderingId === ord.id}
+                          onPress={() => handleReorder(ord)}
+                        >
+                          <Ionicons name="refresh" size={15} color="#0038A8" />
+                          <Text style={styles.reorderBtnText}>
+                            {reorderingId === ord.id ? 'Carregando...' : 'Pedir Novamente'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
                       {isDelivered && !ord.customerRating && (
                         <TouchableOpacity
                           style={styles.rateBtn}
@@ -1171,7 +1946,7 @@ export function MarketplaceHub() {
                           }}
                         >
                           <Ionicons name="star" size={15} color="#0F172A" />
-                          <Text style={styles.rateBtnText}>Avaliar Loja</Text>
+                          <Text style={styles.rateBtnText}>Avaliar</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -1183,15 +1958,19 @@ export function MarketplaceHub() {
         </ScrollView>
       )}
 
-      {/* BARRA FLUTUANTE DO CARRINHO */}
-      {cart.length > 0 && !checkoutOpen && (
-        <TouchableOpacity style={styles.floatingCartBar} onPress={() => setCheckoutOpen(true)}>
+      {/* BARRA FLUTUANTE DA SACOLA QUANDO ESTÁ EM OUTRA ABA */}
+      {cart.length > 0 && mainTab !== 'CART' && (
+        <TouchableOpacity
+          style={[styles.floatingCartBar, { bottom: Math.max(insets.bottom, 10) + 66 }]}
+          onPress={() => {
+            setActiveStore(null);
+            setMainTab('CART');
+          }}
+        >
           <View style={styles.cartCountPill}>
-            <Text style={styles.cartCountText}>
-              {cart.reduce((s, i) => s + i.quantity, 0)}
-            </Text>
+            <Text style={styles.cartCountText}>{cartTotalCount}</Text>
           </View>
-          <Text style={styles.floatingCartLabel}>
+          <Text style={styles.floatingCartLabel} numberOfLines={1}>
             Ver Sacola • {cartStore?.name || 'Loja'}
           </Text>
           <Text style={styles.floatingCartTotal}>
@@ -1200,18 +1979,56 @@ export function MarketplaceHub() {
         </TouchableOpacity>
       )}
 
-      {/* ==================== MODAL 1: CONFIGURADOR DE PRODUTO ==================== */}
+      {/* BARRA DE NAVEGAÇÃO INFERIOR EM VIDRO CLARO (ESTILO BANCO DO BRASIL) */}
+      <View style={[styles.bbBottomNav, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        {[
+          { id: 'EXPLORE', label: 'Explorar', icon: 'storefront-outline', activeIcon: 'storefront', badge: 0 },
+          { id: 'FAVORITES', label: 'Favoritos', icon: 'heart-outline', activeIcon: 'heart', badge: favoriteStores.length + favoriteProducts.length },
+          { id: 'CART', label: 'Sacola', icon: 'bag-handle-outline', activeIcon: 'bag-handle', badge: cartTotalCount },
+          { id: 'ORDERS', label: 'Pedidos', icon: 'receipt-outline', activeIcon: 'receipt', badge: activeOrders.length },
+        ].map((tab) => {
+          const active = !activeStore && mainTab === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              style={[styles.bbNavTab, active && styles.bbNavTabActive]}
+              onPress={() => {
+                setActiveStore(null);
+                setMainTab(tab.id as any);
+              }}
+            >
+              <View style={{ position: 'relative' }}>
+                <Ionicons
+                  name={(active ? tab.activeIcon : tab.icon) as any}
+                  size={21}
+                  color={active ? '#0038A8' : '#64748B'}
+                />
+                {tab.badge > 0 && (
+                  <View style={styles.bbNavBadge}>
+                    <Text style={styles.bbNavBadgeText}>{tab.badge}</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={[styles.bbNavLabel, active && styles.bbNavLabelActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* ==================== MODAL 1: CONFIGURADOR DO PRODUTO ==================== */}
       <SafeOverlayModal
         visible={!!selectedProduct}
         onClose={() => setSelectedProduct(null)}
-        maxWidth={520}
+        maxWidth={500}
       >
         {selectedProduct && (() => {
           const opts = parseProductOptions(selectedProduct.optionsJson);
           const sizes = Array.isArray(opts.sizes) ? opts.sizes : [];
           const colors = Array.isArray(opts.colors) ? opts.colors : [];
           return (
-            <ScrollView style={{ maxHeight: 540 }}>
+            <ScrollView style={{ maxHeight: 560 }}>
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>{selectedProduct.name}</Text>
                 <TouchableOpacity onPress={() => setSelectedProduct(null)}>
@@ -1219,20 +2036,24 @@ export function MarketplaceHub() {
                 </TouchableOpacity>
               </View>
               {!!selectedProduct.description && (
-                <Text style={styles.modalDesc}>{selectedProduct.description}</Text>
+                <Text style={[styles.productDesc, { marginBottom: 12 }]}>
+                  {selectedProduct.description}
+                </Text>
               )}
 
               {sizes.length > 0 && (
-                <View style={{ marginTop: 12 }}>
-                  <Text style={styles.fieldLabel}>Selecione o Tamanho:</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={styles.fieldLabel}>Escolha o Tamanho:</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                     {sizes.map((sz: string) => (
                       <TouchableOpacity
                         key={sz}
                         style={[styles.variantChip, prodSize === sz && styles.variantChipActive]}
                         onPress={() => setProdSize(sz)}
                       >
-                        <Text style={styles.variantChipText}>{sz}</Text>
+                        <Text style={[styles.variantChipText, prodSize === sz && { color: '#FFFFFF' }]}>
+                          {sz}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -1240,16 +2061,18 @@ export function MarketplaceHub() {
               )}
 
               {colors.length > 0 && (
-                <View style={{ marginTop: 12 }}>
-                  <Text style={styles.fieldLabel}>Selecione a Cor:</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={styles.fieldLabel}>Escolha a Cor / Opção:</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                     {colors.map((cl: string) => (
                       <TouchableOpacity
                         key={cl}
                         style={[styles.variantChip, prodColor === cl && styles.variantChipActive]}
                         onPress={() => setProdColor(cl)}
                       >
-                        <Text style={styles.variantChipText}>{cl}</Text>
+                        <Text style={[styles.variantChipText, prodColor === cl && { color: '#FFFFFF' }]}>
+                          {cl}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -1272,6 +2095,7 @@ export function MarketplaceHub() {
               <TextInput
                 style={styles.input}
                 placeholder="Ex: Sem cebola, embalagem para presente, voltagem..."
+                placeholderTextColor="#94A3B8"
                 value={prodNotes}
                 onChangeText={setProdNotes}
               />
@@ -1298,191 +2122,7 @@ export function MarketplaceHub() {
         })()}
       </SafeOverlayModal>
 
-      {/* ==================== MODAL 2: CHECKOUT & FINALIZAÇÃO DO PEDIDO ==================== */}
-      <SafeOverlayModal
-        visible={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        maxWidth={580}
-      >
-        <ScrollView style={{ maxHeight: 600 }}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Finalizar Pedido • {cartStore?.name}</Text>
-            <TouchableOpacity onPress={() => setCheckoutOpen(false)}>
-              <Ionicons name="close" size={22} color="#0F172A" />
-            </TouchableOpacity>
-          </View>
-
-          {checkoutError && (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={18} color="#B91C1C" />
-              <Text style={styles.errorBannerText}>{checkoutError}</Text>
-            </View>
-          )}
-
-          {/* ITENS DO CARRINHO */}
-          {cart.map((item, idx) => (
-            <View key={idx} style={styles.cartItemRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cartItemTitle}>
-                  {item.quantity}x {item.product.name}
-                </Text>
-                {!!item.selectedOptions && (
-                  <Text style={styles.cartItemSub}>{item.selectedOptions}</Text>
-                )}
-              </View>
-              <Text style={styles.cartItemPrice}>
-                {(Number(item.product.promoPriceXof || item.product.priceXof) * item.quantity).toLocaleString()} XOF
-              </Text>
-              <TouchableOpacity
-                onPress={() => {
-                  const next = cart.filter((_, i) => i !== idx);
-                  setCart(next);
-                  if (next.length === 0) {
-                    setCartStore(null);
-                    setCheckoutOpen(false);
-                  }
-                }}
-                style={{ marginLeft: 8 }}
-              >
-                <Ionicons name="trash-outline" size={18} color="#DC2626" />
-              </TouchableOpacity>
-            </View>
-          ))}
-
-          <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Bairro / Zona de Entrega em Bissau:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-            {BISSAU_AREAS.map((area) => (
-              <TouchableOpacity
-                key={area.name}
-                style={[
-                  styles.chipBtn,
-                  selectedArea.name === area.name && styles.chipBtnActive,
-                ]}
-                onPress={() => setSelectedArea(area)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    selectedArea.name === area.name && styles.chipTextActive,
-                  ]}
-                >
-                  {area.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          <Text style={styles.fieldLabel}>Ponto de Referência / Casa / Rua *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: Próximo à Padaria Central, portão azul"
-            value={addressDetail}
-            onChangeText={setAddressDetail}
-          />
-
-          <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Telefone para Notificações SMS:</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: 955123456"
-            keyboardType="phone-pad"
-            value={customerPhone}
-            onChangeText={setCustomerPhone}
-          />
-
-          {cartStore?.vertical === 'GROCERY' && (
-            <View style={{ marginTop: 10 }}>
-              <Text style={styles.fieldLabel}>Se faltar algum item no mercado:</Text>
-              {GROCERY_SUB_RULES.map((rule) => (
-                <TouchableOpacity
-                  key={rule}
-                  style={styles.radioRow}
-                  onPress={() => setGrocerySubRule(rule)}
-                >
-                  <Ionicons
-                    name={grocerySubRule === rule ? 'radio-button-on' : 'radio-button-off'}
-                    size={18}
-                    color="#0F172A"
-                  />
-                  <Text style={styles.radioLabel}>{rule}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Forma de Pagamento:</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[
-              { id: 'CASH', label: 'Dinheiro na Entrega' },
-              { id: 'ORANGE_MONEY', label: 'Orange Money' },
-              { id: 'MTN_MOMO', label: 'MTN MoMo' },
-            ].map((pm) => (
-              <TouchableOpacity
-                key={pm.id}
-                style={[styles.variantChip, paymentMethod === pm.id && styles.variantChipActive]}
-                onPress={() => setPaymentMethod(pm.id as any)}
-              >
-                <Text style={styles.variantChipText}>{pm.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* RESUMO DE VALORES */}
-          <View style={styles.summaryBox}>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryLabel}>Subtotal Produtos</Text>
-              <Text style={styles.summaryVal}>
-                {Number(quoteData?.subtotalXof ?? cartSubtotal).toLocaleString()} XOF
-              </Text>
-            </View>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryLabel}>Entrega Moto Dedicada</Text>
-              <Text style={styles.summaryVal}>
-                {quoting ? 'Calculando...' : `${Number(quoteData?.deliveryFeeXof ?? 500).toLocaleString()} XOF`}
-              </Text>
-            </View>
-            <View style={[styles.summaryLine, { borderTopWidth: 1, borderColor: '#E2E8F0', paddingTop: 8, marginTop: 4 }]}>
-              <Text style={styles.summaryTotalLabel}>Total a Pagar</Text>
-              <Text style={styles.summaryTotalVal}>
-                {Number(quoteData?.totalXof ?? cartSubtotal + 500).toLocaleString()} XOF
-              </Text>
-            </View>
-          </View>
-
-          {/* TERMOS DE INTERMEDIAÇÃO E PRIVACIDADE */}
-          <TouchableOpacity
-            style={styles.termsCheckRow}
-            onPress={() => setTermsAccepted(!termsAccepted)}
-          >
-            <Ionicons
-              name={termsAccepted ? 'checkbox' : 'square-outline'}
-              size={20}
-              color="#0F172A"
-            />
-            <Text style={styles.termsCheckText}>
-              Concordo com os{' '}
-              <Text
-                style={{ textDecorationLine: 'underline', fontWeight: '700' }}
-                onPress={() => setTermsModalOpen(true)}
-              >
-                Termos de Compra, Privacidade e Intermediação Nô Bai 245
-              </Text>
-              .
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.primaryCtaBtn, { marginTop: 14 }, submittingOrder && { opacity: 0.6 }]}
-            disabled={submittingOrder}
-            onPress={handlePlaceOrder}
-          >
-            <Text style={styles.primaryCtaBtnText}>
-              {submittingOrder ? 'Enviando Pedido...' : 'Confirmar e Enviar Pedido'}
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </SafeOverlayModal>
-
-      {/* ==================== MODAL 3: CHAT AUDITÁVEL DO PEDIDO + SMS ==================== */}
+      {/* ==================== MODAL 2: CHAT AUDITÁVEL DO PEDIDO + SMS ==================== */}
       <SafeOverlayModal
         visible={!!chatOrder}
         onClose={() => setChatOrder(null)}
@@ -1504,7 +2144,7 @@ export function MarketplaceHub() {
 
             <ScrollView style={styles.chatList}>
               {loadingChat ? (
-                <ActivityIndicator color="#FACC15" />
+                <ActivityIndicator color="#0038A8" />
               ) : chatMessages.length === 0 ? (
                 <Text style={styles.emptySub}>
                   Nenhuma mensagem ainda. Envie uma dúvida ou instrução para {chatOrder.store?.name}.
@@ -1542,6 +2182,7 @@ export function MarketplaceHub() {
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder="Escreva sua mensagem para a loja..."
+                placeholderTextColor="#94A3B8"
                 value={chatInput}
                 onChangeText={setChatInput}
               />
@@ -1550,14 +2191,14 @@ export function MarketplaceHub() {
                 disabled={sendingChat}
                 onPress={sendChatMessage}
               >
-                <Ionicons name="send" size={18} color="#0F172A" />
+                <Ionicons name="send" size={18} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
           </View>
         )}
       </SafeOverlayModal>
 
-      {/* ==================== MODAL 4: POLÍTICA DE PRIVACIDADE & INTERMEDIAÇÃO ==================== */}
+      {/* ==================== MODAL 3: POLÍTICA DE PRIVACIDADE & INTERMEDIAÇÃO ==================== */}
       <SafeOverlayModal
         visible={termsModalOpen}
         onClose={() => setTermsModalOpen(false)}
@@ -1585,7 +2226,7 @@ export function MarketplaceHub() {
         </ScrollView>
       </SafeOverlayModal>
 
-      {/* ==================== MODAL 5: AVALIAÇÃO DA LOJA ==================== */}
+      {/* ==================== MODAL 4: AVALIAÇÃO DA LOJA ==================== */}
       <SafeOverlayModal
         visible={!!ratingOrder}
         onClose={() => setRatingOrder(null)}
@@ -1613,6 +2254,7 @@ export function MarketplaceHub() {
             <TextInput
               style={styles.input}
               placeholder="Conte como foi a qualidade e a entrega..."
+              placeholderTextColor="#94A3B8"
               value={ratingComment}
               onChangeText={setRatingComment}
             />
@@ -1622,115 +2264,274 @@ export function MarketplaceHub() {
           </View>
         )}
       </SafeOverlayModal>
+
+      {/* ==================== MODAL 5: PAGAMENTO ORANGE MONEY PENDENTE ==================== */}
+      <SafeOverlayModal
+        visible={!!pendingOrangeOrder}
+        onClose={() => setPendingOrangeOrder(null)}
+        maxWidth={440}
+      >
+        {pendingOrangeOrder && (
+          <View>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Pagamento Orange Money</Text>
+              <TouchableOpacity onPress={() => setPendingOrangeOrder(null)}>
+                <Ionicons name="close" size={22} color="#0F172A" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.legalParagraph}>
+              Pedido #{pendingOrangeOrder.orderCode} aguardando confirmação da operadora Orange Money.
+            </Text>
+            {!!pendingOrangeOrder.paymentUrl && (
+              <TouchableOpacity
+                style={[styles.primaryCtaBtn, { marginBottom: 10 }]}
+                onPress={() => {
+                  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                    window.open(pendingOrangeOrder.paymentUrl!, '_blank', 'noopener,noreferrer');
+                  } else {
+                    Linking.openURL(pendingOrangeOrder.paymentUrl!).catch(() => {});
+                  }
+                }}
+              >
+                <Text style={styles.primaryCtaBtnText}>Abrir Janela Orange Money</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.chatOrderBtn}
+              disabled={verifyingOrangeOrder}
+              onPress={() => verifyPendingOrangeOrder(false)}
+            >
+              <Ionicons name="sync" size={16} color="#0038A8" />
+              <Text style={styles.chatOrderBtnText}>
+                {verifyingOrangeOrder ? 'Verificando...' : 'Já Paguei • Verificar Agora'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </SafeOverlayModal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: {
+  container: {
+    flex: 1,
+    backgroundColor: '#EEF4FB',
+  },
+  /* CABEÇALHO ESTILO BANCO DO BRASIL */
+  bbHeader: {
+    backgroundColor: '#0038A8',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  bbHeaderTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderColor: '#E2E8F0',
   },
-  backBtn: {
+  bbBackBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
-  headerSub: { fontSize: 12, color: '#64748B', marginTop: 1 },
-  merchantBtn: {
+  headerSub: { fontSize: 12.5, color: '#64748B', marginTop: 3 },
+  bbHeaderTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
+  bbLocationPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
+    marginTop: 3,
+  },
+  bbLocationText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#E0F2FE',
+  },
+  bbMerchantPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#FACC15',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 999,
   },
-  merchantBtnText: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
-  noticeBar: {
+  bbMerchantPillText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+  bbAreaChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.24)',
+  },
+  bbAreaChipActive: {
+    backgroundColor: '#FACC15',
+    borderColor: '#FACC15',
+  },
+  bbAreaChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  bbAreaChipTextActive: {
+    color: '#0038A8',
+  },
+
+  scrollContent: {
+    padding: 16,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
+  },
+
+  /* CARTÕES VIDRO CLARO */
+  glassCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+  },
+  bbSummaryCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 24,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1.5,
+    borderColor: '#DBEAFE',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: 12,
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
-  noticeSuccess: { backgroundColor: '#DCFCE7' },
-  noticeError: { backgroundColor: '#FEE2E2' },
-  noticeText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#0F172A', marginRight: 8 },
-  topTabs: {
+  bbBadgeRow: {
     flexDirection: 'row',
-    padding: 8,
+    alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  topTab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-  },
-  topTabActive: { backgroundColor: '#0F172A' },
-  topTabText: { fontSize: 13, fontWeight: '700', color: '#475569' },
-  topTabTextActive: { color: '#FFFFFF' },
-  scrollContent: { padding: 16, paddingBottom: 110, maxWidth: 1160, width: '100%', alignSelf: 'center' },
-  heroBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: '#FEFCE8',
-    borderWidth: 1,
-    borderColor: '#FDE047',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-  },
-  heroTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#FACC15',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
     marginBottom: 6,
+    flexWrap: 'wrap',
   },
-  heroTagText: { fontSize: 10, fontWeight: '800', color: '#0F172A' },
-  heroTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  heroSubtitle: { fontSize: 12.5, color: '#475569', marginTop: 4, lineHeight: 18 },
+  bbGoldPill: {
+    backgroundColor: '#FEF08A',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  bbGoldPillText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#0038A8',
+    letterSpacing: 0.5,
+  },
+  bbSubTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0284C7',
+  },
+  bbHeroTitle: {
+    fontSize: 19,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  bbHeroSubtitle: {
+    fontSize: 12.5,
+    color: '#475569',
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  bbQuickMetrics: {
+    gap: 8,
+  },
+  bbMetricBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    minWidth: 74,
+  },
+  bbMetricVal: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+    marginTop: 2,
+  },
+  bbMetricLbl: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderRadius: 18,
     paddingHorizontal: 14,
-    height: 46,
+    paddingVertical: 11,
+    borderWidth: 1.2,
+    borderColor: '#DBEAFE',
     marginBottom: 16,
   },
-  searchInput: { flex: 1, fontSize: 14, color: '#0F172A' },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#0F172A',
+    fontWeight: '500',
+  },
+
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
-    marginTop: 4,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  clearFilterLink: { fontSize: 12.5, fontWeight: '700', color: '#2563EB' },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  clearFilterLink: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
+
   deptGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1738,14 +2539,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   deptCard: {
-    width: Platform.OS === 'web' ? '31.8%' : '48%',
-    minWidth: 155,
-    flexGrow: 1,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    padding: 12,
+    width: '48.3%',
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    borderRadius: 20,
+    padding: 13,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   deptCardTop: {
     flexDirection: 'row',
@@ -1753,286 +2557,953 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  deptCountBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
-  deptCountText: { fontSize: 11, fontWeight: '700' },
-  deptLabel: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
-  deptSubtitle: { fontSize: 11.5, color: '#64748B', marginTop: 2, lineHeight: 15 },
-  filterPillsRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 16 },
+  deptIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deptCountBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  deptCountText: {
+    fontSize: 11.5,
+    fontWeight: '900',
+  },
+  deptLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  deptSubtitle: {
+    fontSize: 11.5,
+    color: '#64748B',
+    marginTop: 2,
+    lineHeight: 15,
+  },
+
   pillFilter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 99,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1.2,
+    borderColor: '#DBEAFE',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  pillFilterActive: { backgroundColor: '#FEF9C3', borderColor: '#FACC15' },
-  pillFilterText: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
-  storesGrid: { gap: 12 },
-  storeCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+  pillFilterActive: {
+    backgroundColor: '#0038A8',
+    borderColor: '#0038A8',
+  },
+  pillFilterText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
+
+  favMiniCard: {
+    width: 124,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 18,
+    padding: 11,
+    alignItems: 'center',
+    borderWidth: 1.2,
+    borderColor: '#DBEAFE',
+  },
+  favMiniLogo: {
+    width: 46,
+    height: 46,
     borderRadius: 14,
+    marginBottom: 6,
+  },
+  favMiniLogoBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  favMiniName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  favMiniMeta: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+    marginTop: 2,
+  },
+
+  storesGrid: {
+    gap: 10,
+  },
+  storeCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 20,
     padding: 14,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  storeLogo: { width: 58, height: 58, borderRadius: 12 },
-  storeLogoBox: {
-    width: 58,
-    height: 58,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  storeName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  deptTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  deptTagText: { fontSize: 11, fontWeight: '700' },
-  pendingTag: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  pendingTagText: { fontSize: 11, fontWeight: '700', color: '#92400E' },
-  storeDesc: { fontSize: 12.5, color: '#64748B', marginTop: 3 },
-  storeStatsRow: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  storeStat: { fontSize: 12, fontWeight: '700', color: '#334155' },
-  emptyBox: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+  storeLogo: {
+    width: 56,
+    height: 56,
     borderRadius: 16,
-    padding: 28,
-    alignItems: 'center',
   },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 10, textAlign: 'center' },
-  emptySub: { fontSize: 13, color: '#64748B', marginTop: 4, textAlign: 'center', maxWidth: 420 },
-  primaryCtaBtn: {
-    backgroundColor: '#FACC15',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 12,
+  storeLogoBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 14,
   },
-  primaryCtaBtnText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
-  previewAlert: {
+  storeName: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  deptTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  deptTagText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  pendingTag: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  pendingTagText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  storeDesc: {
+    fontSize: 12.5,
+    color: '#64748B',
+    marginTop: 3,
+  },
+  storeStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    gap: 6,
+    marginTop: 5,
   },
-  previewAlertText: { flex: 1, fontSize: 12.5, color: '#92400E', fontWeight: '600' },
-  storeHeroCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
+  storeStatGold: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#B45309',
   },
-  storeHeroLogo: { width: 68, height: 68, borderRadius: 14 },
-  storeHeroIconBox: {
-    width: 68,
-    height: 68,
-    borderRadius: 14,
+  storeStat: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  storeHeartBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  storeHeroName: { fontSize: 19, fontWeight: '800', color: '#0F172A' },
+
+  /* LOJA ABERTA */
+  storeHeroLogo: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+  },
+  storeHeroIconBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  storeHeroName: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
   verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#DBEAFE',
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 99,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
-  verifiedBadgeText: { fontSize: 11, fontWeight: '700', color: '#15803D' },
-  storeHeroDesc: { fontSize: 13, color: '#475569', marginTop: 4 },
-  storeMetaRow: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  verifiedBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
+  storeHeroDesc: {
+    fontSize: 12.5,
+    color: '#475569',
+    marginTop: 4,
+  },
+  storeMetaRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+    flexWrap: 'wrap',
+  },
   storeMetaPill: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     color: '#0F172A',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
   },
-  chipBtn: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 99,
-    marginRight: 8,
-  },
-  chipBtnActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  chipText: { fontSize: 12.5, fontWeight: '700', color: '#334155' },
-  chipTextActive: { color: '#FFFFFF' },
-  productsGrid: { gap: 12 },
-  productCard: {
-    flexDirection: 'row',
-    gap: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    padding: 12,
-  },
-  productImg: { width: 84, height: 84, borderRadius: 10 },
-  productImgPlaceholder: {
-    width: 84,
-    height: 84,
-    borderRadius: 10,
+  favCircleBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
   },
-  productTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  rxBadge: { backgroundColor: '#E0F2FE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  rxBadgeText: { fontSize: 10, fontWeight: '800', color: '#0369A1' },
-  warrantyBadge: { backgroundColor: '#F3E8FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  warrantyBadgeText: { fontSize: 10, fontWeight: '800', color: '#6D28D9' },
-  productDesc: { fontSize: 12.5, color: '#64748B', marginTop: 3 },
-  variantHint: { fontSize: 11.5, color: '#475569', marginTop: 4, fontWeight: '600' },
+
+  chipBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginRight: 8,
+  },
+  chipBtnActive: {
+    backgroundColor: '#0038A8',
+    borderColor: '#0038A8',
+  },
+  chipText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  chipTextActive: {
+    color: '#FFFFFF',
+  },
+
+  productsGrid: {
+    gap: 10,
+  },
+  productCard: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.93)',
+    borderRadius: 20,
+    padding: 13,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  productImg: {
+    width: 78,
+    height: 78,
+    borderRadius: 16,
+  },
+  productImgPlaceholder: {
+    width: 78,
+    height: 78,
+    borderRadius: 16,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  productDesc: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 3,
+  },
+  variantHint: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#0284C7',
+    marginTop: 3,
+  },
   productPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 8,
   },
-  oldPrice: { fontSize: 11, color: '#94A3B8', textDecorationLine: 'line-through' },
-  productPrice: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  oldPrice: {
+    fontSize: 11,
+    color: '#94A3B8',
+    textDecorationLine: 'line-through',
+  },
+  productPrice: {
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#FACC15',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 7,
+    borderRadius: 999,
   },
-  addBtnText: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
-  floatingCartBar: {
-    position: 'absolute',
-    bottom: 16,
-    left: 16,
-    right: 16,
-    maxWidth: 620,
-    alignSelf: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+  addBtnText: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+  removeSmallBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  rxBadge: {
+    backgroundColor: '#DBEAFE',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  rxBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
+  warrantyBadge: {
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  warrantyBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#166534',
+  },
+
+  /* SACOLA & CHECKOUT */
+  clearCartPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  clearCartPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#DC2626',
+  },
+  cartItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  cartCountPill: {
-    backgroundColor: '#FACC15',
+  cartItemTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  cartItemSub: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  cartItemPrice: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: '#0038A8',
+    marginTop: 3,
+  },
+  stepperBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  stepperBtn: {
     width: 28,
     height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperQty: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#0F172A',
+    minWidth: 18,
+    textAlign: 'center',
+  },
+  addMoreLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    marginTop: 6,
+    borderRadius: 14,
+    backgroundColor: '#EFF6FF',
+  },
+  addMoreLinkText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
+  applyCouponBtn: {
+    backgroundColor: '#0038A8',
+    paddingHorizontal: 16,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cartCountText: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
-  floatingCartLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  floatingCartTotal: { color: '#FACC15', fontSize: 15, fontWeight: '800' },
-  orderCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
+  applyCouponBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  orderHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  orderCode: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  orderStoreName: { fontSize: 13, color: '#475569', marginTop: 2 },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  statusBadgeText: { fontSize: 11, fontWeight: '800' },
-  timelineBox: { marginTop: 12, paddingLeft: 4, gap: 6 },
-  timelineRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timelineDot: { width: 10, height: 10, borderRadius: 5 },
-  timelineDotDone: { backgroundColor: '#16A34A' },
-  timelineDotPending: { backgroundColor: '#CBD5E1' },
-  timelineLabel: { fontSize: 12.5, color: '#64748B' },
+
+  /* PEDIDOS & HISTÓRICO */
+  segmentedBar: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 16,
+    padding: 4,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+  },
+  segmentedBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  segmentedBtnActive: {
+    backgroundColor: '#0038A8',
+  },
+  segmentedText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  segmentedTextActive: {
+    color: '#FFFFFF',
+  },
+  orderCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.93)',
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  orderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 10,
+  },
+  orderCode: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  orderStoreName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0038A8',
+    marginTop: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  timelineBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+    marginBottom: 10,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  timelineDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  timelineDotDone: {
+    backgroundColor: '#0038A8',
+  },
+  timelineDotPending: {
+    backgroundColor: '#CBD5E1',
+  },
+  timelineLabel: {
+    fontSize: 12.5,
+    color: '#64748B',
+  },
   pinBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEFCE8',
-    borderWidth: 1,
+    gap: 12,
+    backgroundColor: '#FEF9C3',
+    borderWidth: 1.2,
     borderColor: '#FACC15',
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 12,
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 10,
   },
-  pinTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
-  pinSub: { fontSize: 11, color: '#475569', marginTop: 2 },
-  pinValue: { fontSize: 22, fontWeight: '900', color: '#0F172A', letterSpacing: 3, marginLeft: 10 },
+  pinTitle: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  pinSub: {
+    fontSize: 11.5,
+    color: '#475569',
+    marginTop: 2,
+  },
+  pinValue: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#0038A8',
+    letterSpacing: 3,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
   orderFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    paddingTop: 10,
     borderTopWidth: 1,
-    borderColor: '#F1F5F9',
-    flexWrap: 'wrap',
-    gap: 8,
+    borderColor: '#E2E8F0',
+    paddingTop: 10,
+    gap: 10,
   },
-  orderTotal: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
+  orderTotal: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
   chatOrderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
   },
-  chatOrderBtnText: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
+  chatOrderBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0038A8',
+  },
   confirmDeliveryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     backgroundColor: '#16A34A',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
   },
-  confirmDeliveryBtnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  confirmDeliveryBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  reorderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FACC15',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  reorderBtnText: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
   rateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FACC15',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
   },
-  rateBtnText: { fontSize: 12, fontWeight: '800', color: '#0F172A' },
+  rateBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+
+  /* BARRA FLUTUANTE E BARRA INFERIOR VIDRO CLARO BB */
+  floatingCartBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    maxWidth: 928,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#0038A8',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 18,
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+    zIndex: 40,
+  },
+  cartCountPill: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FACC15',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartCountText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+  floatingCartLabel: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  floatingCartTotal: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#FACC15',
+  },
+
+  bbBottomNav: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderTopWidth: 1,
+    borderColor: '#DBEAFE',
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    shadowColor: '#0038A8',
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 10,
+    zIndex: 50,
+  },
+  bbNavTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+    borderRadius: 14,
+  },
+  bbNavTabActive: {
+    backgroundColor: '#EFF6FF',
+  },
+  bbNavLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+    marginTop: 3,
+  },
+  bbNavLabelActive: {
+    color: '#0038A8',
+    fontWeight: '900',
+  },
+  bbNavBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -10,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#FACC15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1,
+    borderColor: '#0038A8',
+  },
+  bbNavBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+
+  /* ELEMENTOS COMPARTILHADOS & MODAIS */
+  noticeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+  },
+  noticeSuccess: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+  },
+  noticeError: {
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  previewAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF3C7',
+    padding: 12,
+    borderRadius: 14,
+    marginBottom: 12,
+  },
+  previewAlertText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  emptyBox: {
+    backgroundColor: 'rgba(255,255,255,0.90)',
+    borderRadius: 22,
+    padding: 26,
+    alignItems: 'center',
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+  },
+  emptyTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  emptySub: {
+    fontSize: 12.5,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  primaryCtaBtn: {
+    backgroundColor: '#0038A8',
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  primaryCtaBtnText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  fieldLabel: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#1E293B',
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.2,
+    borderColor: '#CBD5E1',
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: '#0F172A',
+  },
+  variantChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  variantChipActive: {
+    backgroundColor: '#0038A8',
+    borderColor: '#0038A8',
+  },
+  variantChipText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  radioRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+  },
+  radioLabel: {
+    fontSize: 13,
+    color: '#334155',
+    fontWeight: '600',
+  },
+  summaryBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  summaryLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  summaryLabel: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  summaryVal: {
+    fontSize: 13,
+    color: '#0F172A',
+    fontWeight: '800',
+  },
+  summaryTotalLabel: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  summaryTotalVal: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+  termsCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  termsCheckText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 17,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEE2E2',
+    padding: 10,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
   modalBackdrop: {
-    position: Platform.OS === 'web' ? ('fixed' as any) : 'absolute',
+    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    zIndex: 9999,
-    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 14,
+    padding: 16,
+    zIndex: 999,
   },
   modalBackdropTap: {
     position: 'absolute',
@@ -2044,122 +3515,140 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 18,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
     shadowColor: '#000',
     shadowOpacity: 0.2,
-    shadowRadius: 16,
+    shadowRadius: 20,
     elevation: 10,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
-  modalSub: { fontSize: 12, color: '#64748B' },
-  modalDesc: { fontSize: 13, color: '#475569', lineHeight: 18 },
-  fieldLabel: { fontSize: 12.5, fontWeight: '700', color: '#334155', marginBottom: 6 },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
+  modalTitle: {
+    fontSize: 16.5,
+    fontWeight: '900',
     color: '#0F172A',
   },
-  variantChip: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: '#FFFFFF',
+  modalSub: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
   },
-  variantChipActive: { backgroundColor: '#FEF9C3', borderColor: '#EAB308' },
-  variantChipText: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
-  rxUploadBox: { marginTop: 12 },
+  rxUploadBox: {
+    backgroundColor: '#F0F9FF',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+  },
   uploadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#0284C7',
-    backgroundColor: '#F0F9FF',
-    borderRadius: 10,
-    padding: 12,
+    borderColor: '#7DD3FC',
   },
-  uploadBtnText: { fontSize: 13, fontWeight: '700', color: '#0369A1' },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },
+  uploadBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0284C7',
+  },
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+  },
   qtyBtn: {
     width: 38,
     height: 38,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    borderRadius: 19,
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyBtnText: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  qtyValue: { fontSize: 16, fontWeight: '800', color: '#0F172A', minWidth: 24, textAlign: 'center' },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FEE2E2',
-    borderRadius: 10,
-    padding: 10,
+  qtyBtnText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0038A8',
+  },
+  qtyValue: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0F172A',
+    minWidth: 24,
+    textAlign: 'center',
+  },
+  chatList: {
+    maxHeight: 320,
     marginBottom: 10,
   },
-  errorBannerText: { flex: 1, fontSize: 12.5, fontWeight: '700', color: '#991B1B' },
-  cartItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderColor: '#F1F5F9',
+  chatBubble: {
+    padding: 10,
+    borderRadius: 14,
+    marginBottom: 8,
+    maxWidth: '85%',
   },
-  cartItemTitle: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
-  cartItemSub: { fontSize: 11.5, color: '#64748B' },
-  cartItemPrice: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
-  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
-  radioLabel: { fontSize: 13, color: '#334155' },
-  summaryBox: {
-    backgroundColor: '#F8FAFC',
+  chatBubbleMine: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#DBEAFE',
+  },
+  chatBubbleOther: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#F1F5F9',
+  },
+  chatSender: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#475569',
+    marginBottom: 2,
+  },
+  chatText: {
+    fontSize: 13.5,
+    color: '#0F172A',
+  },
+  smsLogBox: {
+    backgroundColor: '#FEF9C3',
+    padding: 10,
     borderRadius: 12,
-    padding: 12,
-    marginTop: 12,
-    gap: 6,
+    marginTop: 8,
   },
-  summaryLine: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryLabel: { fontSize: 13, color: '#475569' },
-  summaryVal: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  summaryTotalLabel: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  summaryTotalVal: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
-  termsCheckRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
-  termsCheckText: { flex: 1, fontSize: 12.5, color: '#334155' },
-  chatList: { maxHeight: 330, marginVertical: 10 },
-  chatBubble: { padding: 10, borderRadius: 12, marginBottom: 8, maxWidth: '85%' },
-  chatBubbleMine: { alignSelf: 'flex-end', backgroundColor: '#FEF9C3' },
-  chatBubbleOther: { alignSelf: 'flex-start', backgroundColor: '#F1F5F9' },
-  chatSender: { fontSize: 11, fontWeight: '800', color: '#475569', marginBottom: 2 },
-  chatText: { fontSize: 13.5, color: '#0F172A' },
-  smsLogBox: { backgroundColor: '#F0F9FF', borderRadius: 10, padding: 10, marginTop: 8 },
-  smsLogTitle: { fontSize: 11.5, fontWeight: '800', color: '#0369A1', marginBottom: 4 },
-  smsLogItem: { fontSize: 11, color: '#334155', marginBottom: 2 },
-  chatInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  smsLogTitle: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#854D0E',
+  },
+  smsLogItem: {
+    fontSize: 11,
+    color: '#713F12',
+    marginTop: 2,
+  },
+  chatInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
   sendChatBtn: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#FACC15',
+    borderRadius: 22,
+    backgroundColor: '#0038A8',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  legalParagraph: { fontSize: 13, color: '#334155', lineHeight: 20, marginBottom: 12 },
+  legalParagraph: {
+    fontSize: 13,
+    color: '#334155',
+    lineHeight: 20,
+    marginBottom: 10,
+  },
 });
-
-export default MarketplaceHub;

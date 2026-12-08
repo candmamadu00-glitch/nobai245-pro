@@ -4162,7 +4162,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <View style={{ position: 'absolute', top: -7, backgroundColor: '#EA580C', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>LOJAS</Text>
+                        <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>LOJAS • FOOD</Text>
                       </View>
                       <Illustration3D type="food" size={44} />
                       <Text style={{ color: '#FACC15', fontSize: 12, fontWeight: '800', marginTop: 4 }}>Comida</Text>
