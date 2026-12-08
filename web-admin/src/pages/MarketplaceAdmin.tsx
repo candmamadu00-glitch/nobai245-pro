@@ -36,7 +36,13 @@ const glassSubCard: React.CSSProperties = {
 export function MarketplaceAdmin() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'stores' | 'brands' | 'orders' | 'payouts'>('stores');
-  const [storeFilter, setStoreFilter] = useState<'ALL' | 'PENDING' | 'APPROVED'>('ALL');
+  const [storeFilter, setStoreFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'DELETION'>('ALL');
+  const [auditModal, setAuditModal] = useState<{
+    orderCode: string;
+    messages: any[];
+    smsLogs: any[];
+  } | null>(null);
+  const [loadingAudit, setLoadingAudit] = useState(false);
   const [stats, setStats] = useState<any>({
     totalStores: 0,
     pendingApproval: 0,
@@ -149,10 +155,43 @@ export function MarketplaceAdmin() {
     }
   };
 
+  
+  const handleProcessStoreDeletion = async (store: any, action: 'APPROVE_DELETE' | 'REJECT_REQUEST') => {
+    const confirmMsg =
+      action === 'APPROVE_DELETE'
+        ? `CONFIRMAR EXCLUSÃO de "${store.name}"? Esta ação removerá o catálogo e encerrará definitivamente o estabelecimento.`
+        : `Rejeitar o pedido de exclusão e manter "${store.name}" cadastrada?`;
+    if (!window.confirm(confirmMsg)) return;
+    try {
+      await api.post(`/marketplace/admin/stores/${store.id}/process-deletion`, { action });
+      loadOverview();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Erro ao processar solicitação de exclusão.');
+    }
+  };
+
+  const handleOpenOrderAudit = async (order: any) => {
+    try {
+      setLoadingAudit(true);
+      const res = await api.get(`/marketplace/admin/orders/${order.id}/audit`);
+      setAuditModal({
+        orderCode: order.orderCode || order.id,
+        messages: Array.isArray(res.data?.messages) ? res.data.messages : [],
+        smsLogs: Array.isArray(res.data?.smsLogs) ? res.data.smsLogs : [],
+      });
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Erro ao carregar auditoria do pedido.');
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
+
+  const deletionRequestedStores = stores.filter((s) => !!s.deletionRequest);
   const pendingStores = stores.filter((s) => !s.isApproved);
   const displayedStores = stores.filter((s) => {
     if (storeFilter === 'PENDING') return !s.isApproved;
     if (storeFilter === 'APPROVED') return !!s.isApproved;
+    if (storeFilter === 'DELETION') return !!s.deletionRequest;
     return true;
   });
 
@@ -256,6 +295,55 @@ export function MarketplaceAdmin() {
         </div>
       )}
 
+      
+      {/* Alerta de Solicitações de Exclusão de Loja */}
+      {deletionRequestedStores.length > 0 && (
+        <div
+          style={{
+            background: 'rgba(239, 68, 68, 0.16)',
+            backdropFilter: 'blur(18px)',
+            border: '1px solid rgba(248, 113, 113, 0.45)',
+            borderRadius: 16,
+            padding: '14px 20px',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <AlertTriangle size={22} color="#F87171" />
+            <div>
+              <strong style={{ color: '#FCA5A5', fontSize: 15 }}>
+                {deletionRequestedStores.length} {deletionRequestedStores.length === 1 ? 'loja solicitou exclusão' : 'lojas solicitaram exclusão'}
+              </strong>
+              <div style={{ color: '#CBD5E1', fontSize: 12.5 }}>
+                Proprietários aguardando processamento administrativo para encerramento definitivo.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setTab('stores');
+              setStoreFilter('DELETION');
+            }}
+            style={{
+              background: '#EF4444',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: 10,
+              padding: '9px 16px',
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Processar Exclusões ({deletionRequestedStores.length})
+          </button>
+        </div>
+      )}
+
       {/* KPIs Glassmorphism */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: 14, marginBottom: 22 }}>
         <div style={glassSubCard}>
@@ -325,6 +413,7 @@ export function MarketplaceAdmin() {
               { id: 'ALL', label: `Todas (${stores.length})` },
               { id: 'PENDING', label: `Pendentes de Aprovação (${pendingStores.length})` },
               { id: 'APPROVED', label: `Aprovadas no Ar (${stores.filter((s) => s.isApproved).length})` },
+              { id: 'DELETION', label: `Solicitações Exclusão (${deletionRequestedStores.length})` },
             ].map((f) => (
               <button
                 key={f.id}
@@ -489,6 +578,43 @@ export function MarketplaceAdmin() {
                           >
                             <Eye size={14} /> Catálogo
                           </button>
+
+                          
+                          {s.deletionRequest && (
+                            <>
+                              <button
+                                onClick={() => handleProcessStoreDeletion(s, 'APPROVE_DELETE')}
+                                title={`Motivo: ${s.deletionRequest.reason}`}
+                                style={{
+                                  background: '#DC2626',
+                                  border: 'none',
+                                  color: '#FFFFFF',
+                                  borderRadius: 9,
+                                  padding: '7px 12px',
+                                  cursor: 'pointer',
+                                  fontWeight: 800,
+                                  fontSize: 12,
+                                }}
+                              >
+                                Processar Exclusão
+                              </button>
+                              <button
+                                onClick={() => handleProcessStoreDeletion(s, 'REJECT_REQUEST')}
+                                style={{
+                                  background: 'rgba(148, 163, 184, 0.2)',
+                                  border: '1px solid rgba(148, 163, 184, 0.4)',
+                                  color: '#E2E8F0',
+                                  borderRadius: 9,
+                                  padding: '7px 10px',
+                                  cursor: 'pointer',
+                                  fontWeight: 700,
+                                  fontSize: 12,
+                                }}
+                              >
+                                Manter Loja
+                              </button>
+                            </>
+                          )}
 
                           {!s.isApproved ? (
                             <button
@@ -792,6 +918,93 @@ export function MarketplaceAdmin() {
           </div>
         </div>
       )}
+
+      {/* Modal de Auditoria Administrativa de Chat & SMS */}
+      {auditModal && (
+        <div
+          onClick={() => setAuditModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.78)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              ...glassPanel,
+              width: '100%',
+              maxWidth: 620,
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              padding: 22,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 18, color: '#FACC15' }}>
+                Auditoria Chat & SMS — Pedido #{auditModal.orderCode}
+              </h3>
+              <button
+                onClick={() => setAuditModal(null)}
+                style={{
+                  background: 'rgba(255,255,255,0.1)',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  borderRadius: 8,
+                  padding: '6px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                }}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <h4 style={{ fontSize: 13, color: '#94A3B8', marginBottom: 8 }}>
+              Mensagens Trocadas ({auditModal.messages.length})
+            </h4>
+            {auditModal.messages.length === 0 ? (
+              <p style={{ fontSize: 13, color: '#64748B' }}>Nenhuma mensagem registrada neste pedido.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+                {auditModal.messages.map((m: any) => (
+                  <div key={m.id} style={glassSubCard}>
+                    <div style={{ fontSize: 11.5, fontWeight: 800, color: '#FACC15' }}>
+                      {m.senderName} ({m.senderRole}) • {new Date(m.createdAt).toLocaleString('pt-PT')}
+                    </div>
+                    <div style={{ fontSize: 13.5, color: '#F8FAFC', marginTop: 4 }}>{m.text}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <h4 style={{ fontSize: 13, color: '#94A3B8', marginBottom: 8 }}>
+              Logs de SMS Transacionais ({auditModal.smsLogs.length})
+            </h4>
+            {auditModal.smsLogs.length === 0 ? (
+              <p style={{ fontSize: 13, color: '#64748B' }}>Nenhum SMS disparado neste pedido.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {auditModal.smsLogs.map((s: any, idx: number) => (
+                  <div key={idx} style={glassSubCard}>
+                    <div style={{ fontSize: 11.5, fontWeight: 800, color: '#4ADE80' }}>
+                      Para: {s.to} • {s.timestamp ? new Date(s.timestamp).toLocaleString('pt-PT') : ''}
+                    </div>
+                    <div style={{ fontSize: 13, color: '#E2E8F0', marginTop: 3 }}>{s.message}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

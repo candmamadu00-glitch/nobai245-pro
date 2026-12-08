@@ -976,3 +976,161 @@ export async function finalizeMarketplaceOrder(
   await recordOrderMilestoneSms(orderId, 'DELIVERED').catch(() => {});
   return updated;
 }
+
+
+// ============================================================================
+// SOLICITAÇÃO E PROCESSAMENTO ADMINISTRATIVO DE EXCLUSÃO DE LOJA
+// ============================================================================
+
+const DELETION_TAG_REGEX = /\s*\[DELETION_REQUESTED:([^|\]]+)\|([^\]]*)\]/g;
+
+export function extractStoreDeletionRequest(description?: string | null) {
+  if (!description) return { cleanDescription: '', deletionRequest: null };
+  const match = /\[DELETION_REQUESTED:([^|\]]+)\|([^\]]*)\]/.exec(description);
+  const cleanDescription = description.replace(DELETION_TAG_REGEX, '').trim();
+  if (!match) return { cleanDescription, deletionRequest: null };
+  return {
+    cleanDescription,
+    deletionRequest: {
+      requestedAt: match[1].trim(),
+      reason: match[2].trim() || 'Solicitado pelo proprietário',
+    },
+  };
+}
+
+export async function requestMerchantStoreDeletion(ownerUserId: string, storeId: string, reason?: string) {
+  const store = await (prisma as any).marketplaceStore.findUnique({
+    where: { id: storeId },
+  });
+  if (!store || store.ownerUserId !== ownerUserId) {
+    throw new Error('Estabelecimento não encontrado ou sem permissão.');
+  }
+
+  // Verificar se há pedidos ativos em andamento
+  const activeOrdersCount = await (prisma as any).storeOrder.count({
+    where: {
+      storeId,
+      status: {
+        in: [
+          'PENDING_PAYMENT',
+          'AWAITING_STORE',
+          'PREPARING',
+          'READY_FOR_PICKUP',
+          'DRIVER_ASSIGNED',
+          'OUT_FOR_DELIVERY',
+        ],
+      },
+    },
+  });
+
+  if (activeOrdersCount > 0) {
+    throw new Error(
+      `Você possui ${activeOrdersCount} pedido(s) em andamento. Conclua ou cancele antes de solicitar a exclusão.`
+    );
+  }
+
+  if (Number(store.walletBalanceXof || 0) > 0) {
+    throw new Error(
+      `Você possui ${Number(store.walletBalanceXof).toLocaleString()} XOF na carteira. Solicite o saque antes de encerrar a loja.`
+    );
+  }
+
+  const { cleanDescription } = extractStoreDeletionRequest(store.description);
+  const safeReason = String(reason || 'Encerramento de atividades')
+    .replace(/[\[\]|]/g, ' ')
+    .trim()
+    .slice(0, 180);
+  const tag = `[DELETION_REQUESTED:${new Date().toISOString()}|${safeReason}]`;
+  const nextDescription = cleanDescription ? `${cleanDescription} ${tag}` : tag;
+
+  const updated = await (prisma as any).marketplaceStore.update({
+    where: { id: storeId },
+    data: {
+      isPaused: true,
+      description: nextDescription,
+    },
+  });
+
+  await dispatchMarketplaceSms(
+    store.whatsappPhone,
+    `NO BAI 245: Recebemos sua solicitacao de exclusao da loja "${store.name}". Nossa equipe administrativa ira processar em breve.`,
+    'STORE_DELETION_REQUEST'
+  ).catch(() => {});
+
+  return {
+    ...updated,
+    description: cleanDescription,
+    deletionRequest: {
+      requestedAt: new Date().toISOString(),
+      reason: safeReason,
+    },
+  };
+}
+
+export async function cancelMerchantStoreDeletion(ownerUserId: string, storeId: string) {
+  const store = await (prisma as any).marketplaceStore.findUnique({
+    where: { id: storeId },
+  });
+  if (!store || store.ownerUserId !== ownerUserId) {
+    throw new Error('Estabelecimento não encontrado ou sem permissão.');
+  }
+  const { cleanDescription } = extractStoreDeletionRequest(store.description);
+  const updated = await (prisma as any).marketplaceStore.update({
+    where: { id: storeId },
+    data: {
+      description: cleanDescription || null,
+    },
+  });
+  return { ...updated, description: cleanDescription, deletionRequest: null };
+}
+
+export async function adminProcessStoreDeletion(
+  storeId: string,
+  action: 'APPROVE_DELETE' | 'REJECT_REQUEST'
+) {
+  const store = await (prisma as any).marketplaceStore.findUnique({
+    where: { id: storeId },
+    include: { _count: { select: { orders: true } } },
+  });
+  if (!store) throw new Error('Loja não encontrada.');
+
+  const { cleanDescription } = extractStoreDeletionRequest(store.description);
+
+  if (action === 'REJECT_REQUEST') {
+    const restored = await (prisma as any).marketplaceStore.update({
+      where: { id: storeId },
+      data: {
+        description: cleanDescription || null,
+      },
+    });
+    return { action: 'REJECTED', store: restored };
+  }
+
+  // APPROVE_DELETE: Se nunca teve pedidos, remove por completo do banco;
+  // Se já tem histórico financeiro/pedidos, remove produtos e arquiva definitivamente para manter integridade fiscal.
+  const orderCount = Number(store._count?.orders || 0);
+  await (prisma as any).marketplaceProduct.deleteMany({
+    where: { storeId },
+  });
+
+  if (orderCount === 0) {
+    await (prisma as any).marketplaceStore.delete({
+      where: { id: storeId },
+    });
+    return { action: 'DELETED_PERMANENTLY', storeId };
+  } else {
+    const archivedName = store.name.startsWith('[ENCERRADA]')
+      ? store.name
+      : `[ENCERRADA] ${store.name}`;
+    const archived = await (prisma as any).marketplaceStore.update({
+      where: { id: storeId },
+      data: {
+        name: archivedName,
+        isApproved: false,
+        isPaused: true,
+        description: cleanDescription || 'Estabelecimento encerrado a pedido do proprietário.',
+      },
+    });
+    return { action: 'ARCHIVED_WITH_HISTORY', store: archived };
+  }
+}

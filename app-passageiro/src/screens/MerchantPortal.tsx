@@ -177,6 +177,9 @@ export function MerchantPortal() {
   const [payoutAmount, setPayoutAmount] = useState('');
   const [payoutAccount, setPayoutAccount] = useState('');
   const [requestingPayout, setRequestingPayout] = useState(false);
+  const [deletionModalOpen, setDeletionModalOpen] = useState(false);
+  const [deletionReason, setDeletionReason] = useState('');
+  const [submittingDeletion, setSubmittingDeletion] = useState(false);
 
   const activeStore = stores.find((s) => s.id === selectedStoreId) || stores[0] || null;
 
@@ -532,6 +535,45 @@ export function MerchantPortal() {
       setNotice({ type: 'error', text: err?.response?.data?.error || 'Erro ao solicitar saque.' });
     } finally {
       setRequestingPayout(false);
+    }
+  };
+
+  
+  const handleRequestStoreDeletion = async () => {
+    if (!activeStore?.id) return;
+    try {
+      setSubmittingDeletion(true);
+      await api.post(`/marketplace/merchant/stores/${activeStore.id}/request-deletion`, {
+        reason: deletionReason.trim() || 'Encerramento solicitado pelo proprietário',
+      });
+      setDeletionModalOpen(false);
+      setDeletionReason('');
+      setNotice({
+        type: 'success',
+        text: 'Solicitação de exclusão enviada ao Administrador! A loja foi pausada preventivamente.',
+      });
+      await loadMyStores();
+    } catch (err: any) {
+      setNotice({
+        type: 'error',
+        text: err?.response?.data?.error || 'Não foi possível solicitar a exclusão agora.',
+      });
+    } finally {
+      setSubmittingDeletion(false);
+    }
+  };
+
+  const handleCancelStoreDeletion = async () => {
+    if (!activeStore?.id) return;
+    try {
+      setSubmittingDeletion(true);
+      await api.post(`/marketplace/merchant/stores/${activeStore.id}/cancel-deletion`);
+      setNotice({ type: 'success', text: 'Solicitação de exclusão cancelada.' });
+      await loadMyStores();
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.response?.data?.error || 'Erro ao cancelar solicitação.' });
+    } finally {
+      setSubmittingDeletion(false);
     }
   };
 
@@ -1097,6 +1139,7 @@ export function MerchantPortal() {
                   </Text>
                 </TouchableOpacity>
 
+
                 <TouchableOpacity
                   style={[styles.secondaryBtn, { marginTop: 12, justifyContent: 'center' }]}
                   onPress={() => setMerchantTermsOpen(true)}
@@ -1104,6 +1147,60 @@ export function MerchantPortal() {
                   <Ionicons name="document-text-outline" size={16} color="#0F172A" />
                   <Text style={styles.secondaryBtnText}>Ler Termos de Parceria e Privacidade</Text>
                 </TouchableOpacity>
+
+                {/* ZONA DE SOLICITAÇÃO DE EXCLUSÃO DA LOJA */}
+                <View
+                  style={{
+                    marginTop: 20,
+                    padding: 14,
+                    borderRadius: 12,
+                    backgroundColor: '#FEF2F2',
+                    borderWidth: 1,
+                    borderColor: '#FECACA',
+                  }}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#991B1B' }}>
+                    Encerramento / Exclusão da Loja
+                  </Text>
+                  {activeStore.deletionRequest ? (
+                    <View style={{ marginTop: 6 }}>
+                      <Text style={{ fontSize: 12.5, color: '#7F1D1D', lineHeight: 18 }}>
+                        ⏳ Solicitação de exclusão enviada ao sistema administrativo. Motivo: "{activeStore.deletionRequest.reason}".
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.secondaryBtn, { marginTop: 10, alignSelf: 'flex-start' }]}
+                        disabled={submittingDeletion}
+                        onPress={handleCancelStoreDeletion}
+                      >
+                        <Text style={styles.secondaryBtnText}>Cancelar Solicitação de Exclusão</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <View style={{ marginTop: 6 }}>
+                      <Text style={{ fontSize: 12.5, color: '#7F1D1D', lineHeight: 18 }}>
+                        Caso deseje encerrar este estabelecimento no Nô Bai 245, envie uma solicitação para processamento pelo administrador.
+                      </Text>
+                      <TouchableOpacity
+                        style={{
+                          marginTop: 10,
+                          alignSelf: 'flex-start',
+                          backgroundColor: '#DC2626',
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: 8,
+                        }}
+                        onPress={() => {
+                          setDeletionReason('');
+                          setDeletionModalOpen(true);
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>
+                          Solicitar Exclusão da Loja
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
               </View>
             )}
 
@@ -1400,6 +1497,46 @@ export function MerchantPortal() {
             </View>
           </View>
         )}
+      </SafeOverlayModal>
+
+      
+      {/* ==================== MODAL SOLICITAÇÃO DE EXCLUSÃO DA LOJA ==================== */}
+      <SafeOverlayModal
+        visible={deletionModalOpen}
+        onClose={() => setDeletionModalOpen(false)}
+        maxWidth={460}
+      >
+        <View>
+          <View style={styles.rowBetween}>
+            <Text style={styles.cardTitle}>Solicitar Exclusão da Loja</Text>
+            <TouchableOpacity onPress={() => setDeletionModalOpen(false)}>
+              <Ionicons name="close" size={22} color="#0F172A" />
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.cardSub, { marginTop: 6 }]}>
+            A loja "{activeStore?.name}" será pausada imediatamente e enviada para análise e exclusão definitiva pelo Administrador do Nô Bai 245.
+          </Text>
+          <Text style={styles.label}>Motivo da solicitação (opcional):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: Encerramento de atividades, mudança de endereço..."
+            value={deletionReason}
+            onChangeText={setDeletionReason}
+          />
+          <TouchableOpacity
+            style={[
+              styles.primaryBtn,
+              { backgroundColor: '#DC2626' },
+              submittingDeletion && { opacity: 0.6 },
+            ]}
+            disabled={submittingDeletion}
+            onPress={handleRequestStoreDeletion}
+          >
+            <Text style={[styles.primaryBtnText, { color: '#FFFFFF' }]}>
+              {submittingDeletion ? 'Enviando Solicitação...' : 'Confirmar Solicitação de Exclusão'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </SafeOverlayModal>
 
       {/* ==================== MODAL TERMOS DE PARCERIA COMERCIAL ==================== */}

@@ -23,6 +23,10 @@ import {
   postOrderChatMessage,
   recordOrderMilestoneSms,
   finalizeMarketplaceOrder,
+  requestMerchantStoreDeletion,
+  cancelMerchantStoreDeletion,
+  adminProcessStoreDeletion,
+  extractStoreDeletionRequest,
 } from '../services/marketplaceService';
 
 const marketplaceRoutes = Router();
@@ -864,5 +868,44 @@ marketplaceRoutes.get('/admin/orders/:orderId/audit', authenticate, async (req, 
     res.json({ success: true, ...data });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Erro na auditoria.' });
+  }
+});
+
+
+// Lojista solicita exclusão/encerramento da própria loja
+marketplaceRoutes.post('/merchant/stores/:storeId/request-deletion', authenticate, async (req, res) => {
+  try {
+    const store = await requestMerchantStoreDeletion(
+      req.user!.id,
+      String(req.params.storeId),
+      req.body?.reason
+    );
+    res.json({ success: true, store });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao solicitar exclusão da loja.' });
+  }
+});
+
+// Lojista cancela pedido de exclusão pendente
+marketplaceRoutes.post('/merchant/stores/:storeId/cancel-deletion', authenticate, async (req, res) => {
+  try {
+    const store = await cancelMerchantStoreDeletion(req.user!.id, String(req.params.storeId));
+    res.json({ success: true, store });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao cancelar solicitação.' });
+  }
+});
+
+// Administrador processa a exclusão solicitada pelo lojista
+marketplaceRoutes.post('/admin/stores/:storeId/process-deletion', authenticate, async (req, res) => {
+  try {
+    if (req.user?.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, error: 'Acesso restrito ao administrador.' });
+    }
+    const action = req.body?.action === 'REJECT_REQUEST' ? 'REJECT_REQUEST' : 'APPROVE_DELETE';
+    const result = await adminProcessStoreDeletion(String(req.params.storeId), action);
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Erro ao processar exclusão.' });
   }
 });
