@@ -781,7 +781,7 @@ export function Login() {
 
               <Text
                 style={{
-                  color: '#0F172A',
+                  color: '#FFFFFF',
                   fontSize: 24,
                   fontWeight: '900',
                   textAlign: 'center',
@@ -793,7 +793,7 @@ export function Login() {
 
               <Text
                 style={{
-                  color: '#334155',
+                  color: '#CBD5E1',
                   fontSize: 13,
                   textAlign: 'center',
                   lineHeight: 20,
@@ -830,10 +830,10 @@ export function Login() {
                     <Ionicons name="navigate" size={17} color="#EAB308" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '800' }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
                       {t('high_precision_geo', 'Geolocalização de Alta Precisão')}
                     </Text>
-                    <Text style={{ color: '#64748B', fontSize: 11 }}>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
                       {t('high_precision_geo_sub', 'Rastreamento ao vivo e rotas otimizadas')}
                     </Text>
                   </View>
@@ -864,10 +864,10 @@ export function Login() {
                     <Ionicons name="shield-checkmark" size={17} color="#10B981" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '800' }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
                       {t('safety_verified_drivers', 'Segurança & Motoristas Verificados')}
                     </Text>
-                    <Text style={{ color: '#64748B', fontSize: 11 }}>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
                       {t('safety_verified_drivers_sub', 'PIN noturno, botão SOS e partilha de viagem')}
                     </Text>
                   </View>
@@ -898,10 +898,10 @@ export function Login() {
                     <Ionicons name="flash" size={17} color="#60A5FA" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '800' }}>
+                    <Text style={{ color: '#F8FAFC', fontSize: 13, fontWeight: '800' }}>
                       {t('instant_exec_exp', 'Experiência Executiva Instantânea')}
                     </Text>
-                    <Text style={{ color: '#64748B', fontSize: 11 }}>
+                    <Text style={{ color: '#94A3B8', fontSize: 11 }}>
                       {t('instant_exec_exp_sub', 'Tarifas transparentes e comunicação direta')}
                     </Text>
                   </View>
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
   telemetryChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'rgba(10, 16, 30, 0.82)',
     borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.35)',
     paddingHorizontal: 12,
@@ -1042,7 +1042,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    backgroundColor: 'rgba(10, 16, 30, 0.86)',
     borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.45)',
     paddingHorizontal: 12,
@@ -1050,7 +1050,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   langPillText: {
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontWeight: '800',
     fontSize: 12,
   },
@@ -1142,7 +1142,7 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 33,
     fontWeight: '900',
-    color: '#0F172A',
+    color: '#FFFFFF',
     letterSpacing: -0.6,
   },
   brandHighlight: {
@@ -1150,7 +1150,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: '#94A3B8',
     marginTop: 4,
     fontWeight: '500',
     textAlign: 'center',
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(234, 179, 8, 0.32)',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 22 },
-    shadowOpacity: 0.10,
+    shadowOpacity: 0.65,
     shadowRadius: 28,
     elevation: 16,
   },
@@ -1176,7 +1176,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'rgba(10, 16, 30, 0.92)',
     borderRadius: 26.5,
     padding: 22,
   },
@@ -1186,7 +1186,7 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#334155',
+    color: '#CBD5E1',
     marginBottom: 7,
     marginLeft: 2,
     textTransform: 'uppercase',
@@ -1195,16 +1195,16 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#040916',
     borderWidth: 1.2,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(255, 255, 255, 0.13)',
     borderRadius: 15,
     paddingHorizontal: 14,
     height: 55,
   },
   inputContainerFocused: {
     borderColor: '#EAB308',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#061024',
   },
   inputIcon: {
     marginRight: 12,
@@ -1215,19 +1215,19 @@ const styles = StyleSheet.create({
   },
   prefixText: {
     fontSize: 14,
-    color: '#0F172A',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
   prefixDivider: {
     height: 22,
     width: 1,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     marginHorizontal: 12,
   },
   input: {
     flex: 1,
     fontSize: 15.5,
-    color: '#0F172A',
+    color: '#FFFFFF',
     fontWeight: '600',
   },
   eyeIcon: {
@@ -1285,7 +1285,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   linkText: {
-    color: '#64748B',
+    color: '#94A3B8',
     fontSize: 14.5,
   },
   linkTextBold: {
@@ -1343,20 +1343,20 @@ const styles = StyleSheet.create({
   },
   closeModalButton: {
     padding: 8,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#040916',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   modalTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#FFFFFF',
     marginBottom: 6,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: '#94A3B8',
     lineHeight: 18,
     marginBottom: 18,
   },

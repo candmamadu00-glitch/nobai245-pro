@@ -231,7 +231,7 @@ function App() {
 }
 
 const styles = StyleSheet.create({
-  splashContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' },
+  splashContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#1A202C' },
   splashText: { marginTop: 16, color: '#F8FAFC', fontSize: 14, fontWeight: '600', letterSpacing: 0.5 }
 });
 

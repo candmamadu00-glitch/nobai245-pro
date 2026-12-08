@@ -243,7 +243,7 @@ export function SafetyCenter() {
 
                 {/* Item 2: Compartilhar em tempo real */}
                 <View style={styles.toolRow}>
-                  <View style={[styles.toolCircle, { backgroundColor: '#F8FAFC' }]}>
+                  <View style={[styles.toolCircle, { backgroundColor: '#0284C7' }]}>
                     <Ionicons name="share-social" size={20} color="#FFFFFF" />
                   </View>
                   <View style={styles.toolInfo}>
@@ -454,9 +454,9 @@ export function SafetyCenter() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#0F172A' },
   heroBanner: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0F172A',
     paddingHorizontal: 20,
     paddingBottom: 24,
   },
@@ -483,14 +483,14 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 99,
   },
-  gbBadgeText: { color: '#0F172A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  gbBadgeText: { color: '#F8FAFC', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   heroBody: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  heroTitle: { fontSize: 23, fontWeight: '900', color: '#0F172A', marginBottom: 4 },
-  heroSub: { fontSize: 13.5, color: '#334155', lineHeight: 19 },
+  heroTitle: { fontSize: 23, fontWeight: '900', color: '#FFFFFF', marginBottom: 4 },
+  heroSub: { fontSize: 13.5, color: '#CBD5E1', lineHeight: 19 },
   sheetContainer: {
     flex: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -515,12 +515,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B1222',
     alignItems: 'center',
   },
-  tabBtnActive: { backgroundColor: '#FFFFFF' },
-  tabText: { fontSize: 12.5, fontWeight: '800', color: '#64748B' },
-  tabTextActive: { color: '#0F172A' },
+  tabBtnActive: { backgroundColor: '#0F172A' },
+  tabText: { fontSize: 12.5, fontWeight: '800', color: '#94A3B8' },
+  tabTextActive: { color: '#FFFFFF' },
   centerBox: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scrollBody: { padding: 18, paddingBottom: 40 },
-  sectionHeading: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 12 },
+  sectionHeading: { fontSize: 18, fontWeight: '900', color: '#F8FAFC', marginBottom: 12 },
   toolRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toolInfo: { flex: 1 },
-  toolTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  toolTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC' },
   toolSub: { fontSize: 12.5, color: '#64748B', marginTop: 2 },
   pillBtn: {
     backgroundColor: '#0B1222',
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 99,
   },
-  pillBtnText: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  pillBtnText: { fontSize: 12.5, fontWeight: '800', color: '#F8FAFC' },
   pillBtnActive: { backgroundColor: '#ECFDF5' },
   pillBtnActiveText: { fontSize: 12.5, fontWeight: '800', color: '#059669' },
   infoBanner: {
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  primaryBtnText: { color: '#0F172A', fontWeight: '800', fontSize: 14.5 },
+  primaryBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14.5 },
   emptyText: { textAlign: 'center', color: '#64748B', marginTop: 24, fontSize: 14 },
   card: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 3 },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginBottom: 3 },
   cardSub: { fontSize: 12.5, color: '#64748B', lineHeight: 17 },
   actionRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   waBtn: {
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  waBtnText: { color: '#0F172A', fontWeight: '700', fontSize: 12.5 },
+  waBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
   callBtn: {
     paddingHorizontal: 14,
     backgroundColor: '#0B1222',
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
-  callBtnText: { color: '#0F172A', fontWeight: '700', fontSize: 12.5 },
+  callBtnText: { color: '#F8FAFC', fontWeight: '700', fontSize: 12.5 },
   unblockBtn: {
     backgroundColor: '#FEF3C7',
     borderWidth: 1,
@@ -646,9 +646,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 14,
   },
-  modalTitle: { fontSize: 19, fontWeight: '900', color: '#0F172A', marginBottom: 4 },
+  modalTitle: { fontSize: 19, fontWeight: '900', color: '#F8FAFC', marginBottom: 4 },
   modalSub: { fontSize: 13, color: '#64748B', marginBottom: 16 },
-  inputLabel: { fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 6, marginLeft: 2 },
+  inputLabel: { fontSize: 12, fontWeight: '800', color: '#CBD5E1', marginBottom: 6, marginLeft: 2 },
   input: {
     backgroundColor: '#0B1222',
     borderWidth: 1.5,
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     marginBottom: 13,
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: '#F8FAFC',
   },
   cancelBtn: {
     paddingVertical: 12,
@@ -667,5 +667,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B1222',
     alignItems: 'center',
   },
-  cancelBtnText: { color: '#64748B', fontWeight: '800', fontSize: 14 },
+  cancelBtnText: { color: '#94A3B8', fontWeight: '800', fontSize: 14 },
 });

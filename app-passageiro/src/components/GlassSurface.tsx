@@ -85,7 +85,7 @@ export const webGlassCss: any =
 const styles = StyleSheet.create({
   backdropRoot: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#050914',
     position: 'relative',
   },
   orbGold: {
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(56, 189, 248, 0.09)',
   },
   webGlassBase: {
-    backgroundColor: 'rgba(255, 255, 255, 0.82)',
+    backgroundColor: 'rgba(15, 23, 42, 0.46)',
     borderWidth: 1,
     borderRadius: 20,
     overflow: 'hidden',
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    backgroundColor: 'rgba(15, 23, 42, 0.54)',
   },
   defaultPadding: {
     padding: 15,
@@ -152,7 +152,7 @@ export function LightGlassCard({
   noPadding?: boolean;
 }) {
   const borderMap: Record<string, string> = {
-    blue: 'rgba(15, 23, 42, 0.10)',
+    blue: 'rgba(2, 132, 199, 0.22)',
     gold: 'rgba(234, 179, 8, 0.45)',
     emerald: 'rgba(16, 185, 129, 0.32)',
     none: 'rgba(255, 255, 255, 0.92)',
@@ -174,7 +174,7 @@ export function LightGlassCard({
                 boxShadow: '0 10px 28px rgba(0, 56, 168, 0.08), inset 0 1px 0 #FFFFFF',
               } as any)
             : {
-                shadowColor: '#0F172A',
+                shadowColor: '#0038A8',
                 shadowOpacity: 0.08,
                 shadowRadius: 14,
                 shadowOffset: { width: 0, height: 6 },
