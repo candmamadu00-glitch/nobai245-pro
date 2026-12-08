@@ -17,6 +17,8 @@ import {
   enrichStoreWithMeta,
   serializeStoreOperationalConfig,
   enforceStoreOrderSlaTimeouts,
+  attachOrdersMetadata,
+  updateOrderMetadata,
 } from '../services/marketplaceService';
 
 const marketplaceRoutes = Router();
@@ -101,6 +103,7 @@ marketplaceRoutes.get('/stores', async (req: Request, res: Response) => {
         { name: { contains: q, mode: 'insensitive' } },
         { neighborhood: { contains: q, mode: 'insensitive' } },
         { products: { some: { name: { contains: q, mode: 'insensitive' }, isAvailable: true } } },
+        { products: { some: { optionsJson: { contains: q, mode: 'insensitive' }, isAvailable: true } } },
       ];
     }
     const stores = await prisma.store.findMany({
@@ -133,6 +136,26 @@ marketplaceRoutes.get('/stores/:idOrSlug', async (req: Request, res: Response) =
   }
 });
 
+marketplaceRoutes.post(
+  '/orders/upload-prescription',
+  authenticate,
+  uploadMarketplaceImage.single('image'),
+  (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ success: false, error: 'Nenhuma foto da receita enviada.' });
+      }
+      const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
+      const host = req.get('host');
+      const relativeUrl = `/uploads/marketplace/${req.file.filename}`;
+      const fullUrl = host ? `${proto}://${host}${relativeUrl}` : relativeUrl;
+      return res.status(201).json({ success: true, prescriptionUrl: fullUrl, relativeUrl });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err?.message || 'Falha ao enviar receita médica.' });
+    }
+  }
+);
+
 marketplaceRoutes.post('/orders/quote', authenticate, async (req: Request, res: Response) => {
   try {
     const q = await quoteStoreOrder(req.body);
@@ -145,6 +168,7 @@ marketplaceRoutes.post('/orders/quote', authenticate, async (req: Request, res: 
       freeDeliveryMinXof: q.freeDeliveryMinXof,
       discountXof: q.discountXof,
       couponLabel: q.couponLabel,
+      requiresPrescription: q.requiresPrescription,
       recommendedVehicle: q.recommendedVehicle,
       totalXof: q.totalXof,
       distanceKm: q.distanceKm,
@@ -178,7 +202,7 @@ marketplaceRoutes.get('/orders/my', authenticate, async (req: Request, res: Resp
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
-    res.json({ success: true, orders });
+    res.json({ success: true, orders: await attachOrdersMetadata(orders) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -518,9 +542,24 @@ marketplaceRoutes.get('/merchant/stores/:storeId/orders', authenticate, async (r
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
-    res.json({ success: true, orders });
+    res.json({ success: true, orders: await attachOrdersMetadata(orders) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
+  }
+});
+
+marketplaceRoutes.patch('/merchant/orders/:orderId/serial', authenticate, async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const serialNumber = String(req.body?.serialNumber || '').trim();
+    const order = await prisma.storeOrder.findUnique({ where: { id: orderId }, include: { store: true } });
+    if (!order || order.store.ownerPassengerId !== getUserId(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    }
+    const metadata = await updateOrderMetadata(orderId, { serialNumber });
+    res.json({ success: true, metadata });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message });
   }
 });
 

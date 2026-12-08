@@ -25,6 +25,92 @@ export interface StoreOperationalConfig {
   schedule?: Record<string, { open: string; close: string; enabled: boolean }>;
 }
 
+export interface ProductRichMetadata {
+  addons: Array<{ name: string; priceXof: number }>;
+  gallery: string[];
+  pharmacy?: {
+    requiresPrescription: boolean;
+    activeIngredient?: string;
+    dosage?: string;
+    presentation?: string;
+    laboratory?: string;
+  };
+  electronics?: {
+    condition: 'NEW' | 'REFURBISHED';
+    warrantyLabel?: string;
+    voltage?: string;
+    specs?: string;
+  };
+  fashion?: {
+    sizes: string[];
+    colors: string[];
+    sizeGuide?: string;
+    exchangeDays?: number;
+  };
+  grocery?: {
+    unitLabel?: string;
+  };
+}
+
+export function parseProductRichMetadata(optionsJson: any): ProductRichMetadata {
+  const empty: ProductRichMetadata = { addons: [], gallery: [] };
+  if (!optionsJson) return empty;
+  try {
+    const parsed = typeof optionsJson === 'string' ? JSON.parse(optionsJson) : optionsJson;
+    if (Array.isArray(parsed)) {
+      return {
+        addons: parsed
+          .filter((x) => x && x.name)
+          .map((x) => ({ name: String(x.name), priceXof: Number(x.priceXof) || 0 })),
+        gallery: [],
+      };
+    }
+    if (parsed && typeof parsed === 'object') {
+      return {
+        addons: Array.isArray(parsed.addons)
+          ? parsed.addons
+              .filter((x: any) => x && x.name)
+              .map((x: any) => ({ name: String(x.name), priceXof: Number(x.priceXof) || 0 }))
+          : [],
+        gallery: Array.isArray(parsed.gallery) ? parsed.gallery.filter((u: any) => typeof u === 'string' && u.trim()) : [],
+        pharmacy: parsed.pharmacy
+          ? {
+              requiresPrescription: Boolean(parsed.pharmacy.requiresPrescription),
+              activeIngredient: parsed.pharmacy.activeIngredient || undefined,
+              dosage: parsed.pharmacy.dosage || undefined,
+              presentation: parsed.pharmacy.presentation || undefined,
+              laboratory: parsed.pharmacy.laboratory || undefined,
+            }
+          : undefined,
+        electronics: parsed.electronics
+          ? {
+              condition: parsed.electronics.condition === 'REFURBISHED' ? 'REFURBISHED' : 'NEW',
+              warrantyLabel: parsed.electronics.warrantyLabel || undefined,
+              voltage: parsed.electronics.voltage || undefined,
+              specs: parsed.electronics.specs || undefined,
+            }
+          : undefined,
+        fashion: parsed.fashion
+          ? {
+              sizes: Array.isArray(parsed.fashion.sizes) ? parsed.fashion.sizes.filter(Boolean) : [],
+              colors: Array.isArray(parsed.fashion.colors) ? parsed.fashion.colors.filter(Boolean) : [],
+              sizeGuide: parsed.fashion.sizeGuide || undefined,
+              exchangeDays: parsed.fashion.exchangeDays ? Number(parsed.fashion.exchangeDays) : undefined,
+            }
+          : undefined,
+        grocery: parsed.grocery
+          ? {
+              unitLabel: parsed.grocery.unitLabel || undefined,
+            }
+          : undefined,
+      };
+    }
+    return empty;
+  } catch {
+    return empty;
+  }
+}
+
 export function parseStoreOperationalConfig(store: any): StoreOperationalConfig {
   if (!store?.openHoursJson) {
     return { pausedUntil: null, freeDeliveryMinXof: null, slaMinutes: 6 };
@@ -54,6 +140,14 @@ export function serializeStoreOperationalConfig(currentJson: string | null | und
   return JSON.stringify(next);
 }
 
+export function enrichProductWithMeta(product: any) {
+  if (!product) return product;
+  return {
+    ...product,
+    meta: parseProductRichMetadata(product.optionsJson),
+  };
+}
+
 export function enrichStoreWithMeta(store: any) {
   if (!store) return store;
   const cfg = parseStoreOperationalConfig(store);
@@ -66,6 +160,7 @@ export function enrichStoreWithMeta(store: any) {
 
   return {
     ...store,
+    ...(Array.isArray(store.products) ? { products: store.products.map(enrichProductWithMeta) } : {}),
     effectiveIsOpen,
     isTemporarilyPaused,
     pausedUntil: isTemporarilyPaused ? cfg.pausedUntil : null,
@@ -76,6 +171,56 @@ export function enrichStoreWithMeta(store: any) {
   };
 }
 
+export async function attachOrdersMetadata(orders: any[]): Promise<any[]> {
+  if (!Array.isArray(orders) || orders.length === 0) return orders;
+  try {
+    const ids = orders.map((o) => o.id).filter(Boolean);
+    if (ids.length === 0) return orders;
+    const rows: Array<{ id: string; metadataJson: string | null }> = await prisma.$queryRawUnsafe(
+      `SELECT "id", "metadataJson" FROM "StoreOrder" WHERE "id" = ANY($1::uuid[])`,
+      ids
+    );
+    const map = new Map<string, any>();
+    for (const r of rows) {
+      if (r.metadataJson) {
+        try {
+          map.set(r.id, JSON.parse(r.metadataJson));
+        } catch {}
+      }
+    }
+    return orders.map((o) => ({
+      ...o,
+      metadata: map.get(o.id) || {},
+    }));
+  } catch {
+    return orders.map((o) => ({ ...o, metadata: {} }));
+  }
+}
+
+export async function updateOrderMetadata(orderId: string, patch: Record<string, any>): Promise<Record<string, any>> {
+  try {
+    const rows: Array<{ metadataJson: string | null }> = await prisma.$queryRawUnsafe(
+      `SELECT "metadataJson" FROM "StoreOrder" WHERE "id" = $1::uuid LIMIT 1`,
+      orderId
+    );
+    let current: Record<string, any> = {};
+    if (rows?.[0]?.metadataJson) {
+      try {
+        current = JSON.parse(rows[0].metadataJson);
+      } catch {}
+    }
+    const next = { ...current, ...patch };
+    await prisma.$executeRawUnsafe(
+      `UPDATE "StoreOrder" SET "metadataJson" = $1 WHERE "id" = $2::uuid`,
+      JSON.stringify(next),
+      orderId
+    );
+    return next;
+  } catch {
+    return patch;
+  }
+}
+
 export async function ensureMarketplaceTables(): Promise<void> {
   try {
     await prisma.$executeRawUnsafe(`DO $$ BEGIN CREATE TYPE "StoreVertical" AS ENUM ('RESTAURANT','GROCERY','PHARMACY','ELECTRONICS','COSMETICS','FASHION','GENERAL'); EXCEPTION WHEN duplicate_object THEN null; END $$;`);
@@ -84,11 +229,12 @@ export async function ensureMarketplaceTables(): Promise<void> {
     await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "Store" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"ownerPassengerId" UUID NOT NULL,"ownerName" VARCHAR(120) NOT NULL,"ownerPhone" VARCHAR(30) NOT NULL,"whatsappPhone" VARCHAR(30) NOT NULL,"brandId" UUID REFERENCES "StoreBrand"("id") ON DELETE SET NULL,"name" VARCHAR(140) NOT NULL,"slug" VARCHAR(160) UNIQUE NOT NULL,"vertical" "StoreVertical" NOT NULL DEFAULT 'RESTAURANT',"description" TEXT,"logoUrl" TEXT,"bannerUrl" TEXT,"address" VARCHAR(255) NOT NULL,"neighborhood" VARCHAR(100) NOT NULL DEFAULT 'Centro',"city" VARCHAR(80) NOT NULL DEFAULT 'Bissau',"latitude" DOUBLE PRECISION NOT NULL DEFAULT 11.8636,"longitude" DOUBLE PRECISION NOT NULL DEFAULT -15.5977,"isApproved" BOOLEAN NOT NULL DEFAULT false,"isOpen" BOOLEAN NOT NULL DEFAULT true,"acceptsCash" BOOLEAN NOT NULL DEFAULT true,"acceptsOrangeMoney" BOOLEAN NOT NULL DEFAULT true,"acceptsMtnMomo" BOOLEAN NOT NULL DEFAULT false,"payoutProvider" "MobileMoneyProvider" NOT NULL DEFAULT 'ORANGE_MONEY',"payoutPhone" VARCHAR(30) NOT NULL,"payoutAccountName" VARCHAR(120),"commissionRate" DECIMAL(5,2) NOT NULL DEFAULT 12.00,"minOrderXof" DECIMAL(12,2) NOT NULL DEFAULT 1000.00,"deliveryRadiusKm" DOUBLE PRECISION NOT NULL DEFAULT 12.0,"prepTimeMinutes" INTEGER NOT NULL DEFAULT 25,"openHoursJson" TEXT,"walletBalanceXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"totalSalesXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"ratingAvg" DOUBLE PRECISION NOT NULL DEFAULT 5.0,"ratingCount" INTEGER NOT NULL DEFAULT 0,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
     await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StoreCategory" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"storeId" UUID NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE,"name" VARCHAR(100) NOT NULL,"sortOrder" INTEGER NOT NULL DEFAULT 0,"isActive" BOOLEAN NOT NULL DEFAULT true,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
     await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StoreProduct" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"storeId" UUID NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE,"categoryId" UUID REFERENCES "StoreCategory"("id") ON DELETE SET NULL,"name" VARCHAR(140) NOT NULL,"description" TEXT,"priceXof" DECIMAL(12,2) NOT NULL,"promoPriceXof" DECIMAL(12,2),"imageUrl" TEXT,"isPerishable" BOOLEAN NOT NULL DEFAULT true,"stockQuantity" INTEGER,"isAvailable" BOOLEAN NOT NULL DEFAULT true,"prepTimeMinutes" INTEGER NOT NULL DEFAULT 15,"optionsJson" TEXT,"salesCount" INTEGER NOT NULL DEFAULT 0,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
-    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StoreOrder" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"orderCode" VARCHAR(20) UNIQUE NOT NULL,"storeId" UUID NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE,"passengerId" UUID NOT NULL,"driverId" UUID,"status" "StoreOrderStatus" NOT NULL DEFAULT 'PENDING_PAYMENT',"paymentMethod" VARCHAR(30) NOT NULL DEFAULT 'ORANGE_MONEY',"paymentProvider" VARCHAR(30),"paymentPhone" VARCHAR(30),"paymentStatus" VARCHAR(30) NOT NULL DEFAULT 'PENDING',"externalPaymentRef" VARCHAR(120),"subtotalXof" DECIMAL(12,2) NOT NULL,"deliveryFeeXof" DECIMAL(12,2) NOT NULL,"discountXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"totalXof" DECIMAL(12,2) NOT NULL,"storeNetXof" DECIMAL(12,2) NOT NULL,"driverFeeXof" DECIMAL(12,2) NOT NULL,"platformFeeXof" DECIMAL(12,2) NOT NULL,"pickupPin" VARCHAR(6) NOT NULL,"deliveryPin" VARCHAR(6) NOT NULL,"deliveryAddress" VARCHAR(255) NOT NULL,"deliveryNeighborhood" VARCHAR(100),"deliveryReference" VARCHAR(160),"deliveryLat" DOUBLE PRECISION NOT NULL,"deliveryLng" DOUBLE PRECISION NOT NULL,"distanceKm" DOUBLE PRECISION NOT NULL DEFAULT 2.0,"customerName" VARCHAR(120) NOT NULL,"customerPhone" VARCHAR(30) NOT NULL,"customerNotes" VARCHAR(255),"cancelReason" VARCHAR(255),"cancelledBy" VARCHAR(30),"refundedAmountXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"whatsappNotifiedAt" TIMESTAMP(3),"acceptedAt" TIMESTAMP(3),"readyAt" TIMESTAMP(3),"pickedUpAt" TIMESTAMP(3),"deliveredAt" TIMESTAMP(3),"cancelledAt" TIMESTAMP(3),"ratingStars" INTEGER,"ratingComment" VARCHAR(255),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
+    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StoreOrder" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"orderCode" VARCHAR(20) UNIQUE NOT NULL,"storeId" UUID NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE,"passengerId" UUID NOT NULL,"driverId" UUID,"status" "StoreOrderStatus" NOT NULL DEFAULT 'PENDING_PAYMENT',"paymentMethod" VARCHAR(30) NOT NULL DEFAULT 'ORANGE_MONEY',"paymentProvider" VARCHAR(30),"paymentPhone" VARCHAR(30),"paymentStatus" VARCHAR(30) NOT NULL DEFAULT 'PENDING',"externalPaymentRef" VARCHAR(120),"subtotalXof" DECIMAL(12,2) NOT NULL,"deliveryFeeXof" DECIMAL(12,2) NOT NULL,"discountXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"totalXof" DECIMAL(12,2) NOT NULL,"storeNetXof" DECIMAL(12,2) NOT NULL,"driverFeeXof" DECIMAL(12,2) NOT NULL,"platformFeeXof" DECIMAL(12,2) NOT NULL,"pickupPin" VARCHAR(6) NOT NULL,"deliveryPin" VARCHAR(6) NOT NULL,"deliveryAddress" VARCHAR(255) NOT NULL,"deliveryNeighborhood" VARCHAR(100),"deliveryReference" VARCHAR(160),"deliveryLat" DOUBLE PRECISION NOT NULL,"deliveryLng" DOUBLE PRECISION NOT NULL,"distanceKm" DOUBLE PRECISION NOT NULL DEFAULT 2.0,"customerName" VARCHAR(120) NOT NULL,"customerPhone" VARCHAR(30) NOT NULL,"customerNotes" VARCHAR(255),"cancelReason" VARCHAR(255),"cancelledBy" VARCHAR(30),"refundedAmountXof" DECIMAL(12,2) NOT NULL DEFAULT 0.00,"whatsappNotifiedAt" TIMESTAMP(3),"acceptedAt" TIMESTAMP(3),"readyAt" TIMESTAMP(3),"pickedUpAt" TIMESTAMP(3),"deliveredAt" TIMESTAMP(3),"cancelledAt" TIMESTAMP(3),"ratingStars" INTEGER,"ratingComment" VARCHAR(255),"metadataJson" TEXT,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "StoreOrder" ADD COLUMN IF NOT EXISTS "metadataJson" TEXT;`);
     await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StoreOrderItem" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"orderId" UUID NOT NULL REFERENCES "StoreOrder"("id") ON DELETE CASCADE,"productId" UUID REFERENCES "StoreProduct"("id") ON DELETE SET NULL,"productName" VARCHAR(140) NOT NULL,"unitPriceXof" DECIMAL(12,2) NOT NULL,"quantity" INTEGER NOT NULL DEFAULT 1,"totalPriceXof" DECIMAL(12,2) NOT NULL,"selectedOptions" TEXT,"notes" VARCHAR(200),"isPerishable" BOOLEAN NOT NULL DEFAULT true);`);
     await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "StorePayout" ("id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),"storeId" UUID NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE,"amountXof" DECIMAL(12,2) NOT NULL,"provider" "MobileMoneyProvider" NOT NULL DEFAULT 'ORANGE_MONEY',"destinationPhone" VARCHAR(30) NOT NULL,"status" VARCHAR(30) NOT NULL DEFAULT 'PENDING',"reference" VARCHAR(120),"processedAt" TIMESTAMP(3),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
     startSlaTimeoutWatcher();
-    console.log('🛍️ [MARKETPLACE] Tabelas e monitoramento SLA verificados.');
+    console.log('🛍️ [MARKETPLACE] Tabelas multi-ecossistema e monitoramento SLA verificados.');
   } catch (err: any) {
     console.warn('⚠️ [MARKETPLACE]', err?.message);
   }
@@ -141,6 +287,12 @@ export function buildStoreWhatsappNotification(order: any, store: any, items: an
     (it: any) =>
       `• ${it.quantity}x ${it.productName}${it.selectedOptions ? ` [${it.selectedOptions}]` : ''} — ${Number(it.totalPriceXof).toLocaleString('pt-PT')} XOF${it.notes ? ` (${it.notes})` : ''}`
   );
+  const meta = order?.metadata || {};
+  const extraLines: string[] = [];
+  if (meta.prescriptionUrl) extraLines.push(`📋 Receita Médica anexada: ${meta.prescriptionUrl}`);
+  if (meta.allowGenericSubstitution) extraLines.push(`💊 Cliente autoriza substituição por genérico equivalente`);
+  if (meta.grocerySubstitutionRule) extraLines.push(`🛒 Se faltar item: ${meta.grocerySubstitutionRule}`);
+
   const text = [
     `🛍️ *NOVO PEDIDO NÔ BAI 245 — ${order.orderCode}*`,
     `🏪 Loja: *${store.name}*`,
@@ -150,6 +302,7 @@ export function buildStoreWhatsappNotification(order: any, store: any, items: an
     `⏱️ Aceite rápido em até 6 min para manter o selo Destaque`,
     ``,
     ...lines,
+    ...(extraLines.length ? [``, ...extraLines] : []),
     ``,
     `💰 *Líquido Loja:* ${Number(order.storeNetXof).toLocaleString('pt-PT')} XOF | 🔐 *PIN Coleta:* ${order.pickupPin}`,
   ].join('\n');
@@ -182,7 +335,8 @@ export async function quoteStoreOrder(params: {
   if (!Array.isArray(params.items) || params.items.length === 0) throw new Error('Adicione pelo menos 1 item.');
 
   let subtotal = 0,
-    maxPrep = store.prepTimeMinutes || 20;
+    maxPrep = store.prepTimeMinutes || 20,
+    requiresPrescription = false;
   const normalizedItems: any[] = [];
 
   for (const reqItem of params.items) {
@@ -192,6 +346,11 @@ export async function quoteStoreOrder(params: {
     if (prod.stockQuantity !== null && prod.stockQuantity < qty) {
       throw new Error(`Estoque insuficiente para "${prod.name}".`);
     }
+    const prodMeta = parseProductRichMetadata(prod.optionsJson);
+    if (prodMeta.pharmacy?.requiresPrescription) {
+      requiresPrescription = true;
+    }
+
     const baseUnitPrice = prod.promoPriceXof !== null ? Number(prod.promoPriceXof) : Number(prod.priceXof);
     const addonsExtra = Math.max(0, Number(reqItem.addonsExtraXof) || 0);
     const unitPrice = baseUnitPrice + addonsExtra;
@@ -241,6 +400,7 @@ export async function quoteStoreOrder(params: {
     freeDeliveryMinXof,
     discountXof,
     couponLabel,
+    requiresPrescription,
     totalXof,
     storeNetXof,
     driverFeeXof: baseDeliveryFee,
@@ -255,9 +415,28 @@ export async function createStoreOrder(params: any) {
   const passenger = await prisma.passenger.findUnique({ where: { id: params.passengerId } });
   if (!passenger) throw new Error('Cliente não encontrado.');
   const quote = await quoteStoreOrder(params);
+
+  if (quote.requiresPrescription && !String(params.prescriptionUrl || '').trim()) {
+    throw new Error('Este pedido contém medicamento tarjado que exige foto da receita médica.');
+  }
   if (params.paymentMethod === 'CASH' && !quote.store.acceptsCash) {
     throw new Error('Loja aceita apenas pagamento digital.');
   }
+
+  const orderMetadata: Record<string, any> = {};
+  if (params.prescriptionUrl) orderMetadata.prescriptionUrl = String(params.prescriptionUrl).trim();
+  if (typeof params.allowGenericSubstitution === 'boolean') {
+    orderMetadata.allowGenericSubstitution = params.allowGenericSubstitution;
+  }
+  if (params.grocerySubstitutionRule) {
+    orderMetadata.grocerySubstitutionRule = String(params.grocerySubstitutionRule).trim();
+  }
+
+  const notesParts: string[] = [];
+  if (params.customerNotes) notesParts.push(String(params.customerNotes).trim());
+  if (orderMetadata.allowGenericSubstitution) notesParts.push('Autoriza genérico');
+  if (orderMetadata.grocerySubstitutionRule) notesParts.push(`Falta: ${orderMetadata.grocerySubstitutionRule}`);
+  const combinedNotes = notesParts.join(' | ').slice(0, 250) || null;
 
   const orderCode = 'NB-' + Math.floor(1000 + Math.random() * 9000);
   const pickupPin = String(Math.floor(1000 + Math.random() * 9000));
@@ -309,7 +488,7 @@ export async function createStoreOrder(params: any) {
         distanceKm: quote.distanceKm,
         customerName: passenger.fullName,
         customerPhone: passenger.phone,
-        customerNotes: params.customerNotes || null,
+        customerNotes: combinedNotes,
         items: {
           create: quote.normalizedItems.map((it: any) => ({
             productId: it.productId,
@@ -326,6 +505,10 @@ export async function createStoreOrder(params: any) {
       include: { items: true, store: true },
     });
   });
+
+  if (Object.keys(orderMetadata).length > 0) {
+    await updateOrderMetadata(createdOrder.id, orderMetadata);
+  }
 
   let paymentGatewayInfo: any = null;
   if (isDigital) {
@@ -358,7 +541,8 @@ export async function createStoreOrder(params: any) {
     }
   }
 
-  const whatsapp = buildStoreWhatsappNotification(createdOrder, quote.store, createdOrder.items);
+  const enrichedCreated = { ...createdOrder, paymentStatus, status: initialStatus, externalPaymentRef, metadata: orderMetadata };
+  const whatsapp = buildStoreWhatsappNotification(enrichedCreated, quote.store, createdOrder.items);
   emitRealtime('store:new_order', {
     orderId: createdOrder.id,
     storeId: quote.store.id,
@@ -367,7 +551,7 @@ export async function createStoreOrder(params: any) {
   });
 
   return {
-    order: { ...createdOrder, paymentStatus, status: initialStatus, externalPaymentRef },
+    order: enrichedCreated,
     whatsapp,
     paymentGatewayInfo,
     etaMinutes: quote.etaMinutes,

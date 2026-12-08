@@ -13,6 +13,7 @@ import {
   RefreshControl,
   Image,
   Platform,
+  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,19 +24,19 @@ import { Illustration3D, Illustration3DType } from '../components/Illustration3D
 
 const VERTICAL_OPTIONS: Array<{ id: string; label: string; icon3d: Illustration3DType; perishable: boolean }> = [
   { id: 'RESTAURANT', label: 'Restaurante', icon3d: 'food', perishable: true },
-  { id: 'GROCERY', label: 'Mercado', icon3d: 'grocery', perishable: true },
   { id: 'PHARMACY', label: 'Farmácia', icon3d: 'pharmacy', perishable: false },
   { id: 'ELECTRONICS', label: 'Eletrônicos', icon3d: 'electronics', perishable: false },
-  { id: 'COSMETICS', label: 'Cosméticos', icon3d: 'cosmetics', perishable: false },
   { id: 'FASHION', label: 'Moda & Loja', icon3d: 'fashion', perishable: false },
+  { id: 'COSMETICS', label: 'Cosméticos', icon3d: 'cosmetics', perishable: false },
+  { id: 'GROCERY', label: 'Mercado', icon3d: 'grocery', perishable: true },
 ];
 
 const ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309' },
   AWAITING_STORE: { label: 'Novo Pedido • Aceitar!', bg: '#DCFCE7', fg: '#15803D' },
-  PREPARING: { label: 'Em Preparo na Cozinha', bg: '#DBEAFE', fg: '#1D4ED8' },
+  PREPARING: { label: 'Em Preparo / Separação', bg: '#DBEAFE', fg: '#1D4ED8' },
   READY_FOR_PICKUP: { label: 'Pronto • Aguardando Motoboy', bg: '#FEF9C3', fg: '#A16207' },
-  DRIVER_ASSIGNED: { label: 'Motoboy a Caminho da Loja', bg: '#E0E7FF', fg: '#4338CA' },
+  DRIVER_ASSIGNED: { label: 'Entregador a Caminho', bg: '#E0E7FF', fg: '#4338CA' },
   OUT_FOR_DELIVERY: { label: 'Em Rota de Entrega', bg: '#F3E8FF', fg: '#7E22CE' },
   DELIVERED: { label: 'Entregue com Sucesso', bg: '#DCFCE7', fg: '#166534' },
   CANCELLED_BY_CUSTOMER: { label: 'Cancelado pelo Cliente', bg: '#FEE2E2', fg: '#B91C1C' },
@@ -80,6 +81,25 @@ function parseAddonsText(raw: string): Array<{ name: string; priceXof: number }>
     });
 }
 
+function parseCommaList(raw: string): string[] {
+  return String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function extractProductMeta(p: any) {
+  if (p?.meta) return p.meta;
+  if (!p?.optionsJson) return { addons: [], gallery: [] };
+  try {
+    const parsed = typeof p.optionsJson === 'string' ? JSON.parse(p.optionsJson) : p.optionsJson;
+    if (Array.isArray(parsed)) return { addons: parsed, gallery: [] };
+    return parsed || { addons: [], gallery: [] };
+  } catch {
+    return { addons: [], gallery: [] };
+  }
+}
+
 export function MerchantPortal() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -94,6 +114,11 @@ export function MerchantPortal() {
   const [nowTick, setNowTick] = useState(Date.now());
   const prevPendingCountRef = useRef(0);
 
+  // Visualização de Receita Médica & IMEI em pedidos
+  const [viewingPrescriptionUrl, setViewingPrescriptionUrl] = useState<string | null>(null);
+  const [serialDrafts, setSerialDrafts] = useState<Record<string, string>>({});
+  const [savingSerialId, setSavingSerialId] = useState<string | null>(null);
+
   // Formulário de Autocadastro da Loja
   const [storeName, setStoreName] = useState('');
   const [storeDesc, setStoreDesc] = useState('');
@@ -106,14 +131,14 @@ export function MerchantPortal() {
   const [prepTimeMinutes, setPrepTimeMinutes] = useState('25');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [uploadingMedia, setUploadingMedia] = useState<'logo' | 'banner' | 'product' | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState<'logo' | 'banner' | 'product' | 'gallery' | null>(null);
   const [savingStore, setSavingStore] = useState(false);
 
-  // Configurações Operacionais (Frete Grátis & SLA)
+  // Configurações Operacionais (Frete Grátis)
   const [freeDeliveryInput, setFreeDeliveryInput] = useState('');
   const [savingOps, setSavingOps] = useState(false);
 
-  // Formulário Novo Produto + Adicionais
+  // Formulário Base de Produto
   const [prodName, setProdName] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodPrice, setProdPrice] = useState('');
@@ -121,26 +146,46 @@ export function MerchantPortal() {
   const [prodStock, setProdStock] = useState('');
   const [prodAddonsRaw, setProdAddonsRaw] = useState('');
   const [prodImageUrl, setProdImageUrl] = useState<string | null>(null);
+  const [prodGallery, setProdGallery] = useState<string[]>([]);
   const [addingProd, setAddingProd] = useState(false);
   const [requestingPayout, setRequestingPayout] = useState(false);
+
+  // Campos Específicos: Farmácia
+  const [rxRequired, setRxRequired] = useState(false);
+  const [activeIngredient, setActiveIngredient] = useState('');
+  const [dosage, setDosage] = useState('');
+  const [presentation, setPresentation] = useState('');
+  const [laboratory, setLaboratory] = useState('');
+
+  // Campos Específicos: Eletrônicos
+  const [elecCondition, setElecCondition] = useState<'NEW' | 'REFURBISHED'>('NEW');
+  const [elecWarranty, setElecWarranty] = useState('12 meses');
+  const [elecVoltage, setElecVoltage] = useState('220V');
+  const [elecSpecs, setElecSpecs] = useState('');
+
+  // Campos Específicos: Moda & Cosméticos
+  const [fashionSizesRaw, setFashionSizesRaw] = useState('');
+  const [fashionColorsRaw, setFashionColorsRaw] = useState('');
+  const [fashionSizeGuide, setFashionSizeGuide] = useState('');
+  const [fashionExchangeDays, setFashionExchangeDays] = useState('7');
+
+  // Campos Específicos: Mercado
+  const [groceryUnitLabel, setGroceryUnitLabel] = useState('');
 
   const activeStore = stores.find((s) => s.id === selectedStoreId) || stores[0] || null;
 
   useEffect(() => {
     if (activeStore) {
-      setFreeDeliveryInput(
-        activeStore.freeDeliveryMinXof ? String(activeStore.freeDeliveryMinXof) : ''
-      );
+      setFreeDeliveryInput(activeStore.freeDeliveryMinXof ? String(activeStore.freeDeliveryMinXof) : '');
     }
   }, [activeStore?.id, activeStore?.freeDeliveryMinXof]);
 
-  // Relógio de 1s para cronômetro SLA
   useEffect(() => {
     const timer = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const pickAndUploadImage = async (target: 'logo' | 'banner' | 'product') => {
+  const pickAndUploadImage = async (target: 'logo' | 'banner' | 'product' | 'gallery') => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
@@ -196,6 +241,8 @@ export function MerchantPortal() {
           await api.patch(`/marketplace/merchant/stores/${activeStore.id}`, { bannerUrl: uploadedUrl });
           loadStores();
         }
+      } else if (target === 'gallery') {
+        setProdGallery((prev) => [...prev.slice(0, 2), uploadedUrl]);
       } else {
         setProdImageUrl(uploadedUrl);
       }
@@ -245,7 +292,6 @@ export function MerchantPortal() {
     return () => clearInterval(poll);
   }, [loadStores]);
 
-  // Campainha contínua a cada 6s enquanto houver pedido aguardando aceite
   const awaitingOrders = orders.filter((o) => o.status === 'AWAITING_STORE');
   useEffect(() => {
     if (!soundEnabled || awaitingOrders.length === 0) return;
@@ -285,7 +331,7 @@ export function MerchantPortal() {
       await loadStores();
       Alert.alert(
         'Cadastro Enviado para Aprovação!',
-        'Sua loja passará pela revisão da equipe administrativa Nô Bai 245 antes de ficar visível aos clientes. Enquanto isso, já pode cadastrar seus produtos com fotos!'
+        'Sua loja passará pela revisão da equipe administrativa Nô Bai 245 antes de ficar visível aos clientes. Enquanto isso, já pode cadastrar seus itens com fotos!'
       );
       setActiveTab('catalog');
     } catch (err: any) {
@@ -311,7 +357,7 @@ export function MerchantPortal() {
       Alert.alert(
         minutes > 0 ? 'Loja Pausada por 30 min' : 'Pedidos Retomados!',
         minutes > 0
-          ? 'Novos pedidos foram pausados temporariamente para a cozinha respirar.'
+          ? 'Novos pedidos foram pausados temporariamente.'
           : 'Sua loja voltou a receber pedidos normalmente.'
       );
     } catch {}
@@ -351,6 +397,24 @@ export function MerchantPortal() {
     }
   };
 
+  const handleSaveOrderSerial = async (orderId: string) => {
+    const val = (serialDrafts[orderId] || '').trim();
+    if (!val) {
+      Alert.alert('Campo vazio', 'Digite o IMEI ou número de série do aparelho.');
+      return;
+    }
+    setSavingSerialId(orderId);
+    try {
+      await api.patch(`/marketplace/merchant/orders/${orderId}/serial`, { serialNumber: val });
+      await loadStores();
+      Alert.alert('IMEI / Série Registrado', 'O número de série foi vinculado ao pedido e à garantia.');
+    } catch {
+      Alert.alert('Erro', 'Não foi possível registrar o número de série.');
+    } finally {
+      setSavingSerialId(null);
+    }
+  };
+
   const handlePrintThermalReceipt = (ord: any) => {
     const itemsText = (ord.items || [])
       .map(
@@ -359,10 +423,13 @@ export function MerchantPortal() {
       )
       .join('\n');
 
+    const serialLine = ord.metadata?.serialNumber ? `\nIMEI/SÉRIE: ${ord.metadata.serialNumber}` : '';
+    const rxLine = ord.metadata?.prescriptionUrl ? `\nRECEITA MÉDICA: VERIFICADA` : '';
+
     if (Platform.OS === 'web') {
       const win: any = typeof globalThis !== 'undefined' ? (globalThis as any).window : undefined;
       if (win?.open) {
-        const popup = win.open('', '_blank', 'width=340,height=620');
+        const popup = win.open('', '_blank', 'width=340,height=640');
         if (popup) {
           popup.document.write(`
             <html>
@@ -377,13 +444,15 @@ export function MerchantPortal() {
               </head>
               <body>
                 <h2>NÔ BAI 245</h2>
-                <h3>${activeStore?.name || 'Comanda Cozinha'}</h3>
+                <h3>${activeStore?.name || 'Comanda'}</h3>
                 <div class="line"></div>
                 <div><strong>PEDIDO:</strong> ${ord.orderCode}</div>
                 <div><strong>DATA:</strong> ${new Date(ord.createdAt).toLocaleString('pt-PT')}</div>
                 <div><strong>CLIENTE:</strong> ${ord.customerName}</div>
                 <div><strong>TEL:</strong> ${ord.customerPhone}</div>
                 <div><strong>ENTREGA:</strong> ${ord.deliveryAddress}</div>
+                ${ord.metadata?.serialNumber ? `<div><strong>IMEI/SÉRIE:</strong> ${ord.metadata.serialNumber}</div>` : ''}
+                ${ord.metadata?.prescriptionUrl ? `<div><strong>RECEITA RX:</strong> ANEXADA PELO CLIENTE</div>` : ''}
                 <div class="line"></div>
                 <pre style="white-space:pre-wrap;font-family:monospace;">${itemsText}</pre>
                 <div class="line"></div>
@@ -401,8 +470,8 @@ export function MerchantPortal() {
     }
 
     Alert.alert(
-      `Comanda Térmica • ${ord.orderCode}`,
-      `Cliente: ${ord.customerName}\nEntrega: ${ord.deliveryAddress}\n\n${itemsText}\n\nPIN Coleta: ${ord.pickupPin}`
+      `Comanda • ${ord.orderCode}`,
+      `Cliente: ${ord.customerName}\nEntrega: ${ord.deliveryAddress}${serialLine}${rxLine}\n\n${itemsText}\n\nPIN Coleta: ${ord.pickupPin}`
     );
   };
 
@@ -416,6 +485,41 @@ export function MerchantPortal() {
     try {
       const vCfg = VERTICAL_OPTIONS.find((v) => v.id === activeStore.vertical);
       const addonsList = parseAddonsText(prodAddonsRaw);
+      const storeVert = activeStore.vertical;
+
+      const richPayload: any = {
+        addons: addonsList,
+        gallery: prodGallery,
+      };
+
+      if (storeVert === 'PHARMACY') {
+        richPayload.pharmacy = {
+          requiresPrescription: rxRequired,
+          activeIngredient: activeIngredient.trim() || undefined,
+          dosage: dosage.trim() || undefined,
+          presentation: presentation.trim() || undefined,
+          laboratory: laboratory.trim() || undefined,
+        };
+      } else if (storeVert === 'ELECTRONICS') {
+        richPayload.electronics = {
+          condition: elecCondition,
+          warrantyLabel: elecWarranty.trim() || undefined,
+          voltage: elecVoltage.trim() || undefined,
+          specs: elecSpecs.trim() || undefined,
+        };
+      } else if (storeVert === 'FASHION' || storeVert === 'COSMETICS') {
+        richPayload.fashion = {
+          sizes: parseCommaList(fashionSizesRaw),
+          colors: parseCommaList(fashionColorsRaw),
+          sizeGuide: fashionSizeGuide.trim() || undefined,
+          exchangeDays: Number(fashionExchangeDays) || 7,
+        };
+      } else if (storeVert === 'GROCERY') {
+        richPayload.grocery = {
+          unitLabel: groceryUnitLabel.trim() || undefined,
+        };
+      }
+
       await api.post(`/marketplace/merchant/stores/${activeStore.id}/products`, {
         name: prodName.trim(),
         description: prodDesc.trim() || undefined,
@@ -424,8 +528,9 @@ export function MerchantPortal() {
         imageUrl: prodImageUrl || undefined,
         stockQuantity: prodStock.trim() ? Number(prodStock) : null,
         isPerishable: vCfg ? vCfg.perishable : true,
-        optionsJson: addonsList.length > 0 ? JSON.stringify(addonsList) : null,
+        optionsJson: JSON.stringify(richPayload),
       });
+
       setProdName('');
       setProdDesc('');
       setProdPrice('');
@@ -433,15 +538,27 @@ export function MerchantPortal() {
       setProdStock('');
       setProdAddonsRaw('');
       setProdImageUrl(null);
+      setProdGallery([]);
+      setRxRequired(false);
+      setActiveIngredient('');
+      setDosage('');
+      setPresentation('');
+      setLaboratory('');
+      setElecSpecs('');
+      setFashionSizesRaw('');
+      setFashionColorsRaw('');
+      setFashionSizeGuide('');
+      setGroceryUnitLabel('');
+
       await loadStores();
       Alert.alert(
-        'Produto Salvo!',
+        'Item Salvo!',
         activeStore.isApproved
-          ? 'Produto publicado imediatamente na vitrine!'
-          : 'Produto salvo no catálogo. Ficará visível aos clientes assim que a loja for aprovada pelo Admin.'
+          ? 'Publicado imediatamente na vitrine!'
+          : 'Salvo no catálogo. Ficará visível assim que a loja for aprovada pelo Admin.'
       );
     } catch (err: any) {
-      Alert.alert('Erro', err?.response?.data?.error || 'Erro ao salvar produto.');
+      Alert.alert('Erro', err?.response?.data?.error || 'Erro ao salvar item.');
     } finally {
       setAddingProd(false);
     }
@@ -455,7 +572,7 @@ export function MerchantPortal() {
   };
 
   const handleDeleteProduct = (prod: any) => {
-    Alert.alert('Remover Produto', `Deseja remover "${prod.name}" do catálogo?`, [
+    Alert.alert('Remover Item', `Deseja remover "${prod.name}" do catálogo?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Remover',
@@ -501,6 +618,8 @@ export function MerchantPortal() {
     return { remainingSec, formatted: `${mm}:${ss}` };
   };
 
+  const storeVertical = activeStore?.vertical || 'RESTAURANT';
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {/* Cabeçalho Branco Editorial */}
@@ -515,7 +634,7 @@ export function MerchantPortal() {
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.headerTitle}>Portal do Parceiro</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {activeStore ? activeStore.name : 'Cadastre sua loja ou restaurante'}
+            {activeStore ? activeStore.name : 'Cadastre sua loja, farmácia ou restaurante'}
           </Text>
         </View>
 
@@ -537,10 +656,7 @@ export function MerchantPortal() {
           />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          onPress={() => navigation.navigate('MarketplaceHub')}
-          style={styles.vitrineBtn}
-        >
+        <TouchableOpacity onPress={() => navigation.navigate('MarketplaceHub')} style={styles.vitrineBtn}>
           <Ionicons name="bag-handle-outline" size={14} color="#0F172A" />
           <Text style={styles.vitrineBtnText}>Vitrine</Text>
         </TouchableOpacity>
@@ -558,9 +674,9 @@ export function MerchantPortal() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 70 }}>
           <View style={[styles.card, { alignItems: 'center', marginBottom: 16, borderColor: '#FDE047', backgroundColor: '#FFFBEB' }]}>
             <Illustration3D type="store" size={62} />
-            <Text style={styles.heroTitle}>Abra Sua Loja ou Restaurante</Text>
+            <Text style={styles.heroTitle}>Abra Sua Loja, Farmácia ou Restaurante</Text>
             <Text style={styles.heroSub}>
-              Padrão profissional Nô Bai 245: vitrine moderna, alerta sonoro contínuo de pedidos, comanda térmica e repasse rápido via Mobile Money.
+              Ecossistema completo Nô Bai 245: receita médica RX para farmácias, garantia/IMEI para eletrônicos, grade tamanho/cor para moda e comanda térmica.
             </Text>
           </View>
 
@@ -600,7 +716,7 @@ export function MerchantPortal() {
                 <Text style={{ color: '#64748B', fontSize: 12, marginTop: 2 }}>
                   {uploadingMedia === 'logo'
                     ? 'Enviando logotipo...'
-                    : 'Toque ao lado para anexar a marca do restaurante ou loja.'}
+                    : 'Toque ao lado para anexar a marca do seu negócio.'}
                 </Text>
               </View>
             </View>
@@ -621,11 +737,11 @@ export function MerchantPortal() {
           </ScrollView>
 
           <View style={[styles.card, { marginBottom: 14 }]}>
-            <Text style={styles.label}>Nome do Restaurante ou Loja *</Text>
+            <Text style={styles.label}>Nome do Estabelecimento *</Text>
             <TextInput
               value={storeName}
               onChangeText={setStoreName}
-              placeholder="Ex: Churrasqueira Bissau / Farmácia Central..."
+              placeholder="Ex: Farmácia Central / Bissau Tech / Churrasqueira..."
               placeholderTextColor="#94A3B8"
               style={styles.input}
             />
@@ -634,7 +750,7 @@ export function MerchantPortal() {
             <TextInput
               value={storeDesc}
               onChangeText={setStoreDesc}
-              placeholder="Ex: Pratos típicos, grelhados, entrega rápida em Bissau"
+              placeholder="Ex: Medicamentos, smartphones originais, moda..."
               placeholderTextColor="#94A3B8"
               style={styles.input}
             />
@@ -719,14 +835,13 @@ export function MerchantPortal() {
             </ScrollView>
           )}
 
-          {/* Barra Operacional Limpa (Status + Pausa Rápida 30 min) */}
           {!activeStore.isApproved ? (
             <View style={styles.pendingBanner}>
               <Ionicons name="time-outline" size={22} color="#B45309" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.pendingTitle}>Aguardando Aprovação do Administrador</Text>
                 <Text style={styles.pendingDesc}>
-                  Sua loja ainda não está visível para clientes. Aproveite para anexar fotos e cadastrar todos os seus produtos!
+                  Sua loja ainda não está visível para clientes. Aproveite para anexar fotos e cadastrar todos os seus itens!
                 </Text>
               </View>
             </View>
@@ -754,7 +869,7 @@ export function MerchantPortal() {
                     )}
                   </View>
                   <Text style={{ color: '#64748B', fontSize: 11.5, marginTop: 2 }}>
-                    {activeStore.neighborhood} • SLA {activeStore.slaMinutes || 6} min
+                    {activeStore.neighborhood} • {storeVertical} • SLA {activeStore.slaMinutes || 6} min
                   </Text>
                 </View>
               </View>
@@ -785,7 +900,6 @@ export function MerchantPortal() {
             </View>
           )}
 
-          {/* Alerta Sonoro Ativo quando há novo pedido */}
           {awaitingOrders.length > 0 && (
             <View style={styles.urgentOrderBanner}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
@@ -815,7 +929,7 @@ export function MerchantPortal() {
               style={[styles.tabBtn, activeTab === 'catalog' && styles.tabBtnActive]}
             >
               <Text style={[styles.tabText, activeTab === 'catalog' && styles.tabTextActive]}>
-                Cardápio ({activeStore.products?.length || 0})
+                Catálogo ({activeStore.products?.length || 0})
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -855,6 +969,7 @@ export function MerchantPortal() {
                   const stMeta = ORDER_STATUS_META[ord.status] || { label: ord.status, bg: '#F1F5F9', fg: '#334155' };
                   const isAwaiting = ord.status === 'AWAITING_STORE';
                   const sla = isAwaiting ? getSlaCountdown(ord) : null;
+                  const meta = ord.metadata || {};
 
                   return (
                     <View
@@ -888,6 +1003,39 @@ export function MerchantPortal() {
                         💳 {ord.paymentMethod} ({ord.paymentStatus}) • 📞 {ord.customerPhone}
                       </Text>
 
+                      {/* Receita Médica anexada pelo cliente (Farmácia) */}
+                      {!!meta.prescriptionUrl && (
+                        <TouchableOpacity
+                          onPress={() => setViewingPrescriptionUrl(meta.prescriptionUrl)}
+                          style={styles.rxOrderCard}
+                        >
+                          <Image source={{ uri: meta.prescriptionUrl }} style={styles.rxThumb} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ color: '#1D4ED8', fontWeight: '900', fontSize: 12.5 }}>
+                              📋 Receita Médica Anexada (RX)
+                            </Text>
+                            <Text style={{ color: '#334155', fontSize: 11.5, marginTop: 2 }}>
+                              Toque para ampliar e validar carimbo/dosagem
+                            </Text>
+                            {meta.allowGenericSubstitution && (
+                              <Text style={{ color: '#15803D', fontWeight: '800', fontSize: 11, marginTop: 2 }}>
+                                ✓ Cliente autoriza genérico equivalente
+                              </Text>
+                            )}
+                          </View>
+                          <Ionicons name="expand-outline" size={20} color="#1D4ED8" />
+                        </TouchableOpacity>
+                      )}
+
+                      {/* Regra de substituição de Mercado */}
+                      {!!meta.grocerySubstitutionRule && (
+                        <View style={styles.infoPillBlue}>
+                          <Text style={{ color: '#1E40AF', fontWeight: '800', fontSize: 11.5 }}>
+                            🛒 Se faltar na prateleira: {meta.grocerySubstitutionRule}
+                          </Text>
+                        </View>
+                      )}
+
                       <View style={styles.orderItemsBox}>
                         {(ord.items || []).map((it: any) => (
                           <View key={it.id} style={{ marginBottom: 4 }}>
@@ -896,7 +1044,7 @@ export function MerchantPortal() {
                             </Text>
                             {!!it.selectedOptions && (
                               <Text style={{ color: '#475569', fontSize: 11.5, marginLeft: 12 }}>
-                                + {it.selectedOptions}
+                                Opções: {it.selectedOptions}
                               </Text>
                             )}
                             {!!it.notes && (
@@ -907,6 +1055,44 @@ export function MerchantPortal() {
                           </View>
                         ))}
                       </View>
+
+                      {/* Registro de IMEI / Número de Série (Eletrônicos) */}
+                      {storeVertical === 'ELECTRONICS' && (
+                        <View style={styles.serialBox}>
+                          <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 11.5, marginBottom: 6 }}>
+                            🛡️ Registro de Garantia • IMEI ou Nº de Série:
+                          </Text>
+                          {meta.serialNumber ? (
+                            <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 13 }}>
+                              ✓ Registrado: {meta.serialNumber}
+                            </Text>
+                          ) : (
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              <TextInput
+                                value={serialDrafts[ord.id] || ''}
+                                onChangeText={(t) => setSerialDrafts((prev) => ({ ...prev, [ord.id]: t }))}
+                                placeholder="Ex: IMEI 35489210..."
+                                placeholderTextColor="#94A3B8"
+                                style={[styles.input, { flex: 1, height: 38, marginBottom: 0, fontSize: 12.5 }]}
+                              />
+                              <TouchableOpacity
+                                onPress={() => handleSaveOrderSerial(ord.id)}
+                                disabled={savingSerialId === ord.id}
+                                style={{
+                                  backgroundColor: '#0F172A',
+                                  paddingHorizontal: 12,
+                                  borderRadius: 10,
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 11.5 }}>
+                                  {savingSerialId === ord.id ? '...' : 'Salvar'}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
+                        </View>
+                      )}
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 14 }}>
@@ -925,7 +1111,9 @@ export function MerchantPortal() {
                               onPress={() => handleOrderAction(ord.id, 'accept')}
                               style={[styles.smallBtn, { backgroundColor: '#16A34A', flex: 2 }]}
                             >
-                              <Text style={[styles.smallBtnText, { color: '#FFFFFF' }]}>✓ Aceitar & Preparar</Text>
+                              <Text style={[styles.smallBtnText, { color: '#FFFFFF' }]}>
+                                {storeVertical === 'PHARMACY' ? '✓ Validar & Preparar' : '✓ Aceitar & Preparar'}
+                              </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               onPress={() => handleOrderAction(ord.id, 'cancel')}
@@ -998,9 +1186,16 @@ export function MerchantPortal() {
 
               <View style={[styles.card, { marginBottom: 16, borderColor: '#FDE047' }]}>
                 <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 15, marginBottom: 10 }}>
-                  + Novo Produto, Prato ou Combo
+                  {storeVertical === 'PHARMACY'
+                    ? '+ Novo Medicamento ou Produto Farmacêutico'
+                    : storeVertical === 'ELECTRONICS'
+                    ? '+ Novo Aparelho ou Acessório Eletrônico'
+                    : storeVertical === 'FASHION' || storeVertical === 'COSMETICS'
+                    ? '+ Nova Peça de Moda ou Cosmético'
+                    : '+ Novo Produto, Prato ou Combo'}
                 </Text>
 
+                {/* Foto Principal */}
                 <TouchableOpacity
                   onPress={() => pickAndUploadImage('product')}
                   disabled={uploadingMedia === 'product'}
@@ -1012,9 +1207,7 @@ export function MerchantPortal() {
                     <View style={{ alignItems: 'center' }}>
                       <Ionicons name="camera" size={28} color="#B45309" />
                       <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 13, marginTop: 4 }}>
-                        {uploadingMedia === 'product'
-                          ? 'Enviando foto em alta qualidade...'
-                          : 'Anexar Foto do Produto / Prato'}
+                        {uploadingMedia === 'product' ? 'Enviando foto...' : 'Anexar Foto Principal *'}
                       </Text>
                       <Text style={{ color: '#64748B', fontSize: 11, marginTop: 2 }}>
                         Produtos com foto real vendem até 3x mais
@@ -1023,17 +1216,60 @@ export function MerchantPortal() {
                   )}
                 </TouchableOpacity>
 
+                {/* Galeria Extra Multi-Fotos (Amazon / Shein) */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  {prodGallery.map((gUrl, idx) => (
+                    <View key={idx} style={{ position: 'relative' }}>
+                      <Image source={{ uri: gUrl }} style={{ width: 54, height: 54, borderRadius: 10 }} />
+                      <TouchableOpacity
+                        onPress={() => setProdGallery((prev) => prev.filter((_, i) => i !== idx))}
+                        style={{
+                          position: 'absolute',
+                          top: -4,
+                          right: -4,
+                          backgroundColor: '#EF4444',
+                          borderRadius: 99,
+                          width: 18,
+                          height: 18,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="close" size={12} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                  {prodGallery.length < 3 && (
+                    <TouchableOpacity
+                      onPress={() => pickAndUploadImage('gallery')}
+                      disabled={uploadingMedia === 'gallery'}
+                      style={styles.addGalleryThumbBtn}
+                    >
+                      <Ionicons name="add" size={20} color="#475569" />
+                      <Text style={{ color: '#475569', fontSize: 9.5, fontWeight: '800' }}>
+                        {uploadingMedia === 'gallery' ? '...' : '+ Ângulo'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
                 <TextInput
                   value={prodName}
                   onChangeText={setProdName}
-                  placeholder="Nome do prato ou produto *"
+                  placeholder={
+                    storeVertical === 'PHARMACY'
+                      ? 'Nome comercial (ex: Amoxicilina 500mg / Paracetamol) *'
+                      : storeVertical === 'ELECTRONICS'
+                      ? 'Modelo (ex: iPhone 15 128GB / Carregador Turbo 30W) *'
+                      : 'Nome do produto ou prato *'
+                  }
                   placeholderTextColor="#94A3B8"
                   style={styles.input}
                 />
                 <TextInput
                   value={prodDesc}
                   onChangeText={setProdDesc}
-                  placeholder="Descrição detalhada (ingredientes, tamanho, marca...)"
+                  placeholder="Descrição detalhada (indicação, detalhes, benefícios...)"
                   placeholderTextColor="#94A3B8"
                   style={styles.input}
                 />
@@ -1055,10 +1291,170 @@ export function MerchantPortal() {
                     style={[styles.input, { flex: 1 }]}
                   />
                 </View>
+
+                {/* CAMPOS ESPECÍFICOS: FARMÁCIA */}
+                {storeVertical === 'PHARMACY' && (
+                  <View style={styles.segmentBox}>
+                    <Text style={styles.segmentBoxTitle}>💊 Dados Farmacêuticos & Controle Sanitário</Text>
+                    <View style={styles.rxToggleRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 13 }}>
+                          Exige Receita Médica (RX)?
+                        </Text>
+                        <Text style={{ color: '#64748B', fontSize: 11 }}>
+                          Bloqueia compra sem foto da receita anexada pelo cliente
+                        </Text>
+                      </View>
+                      <Switch
+                        value={rxRequired}
+                        onValueChange={setRxRequired}
+                        trackColor={{ false: '#CBD5E1', true: '#2563EB' }}
+                        thumbColor="#FFFFFF"
+                      />
+                    </View>
+                    <TextInput
+                      value={activeIngredient}
+                      onChangeText={setActiveIngredient}
+                      placeholder="Princípio ativo / Genérico (ex: Amoxicilina Tri-hidratada)"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.input}
+                    />
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TextInput
+                        value={dosage}
+                        onChangeText={setDosage}
+                        placeholder="Dosagem (ex: 500mg)"
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.input, { flex: 1 }]}
+                      />
+                      <TextInput
+                        value={presentation}
+                        onChangeText={setPresentation}
+                        placeholder="Caixa/Frasco (ex: 21 comp.)"
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.input, { flex: 1 }]}
+                      />
+                    </View>
+                    <TextInput
+                      value={laboratory}
+                      onChangeText={setLaboratory}
+                      placeholder="Laboratório fabricante (opcional)"
+                      placeholderTextColor="#94A3B8"
+                      style={[styles.input, { marginBottom: 0 }]}
+                    />
+                  </View>
+                )}
+
+                {/* CAMPOS ESPECÍFICOS: ELETRÔNICOS */}
+                {storeVertical === 'ELECTRONICS' && (
+                  <View style={styles.segmentBox}>
+                    <Text style={styles.segmentBoxTitle}>⚡ Ficha Técnica & Garantia (Padrão Amazon)</Text>
+                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                      <TouchableOpacity
+                        onPress={() => setElecCondition('NEW')}
+                        style={[styles.segChip, elecCondition === 'NEW' && styles.segChipActive]}
+                      >
+                        <Text style={[styles.segChipText, elecCondition === 'NEW' && { color: '#0F172A' }]}>
+                          Novo Lacrado
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => setElecCondition('REFURBISHED')}
+                        style={[styles.segChip, elecCondition === 'REFURBISHED' && styles.segChipActive]}
+                      >
+                        <Text style={[styles.segChipText, elecCondition === 'REFURBISHED' && { color: '#0F172A' }]}>
+                          Seminovo Revisado
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TextInput
+                        value={elecWarranty}
+                        onChangeText={setElecWarranty}
+                        placeholder="Garantia (ex: 12 meses)"
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.input, { flex: 1 }]}
+                      />
+                      <TextInput
+                        value={elecVoltage}
+                        onChangeText={setElecVoltage}
+                        placeholder="Voltagem (ex: 220V)"
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.input, { flex: 1 }]}
+                      />
+                    </View>
+                    <TextInput
+                      value={elecSpecs}
+                      onChangeText={setElecSpecs}
+                      placeholder="Especificações (ex: 128GB, 6GB RAM, Dual SIM, Preto)"
+                      placeholderTextColor="#94A3B8"
+                      style={[styles.input, { marginBottom: 0 }]}
+                    />
+                  </View>
+                )}
+
+                {/* CAMPOS ESPECÍFICOS: MODA & COSMÉTICOS */}
+                {(storeVertical === 'FASHION' || storeVertical === 'COSMETICS') && (
+                  <View style={styles.segmentBox}>
+                    <Text style={styles.segmentBoxTitle}>👗 Grade de Tamanhos & Cores (Shein / TikTok Shop)</Text>
+                    <TextInput
+                      value={fashionSizesRaw}
+                      onChangeText={setFashionSizesRaw}
+                      placeholder={
+                        storeVertical === 'COSMETICS'
+                          ? 'Volumes / Tamanhos (ex: 50ml, 100ml, 200ml)'
+                          : 'Tamanhos disponíveis (ex: P, M, G, GG ou 38, 40, 42)'
+                      }
+                      placeholderTextColor="#94A3B8"
+                      style={styles.input}
+                    />
+                    <TextInput
+                      value={fashionColorsRaw}
+                      onChangeText={setFashionColorsRaw}
+                      placeholder="Cores ou Tons (ex: Preto, Branco, Dourado)"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.input}
+                    />
+                    <TextInput
+                      value={fashionSizeGuide}
+                      onChangeText={setFashionSizeGuide}
+                      placeholder="Guia de Medidas (ex: P: Busto 90cm | M: 96cm | G: 102cm)"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.input}
+                    />
+                    <TextInput
+                      value={fashionExchangeDays}
+                      onChangeText={setFashionExchangeDays}
+                      keyboardType="numeric"
+                      placeholder="Prazo de troca grátis em dias (ex: 7)"
+                      placeholderTextColor="#94A3B8"
+                      style={[styles.input, { marginBottom: 0 }]}
+                    />
+                  </View>
+                )}
+
+                {/* CAMPOS ESPECÍFICOS: MERCADO */}
+                {storeVertical === 'GROCERY' && (
+                  <View style={styles.segmentBox}>
+                    <Text style={styles.segmentBoxTitle}>🛒 Unidade & Embalagem</Text>
+                    <TextInput
+                      value={groceryUnitLabel}
+                      onChangeText={setGroceryUnitLabel}
+                      placeholder="Peso ou Unidade (ex: 1 kg, 500 g, Fardo 12x, Unidade)"
+                      placeholderTextColor="#94A3B8"
+                      style={[styles.input, { marginBottom: 0 }]}
+                    />
+                  </View>
+                )}
+
                 <TextInput
                   value={prodAddonsRaw}
                   onChangeText={setProdAddonsRaw}
-                  placeholder="Adicionais / Opções (ex: Queijo Extra:300, Batata:500, Sem Pimenta:0)"
+                  placeholder={
+                    storeVertical === 'ELECTRONICS'
+                      ? 'Acessórios extras (ex: Capa Protetora:1500, Película:1000)'
+                      : 'Adicionais / Opcionais (ex: Extra:300, Embalagem Presente:500)'
+                  }
                   placeholderTextColor="#94A3B8"
                   style={styles.input}
                 />
@@ -1074,61 +1470,79 @@ export function MerchantPortal() {
                   {addingProd ? (
                     <ActivityIndicator color="#0F172A" />
                   ) : (
-                    <Text style={styles.primaryBtnText}>Salvar Produto no Catálogo</Text>
+                    <Text style={styles.primaryBtnText}>Salvar no Catálogo</Text>
                   )}
                 </TouchableOpacity>
               </View>
 
               <Text style={styles.sectionHeading}>Itens Cadastrados ({activeStore.products?.length || 0})</Text>
-              {(activeStore.products || []).map((p: any) => (
-                <View key={p.id} style={[styles.card, { marginBottom: 10, opacity: p.isAvailable ? 1 : 0.72 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    {p.imageUrl ? (
-                      <Image source={{ uri: p.imageUrl }} style={styles.catalogThumb} />
-                    ) : (
-                      <View style={styles.catalogThumbPlaceholder}>
-                        <Ionicons name="fast-food-outline" size={22} color="#64748B" />
-                      </View>
-                    )}
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 15 }}>{p.name}</Text>
-                      {!!p.description && (
-                        <Text style={{ color: '#64748B', fontSize: 12, marginTop: 2 }} numberOfLines={2}>
-                          {p.description}
-                        </Text>
+              {(activeStore.products || []).map((p: any) => {
+                const pMeta = extractProductMeta(p);
+                return (
+                  <View key={p.id} style={[styles.card, { marginBottom: 10, opacity: p.isAvailable ? 1 : 0.72 }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      {p.imageUrl ? (
+                        <Image source={{ uri: p.imageUrl }} style={styles.catalogThumb} />
+                      ) : (
+                        <View style={styles.catalogThumbPlaceholder}>
+                          <Ionicons name="cube-outline" size={22} color="#64748B" />
+                        </View>
                       )}
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                        <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 14 }}>
-                          {Number(p.promoPriceXof || p.priceXof).toLocaleString('pt-PT')} XOF
-                        </Text>
-                        <View
-                          style={{
-                            backgroundColor: p.isAvailable ? '#DCFCE7' : '#FEE2E2',
-                            paddingHorizontal: 8,
-                            paddingVertical: 2,
-                            borderRadius: 99,
-                          }}
-                        >
-                          <Text style={{ color: p.isAvailable ? '#15803D' : '#B91C1C', fontSize: 10.5, fontWeight: '800' }}>
-                            {p.isAvailable ? 'Disponível' : 'Esgotado Hoje'}
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#0F172A', fontWeight: '800', fontSize: 15 }}>{p.name}</Text>
+                        {pMeta.pharmacy?.requiresPrescription && (
+                          <Text style={{ color: '#1D4ED8', fontSize: 11, fontWeight: '800', marginTop: 2 }}>
+                            📋 Exige Receita Médica (RX)
                           </Text>
+                        )}
+                        {pMeta.electronics?.warrantyLabel && (
+                          <Text style={{ color: '#0369A1', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
+                            🛡️ {pMeta.electronics.condition === 'REFURBISHED' ? 'Seminovo' : 'Novo'} • Garantia {pMeta.electronics.warrantyLabel}
+                          </Text>
+                        )}
+                        {pMeta.fashion?.sizes?.length > 0 && (
+                          <Text style={{ color: '#7E22CE', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
+                            Tamanhos: {pMeta.fashion.sizes.join(', ')}
+                          </Text>
+                        )}
+                        {pMeta.grocery?.unitLabel && (
+                          <Text style={{ color: '#475569', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
+                            Unidade: {pMeta.grocery.unitLabel}
+                          </Text>
+                        )}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                          <Text style={{ color: '#15803D', fontWeight: '900', fontSize: 14 }}>
+                            {Number(p.promoPriceXof || p.priceXof).toLocaleString('pt-PT')} XOF
+                          </Text>
+                          <View
+                            style={{
+                              backgroundColor: p.isAvailable ? '#DCFCE7' : '#FEE2E2',
+                              paddingHorizontal: 8,
+                              paddingVertical: 2,
+                              borderRadius: 99,
+                            }}
+                          >
+                            <Text style={{ color: p.isAvailable ? '#15803D' : '#B91C1C', fontSize: 10.5, fontWeight: '800' }}>
+                              {p.isAvailable ? 'Disponível' : 'Esgotado Hoje'}
+                            </Text>
+                          </View>
                         </View>
                       </View>
-                    </View>
-                    <View style={{ alignItems: 'flex-end', gap: 8 }}>
-                      <Switch
-                        value={!!p.isAvailable}
-                        onValueChange={() => toggleProductAvailable(p)}
-                        trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
-                        thumbColor="#FFFFFF"
-                      />
-                      <TouchableOpacity onPress={() => handleDeleteProduct(p)}>
-                        <Ionicons name="trash-outline" size={18} color="#DC2626" />
-                      </TouchableOpacity>
+                      <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                        <Switch
+                          value={!!p.isAvailable}
+                          onValueChange={() => toggleProductAvailable(p)}
+                          trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
+                          thumbColor="#FFFFFF"
+                        />
+                        <TouchableOpacity onPress={() => handleDeleteProduct(p)}>
+                          <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                        </TouchableOpacity>
+                      </View>
                     </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </ScrollView>
           )}
 
@@ -1152,11 +1566,10 @@ export function MerchantPortal() {
                 </TouchableOpacity>
               </View>
 
-              {/* Promoção de Frete Grátis da Loja */}
               <View style={styles.card}>
                 <Text style={styles.sectionHeading}>🚚 Promoção de Entrega Grátis</Text>
                 <Text style={{ color: '#64748B', fontSize: 12.5, marginBottom: 10 }}>
-                  Defina um valor mínimo de compra para oferecer entrega grátis aos clientes e aumentar o ticket médio (deixe 0 para desativar).
+                  Defina um valor mínimo de compra para oferecer entrega grátis aos clientes (deixe 0 para desativar).
                 </Text>
                 <TextInput
                   value={freeDeliveryInput}
@@ -1180,6 +1593,37 @@ export function MerchantPortal() {
           )}
         </View>
       )}
+
+      {/* Modal Fullscreen Receita Médica (Farmácia) */}
+      <Modal
+        visible={!!viewingPrescriptionUrl}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingPrescriptionUrl(null)}
+      >
+        <View style={styles.rxModalBg}>
+          <View style={styles.rxModalCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={{ color: '#0F172A', fontWeight: '900', fontSize: 16 }}>📋 Receita Médica do Cliente</Text>
+              <TouchableOpacity onPress={() => setViewingPrescriptionUrl(null)} style={styles.iconBtn}>
+                <Ionicons name="close" size={20} color="#0F172A" />
+              </TouchableOpacity>
+            </View>
+            {viewingPrescriptionUrl && (
+              <Image
+                source={{ uri: viewingPrescriptionUrl }}
+                style={{ width: '100%', height: 380, borderRadius: 12, resizeMode: 'contain', backgroundColor: '#F1F5F9' }}
+              />
+            )}
+            <TouchableOpacity
+              onPress={() => setViewingPrescriptionUrl(null)}
+              style={[styles.primaryBtn, { marginTop: 12 }]}
+            >
+              <Text style={styles.primaryBtnText}>Concluir Conferência</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1383,6 +1827,33 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 8,
   },
+  rxOrderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#93C5FD',
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 8,
+  },
+  rxThumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: '#DBEAFE' },
+  infoPillBlue: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginTop: 8,
+  },
+  serialBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+  },
   orderItemsBox: {
     marginVertical: 10,
     paddingVertical: 8,
@@ -1434,10 +1905,52 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFBEB',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
     overflow: 'hidden',
   },
   productPhotoPreview: { width: '100%', height: '100%', resizeMode: 'cover' },
+  addGalleryThumbBtn: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#94A3B8',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+  },
+  segmentBoxTitle: { color: '#0F172A', fontWeight: '900', fontSize: 12.5, marginBottom: 8 },
+  rxToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+  },
+  segChip: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+  },
+  segChipActive: { backgroundColor: '#FEF9C3', borderColor: '#FACC15' },
+  segChipText: { color: '#475569', fontSize: 12, fontWeight: '800' },
   catalogThumb: { width: 64, height: 64, borderRadius: 14 },
   catalogThumbPlaceholder: {
     width: 64,
@@ -1449,4 +1962,15 @@ const styles = StyleSheet.create({
   },
   smallBtn: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   smallBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  rxModalBg: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  rxModalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+  },
 });
