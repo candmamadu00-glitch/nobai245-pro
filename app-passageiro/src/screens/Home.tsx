@@ -1,3 +1,4 @@
+import { isLaunchPromoActive } from '../utils/promoLaunch';
 import { getVehicle3DIconAsset as resolveVehicleIcon, getVehicleTopDownIconAsset, getVehicleColorHex, resolveVehicleColorKey, VEHICLE_COLOR_OPTIONS } from '../utils/vehicleAssets';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import {
@@ -2958,6 +2959,19 @@ const handleOpenChat = () => {
 
   async function handleInitialRequestRide() {
     if (rideStatus !== 'idle') return;
+    const currentPassengerWallet = Number((user as any)?.walletBalance ?? 0);
+    if (!isLaunchPromoActive() && currentPassengerWallet < 0) {
+      const debtValue = Math.abs(Math.round(currentPassengerWallet));
+      showTopNotice(
+        'Dívida Pendente de Cancelamento 💳',
+        `Você possui um débito de ${debtValue.toLocaleString('pt-GW')} XOF referente a taxa de cancelamento. Recarregue sua carteira para quitar a dívida e voltar a pedir viagens.`,
+        [
+          { text: 'Depois', style: 'cancel' },
+          { text: 'Quitar na Carteira', onPress: () => navigation.navigate('Wallet' as never) }
+        ]
+      );
+      return;
+    }
     const needsDropoff = serviceType !== 'aluguel';
     if (!pickupCoords || (needsDropoff && (!dropoffCoords || !dropoffAddress.trim())) || !user?.id) {
       showTopNotice(
@@ -8076,3 +8090,4 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 });
+

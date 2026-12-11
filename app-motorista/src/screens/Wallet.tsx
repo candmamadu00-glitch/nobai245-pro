@@ -1,3 +1,4 @@
+import { isLaunchPromoActive } from '../utils/promoLaunch';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -441,11 +442,18 @@ export function Wallet() {
                   </TouchableOpacity>
                 </View>
 
-                {walletBalance < 1000 && (
+                {isLaunchPromoActive() && walletBalance < 1000 ? (
+                  <View style={[styles.warningBox, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
+                    <Ionicons name="gift" size={16} color="#059669" />
+                    <Text style={[styles.warningText, { color: '#065F46' }]}>
+                      Período Promocional até 05/01/2027: recarga automática garantida ao ficar online. Não é necessário recarregar agora.
+                    </Text>
+                  </View>
+                ) : walletBalance <= 0 && (
                   <View style={styles.warningBox}>
                     <Ionicons name="warning" size={16} color={theme.colors.dangerRed} />
                     <Text style={styles.warningText}>
-                      Saldo inferior a 1.000 XOF. Recarregue para ficar online e receber viagens.
+                      Saldo zerado (0 XOF). Adicione saldo para ficar online. Com saldo positivo (mesmo 1 XOF), você já recebe corridas pagas antecipadamente; para corridas em dinheiro, mantenha saldo suficiente para cobrir a comissão.
                     </Text>
                   </View>
                 )}
@@ -1211,3 +1219,5 @@ const styles = StyleSheet.create({
   copyActionBtn: { backgroundColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
   copyActionText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
 });
+
+

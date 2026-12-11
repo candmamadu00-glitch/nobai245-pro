@@ -1,3 +1,4 @@
+import { isLaunchPromoActive } from '../utils/promoLaunch';
 import { getVehicle3DIconAsset, getVehicleTopDownIconAsset } from '../utils/vehicleAssets';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -1039,6 +1040,39 @@ export function Home() {
           await connectDriverSocket();
         }
 
+        if (socket && socket.connected && driver?.id && isOnlineRef.current) {
+          const curLat = lastDriverCoordsRef.current?.latitude ?? location?.coords?.latitude;
+          const curLng = lastDriverCoordsRef.current?.longitude ?? location?.coords?.longitude;
+          const curHeading = lastDriverCoordsRef.current?.heading ?? location?.coords?.heading ?? 0;
+
+          if (typeof curLat === 'number' && typeof curLng === 'number' && curLat !== 0 && curLng !== 0) {
+            AsyncStorage.setItem(
+              '@nobai245:lastDriverCoords',
+              JSON.stringify({ latitude: curLat, longitude: curLng, heading: curHeading, speed: 0, updatedAt: Date.now() })
+            ).catch(() => {});
+
+            socket.emit('driver:online', {
+              driverId: driver.id,
+              latitude: curLat,
+              longitude: curLng,
+              lat: curLat,
+              lng: curLng,
+              heading: curHeading,
+              speed: 0,
+            });
+            socket.emit('driver:location_update', {
+              driverId: driver.id,
+              rideId: activeRideIdRef.current || undefined,
+              latitude: curLat,
+              longitude: curLng,
+              heading: curHeading,
+              speed: 0,
+            });
+          } else {
+            socket.emit('driver:online', { driverId: driver.id });
+          }
+        }
+
         if (activeRideIdRef.current) {
           try {
             const res = await api.get('/drivers/active-ride').catch(() => null);
@@ -1053,7 +1087,7 @@ export function Home() {
       }, 8000);
     }
     return () => { if (heartbeatInterval) clearInterval(heartbeatInterval); };
-  }, [isOnline, syncActiveRideWithServer]);
+  }, [isOnline, driver?.id, syncActiveRideWithServer]);
 
   useEffect(() => {
     AsyncStorage.getItem('@nobai245:driver_voice_assist')
@@ -2153,6 +2187,11 @@ export function Home() {
         }).catch(() => {});
       }
 
+      if (locationWatcherRef.current) {
+        try { (locationWatcherRef.current as any)?.remove(); } catch (_) {}
+        locationWatcherRef.current = null;
+      }
+
       locationWatcherRef.current = await Location.watchPositionAsync(
         {
           accuracy: isActive ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
@@ -2297,13 +2336,13 @@ export function Home() {
     }
 
     const currentWalletXof = Number(driver?.walletBalance ?? 0);
-    if (currentWalletXof < 1000) {
+    if (!isLaunchPromoActive() && currentWalletXof <= 0) {
       isOnlineRef.current = false;
       setIsOnline(false);
       refreshDriverProfile().catch(() => {});
       return Alert.alert(
-        'Saldo Mínimo Necessário 💳',
-        `Seu saldo atual é de ${currentWalletXof.toLocaleString('pt-GW')} XOF. É necessário ter no mínimo 1.000 XOF na carteira digital para ficar online e receber corridas.`,
+        'Saldo Necessário 💳',
+        `Seu saldo atual é de ${currentWalletXof.toLocaleString('pt-GW')} XOF. Adicione saldo à sua carteira para ficar online e cobrir comissões de corridas em dinheiro.`,
         [
           { text: 'Agora Não', style: 'cancel' },
           { text: 'Recarregar Carteira', onPress: () => navigation.navigate('Wallet') }
@@ -2311,28 +2350,71 @@ export function Home() {
       );
     }
 
-    // Resposta imediata na interface (Optimistic UI) + persistencia de sessao Online
-    AsyncStorage.setItem(STORAGE_DRIVER_ONLINE_INTENT, 'true').catch(() => {});
-    isOnlineRef.current = true;
-    setIsOnline(true);
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) {}
+    const resetOnlineStateWithAlert = (title?: string, message?: string) => {
+      AsyncStorage.setItem(STORAGE_DRIVER_ONLINE_INTENT, 'false').catch(() => {});
+      AsyncStorage.setItem('@nobai245:isOnline', 'false').catch(() => {});
+      isOnlineRef.current = false;
+      if (isMountedRef.current) setIsOnline(false);
+      if (title && message) {
+        Alert.alert(title, message);
+      }
+    };
 
     try {
+      const gpsEnabled = await Location.hasServicesEnabledAsync().catch(() => true);
+      if (!gpsEnabled) {
+        return resetOnlineStateWithAlert(
+          'GPS Desativado 📍',
+          'Ative a localização (GPS) do seu aparelho para ficar online e receber chamadas.'
+        );
+      }
+
       let fgStatus = (await Location.getForegroundPermissionsAsync()).status;
       if (fgStatus !== 'granted') {
         fgStatus = (await Location.requestForegroundPermissionsAsync()).status;
       }
       if (fgStatus !== 'granted') {
-        isOnlineRef.current = false;
-        if (isMountedRef.current) setIsOnline(false);
-        return Alert.alert('Permissão Necessária 📍', 'Permita o acesso à localização para ficar online.');
+        return resetOnlineStateWithAlert(
+          'Permissão Necessária 📍',
+          'Permita o acesso à localização para ficar online.'
+        );
       }
 
-      const socketPromise = connectDriverSocket();
+      // Persiste intenção em ambas as chaves antes de conectar o socket
+      await Promise.all([
+        AsyncStorage.setItem(STORAGE_DRIVER_ONLINE_INTENT, 'true').catch(() => {}),
+        AsyncStorage.setItem('@nobai245:isOnline', 'true').catch(() => {}),
+      ]);
+      isOnlineRef.current = true;
+      setIsOnline(true);
+      try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) {}
 
-      let currentLoc = await Location.getLastKnownPositionAsync().catch(() => null);
+      // Inicia conexão do socket em paralelo sem bloquear o GPS
+      const socketConnectPromise = (async () => {
+        await connectDriverSocket();
+        if (socket.connected) return true;
+        return new Promise<boolean>((resolve) => {
+          let done = false;
+          const finish = (ok: boolean) => {
+            if (done) return;
+            done = true;
+            clearTimeout(t);
+            socket.off('connect', onConn);
+            resolve(ok);
+          };
+          const onConn = () => finish(true);
+          const t = setTimeout(() => finish(socket.connected), 4500);
+          socket.once('connect', onConn);
+        });
+      })();
+
+      // Busca localização rápida com timeout máximo de 4s para nunca travar o botão
+      let currentLoc = await Location.getLastKnownPositionAsync({ maxAge: 120000 }).catch(() => null);
       if (!currentLoc) {
-        currentLoc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+        currentLoc = await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+        ]);
       }
       if (!currentLoc && location) {
         currentLoc = location;
@@ -2343,9 +2425,10 @@ export function Home() {
       const isMocked = Boolean(currentLoc?.mocked || (currentLoc?.coords as any)?.mocked);
 
       if (isMocked && !__DEV__ && !ALLOW_MOCK_GPS_FOR_TESTING) {
-        isOnlineRef.current = false;
-        if (isMountedRef.current) setIsOnline(false);
-        return Alert.alert('GPS Simulado Detectado 🚨', 'Desative o aplicativo de GPS Falso para continuar.');
+        return resetOnlineStateWithAlert(
+          'GPS Simulado Detectado 🚨',
+          'Desative o aplicativo de GPS Falso para continuar.'
+        );
       }
 
       const initialHeading =
@@ -2358,13 +2441,22 @@ export function Home() {
         longitude: resolvedLng,
         heading: initialHeading,
       };
+      AsyncStorage.setItem(
+        '@nobai245:lastDriverCoords',
+        JSON.stringify({
+          latitude: resolvedLat,
+          longitude: resolvedLng,
+          heading: initialHeading,
+          speed: currentLoc?.coords?.speed || 0,
+          updatedAt: Date.now(),
+        })
+      ).catch(() => {});
+
       setSnappedCarPos({
         latitude: resolvedLat,
         longitude: resolvedLng,
         heading: initialHeading,
       });
-
-      const activeSocket = await socketPromise;
 
       if (isMountedRef.current) {
         if (currentLoc) setLocation(currentLoc);
@@ -2376,10 +2468,12 @@ export function Home() {
         }
       }
 
-      const socketToUse = (activeSocket as any) || socket;
-      if (socketToUse && isOnlineRef.current) {
+      // Aguarda handshake do socket antes de emitir presença online
+      await socketConnectPromise;
+
+      if (isOnlineRef.current && driver?.id) {
         const payload = {
-          driverId: driver?.id,
+          driverId: driver.id,
           latitude: resolvedLat,
           longitude: resolvedLng,
           lat: resolvedLat,
@@ -2390,25 +2484,37 @@ export function Home() {
 
         lastDriverOnlineEmitAt = Date.now();
         lastSocketLocationEmitAt = Date.now();
-        socketToUse.emit('driver:online', payload);
+        if (socket && socket.connected) {
+          socket.emit('driver:online', payload);
+          socket.emit('driver:location_update', {
+            driverId: driver.id,
+            latitude: resolvedLat,
+            longitude: resolvedLng,
+            heading: initialHeading,
+            speed: currentLoc?.coords?.speed || 0,
+          });
+        }
       }
 
       await startTrackingForState(rideState);
-    } catch (e) {
-      isOnlineRef.current = false;
-      if (isMountedRef.current) setIsOnline(false);
+    } catch (e: any) {
+      resetOnlineStateWithAlert(
+        'Falha ao Ficar Online ⚠️',
+        'Verifique sua conexão com a internet e o sinal de GPS e tente novamente.'
+      );
     }
   }
 
   function stopTracking() {
     AsyncStorage.setItem(STORAGE_DRIVER_ONLINE_INTENT, 'false').catch(() => {});
+    AsyncStorage.setItem('@nobai245:isOnline', 'false').catch(() => {});
     isOnlineRef.current = false;
     if (driver?.id && socket && socket.connected) {
       socket.timeout(2000).emit('driver:offline', { driverId: driver.id });
     }
     setIsOnline(false);
     if (locationWatcherRef.current) {
-      locationWatcherRef.current.remove();
+      try { (locationWatcherRef.current as any)?.remove(); } catch (_) {}
       locationWatcherRef.current = null;
     }
     stopBackgroundLocation();
@@ -3781,6 +3887,50 @@ export function Home() {
             </View>
             <Text style={styles.timerText}>Tempo restante: {timeLeft}s</Text>
 
+            {(() => {
+              const pm = String(activeOffer?.paymentMethod || 'CASH').toUpperCase();
+              const isCorp = pm === 'CORPORATE' || pm === 'CORPORATE_B2B';
+              const isPrepaid = !isCorp && pm !== 'CASH';
+              const providerLabel =
+                pm === 'ORANGE_MONEY' ? 'ORANGE MONEY' :
+                pm === 'MTN_MOMO' || pm === 'TELECEL' || pm === 'TELECEL_MOMO' ? 'TELECEL / MTN' :
+                pm === 'WALLET' ? 'CARTEIRA DIGITAL' : 'PAGO ONLINE';
+
+              if (isCorp) {
+                return (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                    <Ionicons name="briefcase" size={18} color="#2563EB" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E40AF' }}>CORRIDA CORPORATIVA (B2B) • JÁ FATURADA</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#1D4ED8' }}>NÃO cobrar dinheiro do passageiro.</Text>
+                    </View>
+                  </View>
+                );
+              }
+
+              if (isPrepaid) {
+                return (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                    <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>PAGO ANTECIPADAMENTE ({providerLabel})</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Valor já pago no app • NÃO cobrar dinheiro!</Text>
+                    </View>
+                  </View>
+                );
+              }
+
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                  <Ionicons name="cash" size={18} color="#D97706" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>PAGAMENTO EM DINHEIRO</Text>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Cobrar {formatCurrency(activeOffer?.priceXof)} XOF do passageiro ao final.</Text>
+                  </View>
+                </View>
+              );
+            })()}
+
             <View style={styles.modalPassengerRow}>
               <View style={styles.passengerPhotoContainerSm}>
                 {activeOffer?.passengerPhoto ? (
@@ -4993,3 +5143,7 @@ const styles = StyleSheet.create({
 });
 
 export default Home;
+
+
+
+

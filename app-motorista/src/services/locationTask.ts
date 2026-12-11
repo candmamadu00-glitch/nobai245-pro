@@ -1,7 +1,12 @@
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { socket } from './socket';
+import {
+  socket,
+  connectDriverSocket,
+  saveDriverLastCoords,
+  isDriverOnlineIntended,
+} from './socket';
 import { storage } from './storage';
 
 export const BACKGROUND_LOCATION_TASK = 'BACKGROUND_LOCATION_TASK';
@@ -15,10 +20,11 @@ let cachedToken: string | null = null;
 let cachedRideId: string | undefined = undefined;
 let lastCacheUpdate = 0;
 let lastBgLocationEmitAt = 0;
+let lastBgOnlineHeartbeatAt = 0;
 
 const refreshCache = async () => {
   const now = Date.now();
-  if (now - lastCacheUpdate > 60000 || !cachedDriverId) {
+  if (now - lastCacheUpdate > 30000 || !cachedDriverId) {
     const driver = await storage.getDriver();
     cachedToken = await storage.getAccessToken();
     cachedDriverId = driver?.id || null;
@@ -36,6 +42,13 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
 
   if (location) {
     try {
+      await saveDriverLastCoords({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        heading: location.coords.heading || 0,
+        speed: location.coords.speed || 0,
+      });
+
       await refreshCache();
       if (!cachedDriverId) return;
 
@@ -56,7 +69,6 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
             if (typeof m.phase === 'string') {
               bgPhase = m.phase;
             }
-            // Se o motorista se moveu enquanto usa Google Maps/Waze em primeiro plano, ajusta proporcionalmente
             if (
               typeof m.targetLat === 'number' &&
               typeof m.targetLng === 'number' &&
@@ -126,10 +138,27 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
       };
 
       const nowBg = Date.now();
+      if (!socket.connected) {
+        connectDriverSocket().catch(() => {});
+      }
+
       if (nowBg - lastBgLocationEmitAt >= 3000) {
         lastBgLocationEmitAt = nowBg;
         if (socket.connected) {
           socket.emit('driver:location_update', payload);
+          const wantsOnline = await isDriverOnlineIntended();
+          if (wantsOnline && nowBg - lastBgOnlineHeartbeatAt >= 12000) {
+            lastBgOnlineHeartbeatAt = nowBg;
+            socket.emit('driver:online', {
+              driverId: cachedDriverId,
+              latitude: location.coords.latitude,
+              longitude: location.coords.longitude,
+              lat: location.coords.latitude,
+              lng: location.coords.longitude,
+              heading: location.coords.heading || 0,
+              speed: location.coords.speed || 0,
+            });
+          }
         } else {
           sendFallbackHttp();
         }
@@ -141,34 +170,37 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
 });
 
 export const startLocationTracking = async () => {
-  const hasStarted = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
-  if (hasStarted) return;
+  try {
+    const hasStarted = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+    if (hasStarted) return;
 
-  const { status: foregroundStatus } = await Location.requestForegroundPermissionsAsync();
-  if (foregroundStatus !== 'granted') return;
+    const { status: foregroundStatus } = await Location.requestForegroundPermissionsAsync();
+    if (foregroundStatus !== 'granted') return;
+    lastCacheUpdate = 0;
 
-  const { status: backgroundStatus } = await Location.requestBackgroundPermissionsAsync();
-  if (backgroundStatus !== 'granted') return;
-
-  lastCacheUpdate = 0; 
-  await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
-    accuracy: Location.Accuracy.High,
-    timeInterval: 5000,
-    distanceInterval: 10,
-    showsBackgroundLocationIndicator: true,
-    foregroundService: {
-      notificationTitle: 'Nōbaî 245 Motorista',
-      notificationBody: 'Você está visível para receber chamadas de corridas.',
-      notificationColor: '#0E243C',
-    },
-  });
+    await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 5000,
+      distanceInterval: 5,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: 'Nô Bai 245 Motorista',
+        notificationBody: 'Você está online e visível para receber corridas.',
+        notificationColor: '#0E243C',
+      },
+    });
+  } catch (err) {
+    console.warn('⚠️ [FOREGROUND SERVICE FALLBACK]:', err);
+  }
 };
 
 export const stopLocationTracking = async () => {
-  const hasStarted = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
-  if (hasStarted) {
-    await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
-  }
+  try {
+    const hasStarted = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+    if (hasStarted) {
+      await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+    }
+  } catch {}
   cachedDriverId = null;
   cachedToken = null;
   cachedRideId = undefined;

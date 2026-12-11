@@ -1,3 +1,4 @@
+import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from '../services/promoLaunchService';
 import { blockUserPairing, getBlockedCounterpartIds } from '../services/safetyService';
 import { Request, Response } from 'express';
 import { safeRedis, getIo } from '../server';
@@ -153,6 +154,24 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    if (!isLaunchPromoActive()) {
+      const passengerRecord = await prisma.passenger.findUnique({
+        where: { id: passengerId },
+        select: { walletBalance: true }
+      }).catch(() => null);
+      const passengerBal = Number(passengerRecord?.walletBalance || 0);
+      if (passengerBal < 0) {
+        const debtAmount = Math.abs(Math.round(passengerBal));
+        res.status(402).json({
+          success: false,
+          code: 'PASSENGER_DEBT_BLOCKED',
+          debtXof: debtAmount,
+          error: `Você possui uma dívida pendente de ${debtAmount.toLocaleString('pt-GW')} XOF referente a taxa de cancelamento. Recarregue sua carteira para quitar o débito e solicitar novas viagens.`
+        });
+        return;
+      }
+    }
+
     const {
       pickupLat, pickupLng, dropoffLat, dropoffLng,
       vehicleType, serviceType = 'RIDE', paymentMethod = 'CASH', payerPhone,
@@ -279,14 +298,22 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
           },
         }).catch(() => null),
       ]);
-      const ctrlMinOnline = Math.max(1000, Number((ctrlSysCfg as any)?.minDriverBalanceXof ?? 0));
       const ctrlCommRate = Number(ctrlTariff?.commissionRate ?? (ctrlSysCfg as any)?.defaultCommissionRate ?? 15);
       const ctrlEstimatedFee = Math.round((Number(result.ride.priceXof || 0) * ctrlCommRate) / 100);
-      const ctrlMinRequired = result.ride.paymentMethod === 'CASH'
-        ? Math.max(ctrlMinOnline, ctrlEstimatedFee)
-        : ctrlMinOnline;
+      const ctrlMinRequired = isLaunchPromoActive()
+        ? Math.max(1000, ctrlEstimatedFee)
+        : (result.ride.paymentMethod === 'CASH' ? Math.max(1, ctrlEstimatedFee) : 1);
 
       const blockedDriverIds = await getBlockedCounterpartIds(passengerId);
+      const promoLaunchOn = isLaunchPromoActive();
+      if (promoLaunchOn) {
+        for (const d of availableDrivers) {
+          if (!blockedDriverIds.has(d.id) && Number(d.walletBalance || 0) < ctrlMinRequired) {
+            const topUp = await ensureDriverLaunchPromoTopUp(d.id, ctrlMinRequired).catch(() => null);
+            if (topUp) (d as any).walletBalance = topUp.walletBalance;
+          }
+        }
+      }
       const nearbyDrivers = availableDrivers.filter(d => {
         if (blockedDriverIds.has(d.id)) return false;
         if (d.lastLat === null || d.lastLng === null) return false;
@@ -1020,3 +1047,5 @@ export const getRidePaymentStatus = async (req: Request, res: Response): Promise
     res.status(500).json({ success: false, error: 'Erro ao verificar status do pagamento.' });
   }
 };
+
+

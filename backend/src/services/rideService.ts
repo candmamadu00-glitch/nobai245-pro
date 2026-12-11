@@ -1,3 +1,4 @@
+import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from './promoLaunchService';
 import { findDgvttOfficialFare } from './dgvttTariffTable';
 import {
   VehicleType,
@@ -138,13 +139,11 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
         },
       }).catch(() => null),
     ]);
-    const configuredMin = Number((sysCfg as any)?.minDriverBalanceXof ?? 0);
-    const dynamicMinCashBalance = Math.max(MIN_DRIVER_BALANCE_FOR_ONLINE, configuredMin);
     const dispatchCommRate = Number(dispatchTariff?.commissionRate ?? (sysCfg as any)?.defaultCommissionRate ?? 15);
     const estimatedPlatformFee = Math.round((Number(ride.priceXof || 0) * dispatchCommRate) / 100);
-    const minRequiredForThisRide = ride.paymentMethod === PaymentMethod.CASH
-      ? Math.max(dynamicMinCashBalance, estimatedPlatformFee)
-      : dynamicMinCashBalance;
+    const minRequiredForThisRide = isLaunchPromoActive()
+      ? Math.max(MIN_DRIVER_BALANCE_FOR_ONLINE, estimatedPlatformFee)
+      : (ride.paymentMethod === PaymentMethod.CASH ? Math.max(1, estimatedPlatformFee) : 1);
     const blockExpiredDocs = Boolean((sysCfg as any)?.autoBlockExpiredDocs ?? false);
 
     const qualifiedDrivers: Array<any> = [];
@@ -153,7 +152,11 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
       if (alreadyNotifiedIds.has(driver.id)) continue;
       if (!driver.isAvailable || driver.currentRideId) continue;
 
-      const driverBal = Number(driver.walletBalance || 0);
+      let driverBal = Number(driver.walletBalance || 0);
+      if (driverBal < minRequiredForThisRide && isLaunchPromoActive()) {
+        const promoRes = await ensureDriverLaunchPromoTopUp(driver.id, minRequiredForThisRide).catch(() => null);
+        if (promoRes) driverBal = promoRes.walletBalance;
+      }
       if (driverBal < minRequiredForThisRide) continue;
 
       if (blockExpiredDocs) {
@@ -878,18 +881,29 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
   const acceptCommRate = Number(acceptTariff?.commissionRate ?? (acceptSysCfg as any)?.defaultCommissionRate ?? 15);
   const requiredCommissionFee = Math.round((Number(ride.priceXof || 0) * acceptCommRate) / 100);
 
-  if (currentBalance < minOnlineReq) {
+  let effectiveAcceptBalance = currentBalance;
+  const promoAcceptActive = isLaunchPromoActive();
+  const acceptTargetReq = promoAcceptActive
+    ? Math.max(minOnlineReq, requiredCommissionFee)
+    : (ride.paymentMethod === PaymentMethod.CASH ? Math.max(1, requiredCommissionFee) : 1);
+
+  if (effectiveAcceptBalance < acceptTargetReq && promoAcceptActive) {
+    const promoAccept = await ensureDriverLaunchPromoTopUp(driverId, acceptTargetReq).catch(() => null);
+    if (promoAccept) effectiveAcceptBalance = promoAccept.walletBalance;
+  }
+
+  if (effectiveAcceptBalance <= 0) {
     await prisma.driver.update({
       where: { id: driverId },
       data: { isOnline: false, isAvailable: false }
     }).catch(() => null);
-    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Motorista ${driverId} abaixo de ${minOnlineReq} XOF (${currentBalance} XOF) — desconectado automaticamente.`);
-    throw new Error(`INSUFFICIENT_DRIVER_BALANCE: Seu saldo (${currentBalance.toLocaleString('pt-GW')} XOF) está abaixo do mínimo de ${minOnlineReq.toLocaleString('pt-GW')} XOF para operar. Recarregue sua carteira.`);
+    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Motorista ${driverId} com saldo zerado (${effectiveAcceptBalance} XOF) — desconectado automaticamente.`);
+    throw new Error(`INSUFFICIENT_DRIVER_BALANCE: Seu saldo está zerado (${effectiveAcceptBalance.toLocaleString('pt-GW')} XOF). Recarregue sua carteira para continuar operando.`);
   }
 
-  if (ride.paymentMethod === PaymentMethod.CASH && currentBalance < requiredCommissionFee) {
-    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Motorista ${driverId} sem saldo para cobrir a comissão (${currentBalance} XOF < ${requiredCommissionFee} XOF)`);
-    throw new Error(`INSUFFICIENT_DRIVER_BALANCE: Seu saldo (${currentBalance.toLocaleString('pt-GW')} XOF) não cobre a taxa administrativa desta corrida (${requiredCommissionFee.toLocaleString('pt-GW')} XOF). Recarregue sua carteira.`);
+  if (ride.paymentMethod === PaymentMethod.CASH && effectiveAcceptBalance < requiredCommissionFee) {
+    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Motorista ${driverId} sem saldo para cobrir a comissão (${effectiveAcceptBalance} XOF < ${requiredCommissionFee} XOF)`);
+    throw new Error(`INSUFFICIENT_DRIVER_BALANCE: Seu saldo (${effectiveAcceptBalance.toLocaleString('pt-GW')} XOF) não cobre a comissão desta corrida em dinheiro (${requiredCommissionFee.toLocaleString('pt-GW')} XOF). Recarregue sua carteira ou aceite corridas pagas antecipadamente.`);
   }
 
   const targetStatus: RideStatus = RideStatus.ACCEPTED;
@@ -1426,7 +1440,29 @@ export async function finalizeRideAndCharge(
         ? currentDriverBalance
         : (currentDriverBalance - platformFee);
 
-    const shouldStayOnline = finalDriverBalance >= MIN_DRIVER_BALANCE_FOR_ONLINE;
+    if (isLaunchPromoActive() && finalDriverBalance < MIN_DRIVER_BALANCE_FOR_ONLINE) {
+      const balanceBeforePromo = finalDriverBalance;
+      const promoReplenish = Math.ceil((MIN_DRIVER_BALANCE_FOR_ONLINE - balanceBeforePromo) * 100) / 100;
+      finalDriverBalance = Number((balanceBeforePromo + promoReplenish).toFixed(2));
+
+      await tx.transaction.create({
+        data: {
+          rideId: ride.id,
+          driverId: ride.driverId,
+          type: TransactionType.PROMO_CREDIT,
+          status: TransactionStatus.COMPLETED,
+          paymentMethod: ride.paymentMethod,
+          amount: promoReplenish,
+          balanceBefore: balanceBeforePromo,
+          balanceAfter: finalDriverBalance,
+          reference: `PROMO-AUTO-${ride.id.slice(0, 8)}-${Date.now()}`,
+          description: 'Recarga automática promocional de lançamento (Válida até 05/01/2027)'
+        }
+      });
+    }
+
+    const minBalanceToRemainOnline = isLaunchPromoActive() ? MIN_DRIVER_BALANCE_FOR_ONLINE : 1;
+    const shouldStayOnline = finalDriverBalance >= minBalanceToRemainOnline;
     wasForcedOfflineDueToBalance = !shouldStayOnline;
 
     await tx.driver.update({
@@ -2245,3 +2281,5 @@ export async function submitRatingLogic(data: {
 
   return newRating;
 }
+
+

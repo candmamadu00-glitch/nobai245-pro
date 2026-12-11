@@ -1,3 +1,4 @@
+import { isLaunchPromoActive } from '../utils/promoLaunch';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
@@ -573,8 +574,24 @@ export function Profile() {
               </View>
             )}
 
-            {/* ALERTA SINCRONIZADO DE SALDO MÍNIMO (1.000 XOF) */}
-            {walletBalance < 1000 && (
+            {/* ALERTA SINCRONIZADO DE SALDO MÍNIMO / PROMOÇÃO DE LANÇAMENTO */}
+            {isLaunchPromoActive() && walletBalance < 1000 ? (
+              <TouchableOpacity
+                style={[styles.lowBalanceCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
+                onPress={() => navigation.navigate('Wallet')}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="gift" size={22} color="#059669" />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={[styles.lowBalanceTitle, { color: '#065F46' }]}>
+                    Recarga Automática Ativa (até 05/01/2027)
+                  </Text>
+                  <Text style={[styles.lowBalanceSub, { color: '#047857' }]}>
+                    Período gratuito de lançamento: você pode ficar online e receber corridas sem precisar recarregar agora.
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ) : walletBalance <= 0 && (
               <TouchableOpacity
                 style={styles.lowBalanceCard}
                 onPress={() => navigation.navigate('Wallet')}
@@ -582,7 +599,7 @@ export function Profile() {
               >
                 <Ionicons name="warning" size={22} color="#DC2626" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.lowBalanceTitle}>{t('below_1000_xof', 'Saldo Abaixo do Mínimo (1.000 XOF)')}</Text>
+                  <Text style={styles.lowBalanceTitle}>{t('below_1000_xof', 'Saldo Zerado (0 XOF)')}</Text>
                   <Text style={styles.lowBalanceSub}>
                     Saldo atual: {formatMoney(walletBalance)} XOF. Toque para recarregar e ficar online.
                   </Text>
@@ -1457,3 +1474,5 @@ const styles = StyleSheet.create({
   languageName: { fontSize: 14, fontWeight: '700', color: '#334155', flex: 1 },
   languageNameActive: { color: '#059669', fontWeight: '800' },
 });
+
+

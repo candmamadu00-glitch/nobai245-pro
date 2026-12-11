@@ -36,7 +36,7 @@
       ],
       "googleServicesFile": "./google-services.json",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 37
+      "versionCode": 46
     },
     "web": {
       "bundler": "metro",

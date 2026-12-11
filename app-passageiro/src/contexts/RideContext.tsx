@@ -191,6 +191,7 @@ export const RideProvider = ({ children, passengerId }: { children: ReactNode; p
   }, [passengerId, resetRide, activeRide?.startOtp, activeRide?.priceXof]);
 
   const requestRide = async (ridePayload: any): Promise<boolean> => {
+
     try {
       setIsLoading(true);
       const response = await api.post('/rides/request', {
@@ -263,3 +264,4 @@ export const RideProvider = ({ children, passengerId }: { children: ReactNode; p
 export function useRide() {
   return useContext(RideContext);
 }
+

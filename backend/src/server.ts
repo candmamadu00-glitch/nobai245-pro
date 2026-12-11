@@ -1,3 +1,4 @@
+import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from './services/promoLaunchService';
 import { getBlockedCounterpartIds, blockUserPairing, reportRideCheckIncident, recalculateAllRatings } from './services/safetyService';
 import { buildAndBroadcastSos } from './controllers/AdminSosController';
 import fs from 'fs';
@@ -1656,20 +1657,37 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       return;
     }
 
-    // 🛑 TRAVA DE SEGURANÇA: Saldo mínimo de 1.000 XOF na carteira digital para ficar online
-    const sysCfgOnline = await prisma.systemConfig.findFirst().catch(() => null);
-    const MIN_REQUIRED_BALANCE = Math.max(1000, Number((sysCfgOnline as any)?.minDriverBalanceXof ?? 0));
-    const currentBalance = Number(driver.walletBalance || 0);
+    // 🛑 TRAVA DE SALDO: Promoção até 05/01/2027; após 06/01/2027 qualquer saldo > 0 XOF (mesmo 1 XOF) permite ficar online
+    const promoOnlineActive = isLaunchPromoActive();
+    const MIN_REQUIRED_BALANCE = promoOnlineActive ? 1000 : 1;
+    let currentBalance = Number(driver.walletBalance || 0);
+
+    if (promoOnlineActive && currentBalance < MIN_REQUIRED_BALANCE) {
+      const promoCheck = await ensureDriverLaunchPromoTopUp(driverId, MIN_REQUIRED_BALANCE).catch(() => null);
+      if (promoCheck && promoCheck.walletBalance >= MIN_REQUIRED_BALANCE) {
+        currentBalance = promoCheck.walletBalance;
+        if (promoCheck.toppedUp) {
+          io.to(driverId).to(`driver_${driverId}`).emit('wallet:updated', {
+            driverId,
+            walletBalance: currentBalance,
+            balance: currentBalance,
+            amount: promoCheck.amountAdded,
+            source: 'PROMO_LAUNCH',
+            message: 'Recarga automática promocional creditada (válida até 05/01/2027)!',
+          });
+        }
+      }
+    }
 
     if (currentBalance < MIN_REQUIRED_BALANCE) {
-      console.warn(`🛑 [ONLINE_DEBUG] Recusado: Motorista ${driverId} possui saldo insuficiente (${currentBalance} XOF < ${MIN_REQUIRED_BALANCE} XOF)`);
+      console.warn(`🛑 [ONLINE_DEBUG] Recusado: Motorista ${driverId} sem saldo na carteira (${currentBalance} XOF)`);
 
       await prisma.driver.update({
         where: { id: driverId },
         data: { isOnline: false, isAvailable: false }
       }).catch(() => null);
 
-      const errorMessage = `Saldo insuficiente (${currentBalance.toLocaleString('pt-GW')} XOF). É necessário ter no mínimo 1.000 XOF na carteira digital para ficar online.`;
+      const errorMessage = `Saldo zerado (${currentBalance.toLocaleString('pt-GW')} XOF). Adicione saldo à sua carteira para ficar online e cobrir comissões de corridas em dinheiro.`;
 
       socket.emit('driver:online_failed', {
         reason: 'INSUFFICIENT_BALANCE',
@@ -1780,6 +1798,23 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       return;
     }
 
+    if (!isLaunchPromoActive()) {
+      const passengerDebtCheck = await prisma.passenger.findUnique({
+        where: { id: passengerId },
+        select: { walletBalance: true }
+      }).catch(() => null);
+      const pBalance = Number(passengerDebtCheck?.walletBalance || 0);
+      if (pBalance < 0) {
+        const debtAmount = Math.abs(Math.round(pBalance));
+        socket.emit('error', {
+          code: 'PASSENGER_DEBT_BLOCKED',
+          debtXof: debtAmount,
+          message: `Você possui uma dívida pendente de ${debtAmount.toLocaleString('pt-GW')} XOF referente a taxa de cancelamento. Recarregue sua carteira para quitar o débito e solicitar novas viagens.`
+        });
+        return;
+      }
+    }
+
     const pLat = Number(rideData?.pickupLat || rideData?.originLat);
     const pLng = Number(rideData?.pickupLng || rideData?.originLng);
     const dLat = Number(rideData?.destinationLat);
@@ -1865,6 +1900,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       const driverSelectFields: any = {
         id: true,
         deviceToken: true,
+        walletBalance: true,
         isAvailable: true,
         currentRideId: true,
         lastLat: true,
@@ -1942,13 +1978,37 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         });
       }
 
+      const [dispatchSysCfgSock, dispatchTariffSock] = await Promise.all([
+        prisma.systemConfig.findFirst().catch(() => null),
+        prisma.tariffConfig.findFirst({
+          where: {
+            vehicleType: normalizedVehicleType as any,
+            ...(ride.serviceType ? { serviceType: ride.serviceType as any } : {})
+          }
+        }).catch(() => null)
+      ]);
+      const sockCommRate = Number(dispatchTariffSock?.commissionRate ?? (dispatchSysCfgSock as any)?.defaultCommissionRate ?? 15);
+      const sockEstimatedFee = Math.round((Number(ride.priceXof || 0) * sockCommRate) / 100);
+      const sockPromoActive = isLaunchPromoActive();
+      const sockMinRequired = sockPromoActive
+        ? Math.max(1000, sockEstimatedFee)
+        : (ride.paymentMethod === 'CASH' ? Math.max(1, sockEstimatedFee) : 1);
+
       const passengerBlockedIds = await getBlockedCounterpartIds(passengerId);
-      const matchingDrivers: any[] = candidateDrivers.filter((driver: any) => {
-        if (passengerBlockedIds.has(driver.id)) return false;
-        if (driver.isAvailable || !driver.currentRideId) return true;
-        const activeRidesCount = Array.isArray(driver.rides) ? driver.rides.length : 0;
-        return activeRidesCount <= 1;
-      });
+      const matchingDrivers: any[] = [];
+      for (const driver of candidateDrivers as any[]) {
+        if (passengerBlockedIds.has(driver.id)) continue;
+        const hasCapacity = driver.isAvailable || !driver.currentRideId || (Array.isArray(driver.rides) ? driver.rides.length : 0) <= 1;
+        if (!hasCapacity) continue;
+
+        let drvBal = Number(driver.walletBalance || 0);
+        if (sockPromoActive && drvBal < sockMinRequired) {
+          const topUp = await ensureDriverLaunchPromoTopUp(driver.id, sockMinRequired).catch(() => null);
+          if (topUp) drvBal = topUp.walletBalance;
+        }
+        if (drvBal < sockMinRequired) continue;
+        matchingDrivers.push(driver);
+      }
 
       console.log(`🎯 [RIDE_REQUEST_DEBUG] ${matchingDrivers.length} de ${candidateDrivers.length} motoristas qualificados aptos a receber a oferta`);
 
@@ -2904,4 +2964,6 @@ setInterval(async () => {
     console.error('⚠️ [WATCHDOG_ERR]:', err);
   }
 }, 60000);
+
+
 

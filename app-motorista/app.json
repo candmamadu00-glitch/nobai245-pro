@@ -30,7 +30,6 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "CAMERA",
         "RECORD_AUDIO",
         "FOREGROUND_SERVICE",
@@ -41,7 +40,7 @@
         "POST_NOTIFICATIONS",
         "USE_FULL_SCREEN_INTENT"
       ],
-      "versionCode": 37
+      "versionCode": 41
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -68,7 +67,7 @@
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Permita o acesso à localização para rastrear rotas durante as corridas.",
-          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
         }
       ],
