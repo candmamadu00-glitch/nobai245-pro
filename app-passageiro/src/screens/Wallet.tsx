@@ -106,6 +106,7 @@ export function Wallet() {
     }
   }, [user?.paymentAccountNumber, user?.paymentProvider, user?.phone, user?.walletBalance, updateUserContext]);
 
+
   useEffect(() => {
     isMountedRef.current = true;
     loadFinance();
