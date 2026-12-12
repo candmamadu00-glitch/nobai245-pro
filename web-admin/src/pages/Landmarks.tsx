@@ -124,7 +124,7 @@ export default function Landmarks() {
   const handleSyncBissauOsm = async () => {
     if (
       !window.confirm(
-        'Deseja sincronizar ruas, bairros e pontos de referência de Bissau a partir do OpenStreetMap?\n\nOs pontos que você já cadastrou manualmente serão mantidos intactos.'
+        'Deseja sincronizar ruas, bairros, tabancas e pontos de referência de TODA a Guiné-Bissau (OpenStreetMap + GeoNames + Wikidata)?\n\nOs pontos que você já cadastrou manualmente serão mantidos intactos.'
       )
     ) {
       return;
@@ -419,7 +419,7 @@ export default function Landmarks() {
               onClick={handleSyncBissauOsm}
               disabled={syncingOsm}
             >
-              {syncingOsm ? 'Sincronizando Bissau...' : '🌍 Importar Ruas e Pontos (OSM)'}
+              {syncingOsm ? 'Sincronizando Bissau...' : '🌍 Importar Toda Guiné-Bissau (OSM + GeoNames)'}
             </button>
             <button
               type="button"
@@ -587,3 +587,4 @@ export default function Landmarks() {
     </div>
   );
 }
+

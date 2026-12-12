@@ -1,4 +1,5 @@
 import https from 'https';
+import zlib from 'zlib';
 import { prisma } from '../config/prisma';
 import { encodeShortPlusCode } from '../utils/plusCode';
 
@@ -7,16 +8,48 @@ export interface OsmImportSummary {
   importedNeighborhoods: number;
   importedStreets: number;
   importedPois: number;
+  importedGeoNames: number;
+  importedWikidata: number;
   skippedExisting: number;
   totalProcessed: number;
 }
 
-const BISSAU_BBOX = '11.78,-15.68,11.95,-15.52';
+// Perímetro completo da Guiné-Bissau (Continental + Arquipélago dos Bijagós)
+const GUINEA_BISSAU_BBOX = '10.85,-16.75,12.69,-13.62';
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter'
 ];
+
+const GEONAMES_GW_ZIP_URL = 'https://download.geonames.org/export/dump/GW.zip';
+const WIKIDATA_SPARQL_URL = 'https://query.wikidata.org/sparql';
+
+const REGIONAL_CENTERS: Array<{ region: string; city: string; lat: number; lng: number }> = [
+  { region: 'Bissau', city: 'Bissau', lat: 11.8636, lng: -15.5977 },
+  { region: 'Biombo', city: 'Quinhamel', lat: 11.8869, lng: -15.8556 },
+  { region: 'Cacheu', city: 'Canchungo', lat: 12.0672, lng: -16.0333 },
+  { region: 'São Domingos', city: 'São Domingos', lat: 12.4019, lng: -16.2006 },
+  { region: 'Oio', city: 'Mansôa', lat: 12.0733, lng: -15.3189 },
+  { region: 'Farim', city: 'Farim', lat: 12.4839, lng: -15.2217 },
+  { region: 'Bafatá', city: 'Bafatá', lat: 12.1658, lng: -14.6617 },
+  { region: 'Gabú', city: 'Gabú', lat: 12.2800, lng: -14.2222 },
+  { region: 'Quinara', city: 'Buba', lat: 11.5889, lng: -14.9958 },
+  { region: 'Tombali', city: 'Catió', lat: 11.2850, lng: -15.2547 },
+  { region: 'Bolama / Bijagós', city: 'Bubaque', lat: 11.2833, lng: -15.8333 }
+];
+
+const GEONAMES_ADMIN1_MAP: Record<string, string> = {
+  '01': 'Bafatá',
+  '02': 'Buba',
+  '04': 'Mansôa',
+  '05': 'Bubaque',
+  '06': 'Canchungo',
+  '07': 'Catió',
+  '10': 'Gabú',
+  '11': 'Bissau',
+  '12': 'Quinhamel'
+};
 
 function normalizeKey(value: string): string {
   return String(value || '')
@@ -39,48 +72,108 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
   return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function postOverpassQuery(endpointUrl: string, query: string): Promise<any> {
+function inferCityByCoords(lat: number, lng: number): string {
+  let best = REGIONAL_CENTERS[0];
+  let bestDist = Infinity;
+  for (const rc of REGIONAL_CENTERS) {
+    const d = haversineMeters(lat, lng, rc.lat, rc.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      best = rc;
+    }
+  }
+  return best.city;
+}
+
+function httpRequestBuffer(
+  urlStr: string,
+  options: { method?: 'GET' | 'POST'; body?: string; headers?: Record<string, string>; timeoutMs?: number } = {},
+  redirectsLeft = 4
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const body = `data=${encodeURIComponent(query)}`;
-    const parsedUrl = new URL(endpointUrl);
+    const parsed = new URL(urlStr);
+    const bodyBuf = options.body ? Buffer.from(options.body, 'utf8') : null;
 
     const req = https.request(
       {
-        hostname: parsedUrl.hostname,
-        path: parsedUrl.pathname + parsedUrl.search,
-        method: 'POST',
+        hostname: parsed.hostname,
+        path: parsed.pathname + parsed.search,
+        method: options.method || 'GET',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Content-Length': Buffer.byteLength(body),
-          'User-Agent': 'Nobai245-GeoImporter/1.0 (Bissau Mobility Platform)'
+          'User-Agent': 'Nobai245-GeoImporter/2.0 (https://nobai245.com; Bissau Mobility)',
+          ...(bodyBuf ? { 'Content-Length': bodyBuf.length } : {}),
+          ...(options.headers || {})
         },
-        timeout: 55000
+        timeout: options.timeoutMs || 65000
       },
       (res) => {
-        let data = '';
-        res.on('data', (chunk) => {
-          data += chunk;
-        });
+        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
+          const nextUrl = new URL(res.headers.location, urlStr).toString();
+          res.resume();
+          return resolve(httpRequestBuffer(nextUrl, options, redirectsLeft - 1));
+        }
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
         res.on('end', () => {
+          const full = Buffer.concat(chunks);
           if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
-            return reject(new Error(`HTTP ${res.statusCode} em ${endpointUrl}`));
+            return reject(new Error(`HTTP ${res.statusCode} em ${urlStr}`));
           }
-          try {
-            resolve(JSON.parse(data));
-          } catch (err) {
-            reject(err);
-          }
+          resolve(full);
         });
       }
     );
 
     req.on('error', reject);
-    req.on('timeout', () => {
-      req.destroy(new Error(`Timeout em ${endpointUrl}`));
-    });
-    req.write(body);
+    req.on('timeout', () => req.destroy(new Error(`Timeout em ${urlStr}`)));
+    if (bodyBuf) req.write(bodyBuf);
     req.end();
   });
+}
+
+function extractFirstTxtFromZip(zipBuf: Buffer): string {
+  // Localiza End of Central Directory (0x06054b50)
+  let eocdOffset = -1;
+  for (let i = zipBuf.length - 22; i >= Math.max(0, zipBuf.length - 65557); i--) {
+    if (zipBuf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error('Arquivo ZIP inválido (EOCD não encontrado).');
+  }
+
+  const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
+  let cursor = cdOffset;
+
+  while (cursor + 46 <= zipBuf.length && zipBuf.readUInt32LE(cursor) === 0x02014b50) {
+    const compressionMethod = zipBuf.readUInt16LE(cursor + 10);
+    const compressedSize = zipBuf.readUInt32LE(cursor + 20);
+    const fileNameLen = zipBuf.readUInt16LE(cursor + 28);
+    const extraLen = zipBuf.readUInt16LE(cursor + 30);
+    const commentLen = zipBuf.readUInt16LE(cursor + 32);
+    const localHeaderOffset = zipBuf.readUInt32LE(cursor + 42);
+    const fileName = zipBuf.slice(cursor + 46, cursor + 46 + fileNameLen).toString('utf8');
+
+    if (fileName.endsWith('.txt') && !fileName.toLowerCase().includes('readme')) {
+      const localFileNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
+      const localExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + localFileNameLen + localExtraLen;
+      const compressedData = zipBuf.slice(dataStart, dataStart + compressedSize);
+
+      if (compressionMethod === 8) {
+        return zlib.inflateRawSync(compressedData).toString('utf8');
+      }
+      if (compressionMethod === 0) {
+        return compressedData.toString('utf8');
+      }
+    }
+
+    cursor += 46 + fileNameLen + extraLen + commentLen;
+  }
+
+  throw new Error('Nenhum arquivo .txt encontrado dentro de GW.zip.');
 }
 
 function mapPoiCategoryPt(tags: Record<string, string>): string {
@@ -90,6 +183,10 @@ function mapPoiCategoryPt(tags: Record<string, string>): string {
   const tourism = tags.tourism || '';
   const office = tags.office || '';
   const aeroway = tags.aeroway || '';
+  const leisure = tags.leisure || '';
+  const historic = tags.historic || '';
+  const manMade = tags.man_made || '';
+  const craft = tags.craft || '';
   const publicTransport = tags.public_transport || '';
 
   if (amenity === 'hospital' || amenity === 'clinic' || healthcare) return 'Hospital / Centro de Saúde';
@@ -104,57 +201,25 @@ function mapPoiCategoryPt(tags: Record<string, string>): string {
   if (amenity === 'fuel') return 'Bomba de Combustível';
   if (amenity === 'bank' || amenity === 'atm') return 'Banco / Caixa';
   if (amenity === 'restaurant' || amenity === 'cafe' || amenity === 'fast_food' || amenity === 'bar') return 'Restaurante / Café';
-  if (tourism === 'hotel' || tourism === 'guest_house' || tourism === 'hostel') return 'Hotel / Residencial';
+  if (tourism === 'hotel' || tourism === 'guest_house' || tourism === 'hostel' || tourism === 'resort') return 'Hotel / Residencial';
   if (office === 'government' || office === 'diplomatic' || amenity === 'embassy' || amenity === 'townhall' || amenity === 'police') {
     return 'Instituição / Órgão Público';
   }
-  if (aeroway) return 'Aeroporto / Terminal Aéreo';
-  if (publicTransport || amenity === 'bus_station' || amenity === 'ferry_terminal') return 'Terminal / Paragem';
+  if (aeroway) return 'Aeroporto / Aeródromo';
+  if (publicTransport || amenity === 'bus_station' || amenity === 'ferry_terminal' || tags.highway === 'bus_stop' || manMade === 'pier') {
+    return 'Terminal / Porto / Paragem';
+  }
+  if (leisure) return 'Estádio / Lazer / Praça';
+  if (historic) return 'Monumento / Património Histórico';
+  if (craft) return 'Oficina / Padaria / Serviço';
   if (shop) return 'Comércio / Loja';
-  return 'Ponto de Referência • Bissau';
+  return 'Ponto de Referência • Guiné-Bissau';
 }
 
 export async function importBissauFromOsm(): Promise<OsmImportSummary> {
-  const overpassQuery = `
-[out:json][timeout:45];
-(
-  node["place"~"^(suburb|neighbourhood|quarter|village|town|hamlet)$"]["name"](${BISSAU_BBOX});
-  way["place"~"^(suburb|neighbourhood|quarter|village|town|hamlet)$"]["name"](${BISSAU_BBOX});
-  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"]["name"](${BISSAU_BBOX});
-  node["name"]["amenity"](${BISSAU_BBOX});
-  way["name"]["amenity"](${BISSAU_BBOX});
-  node["name"]["shop"](${BISSAU_BBOX});
-  way["name"]["shop"](${BISSAU_BBOX});
-  node["name"]["tourism"](${BISSAU_BBOX});
-  way["name"]["tourism"](${BISSAU_BBOX});
-  node["name"]["healthcare"](${BISSAU_BBOX});
-  way["name"]["healthcare"](${BISSAU_BBOX});
-  node["name"]["office"](${BISSAU_BBOX});
-  way["name"]["office"](${BISSAU_BBOX});
-  node["name"]["aeroway"](${BISSAU_BBOX});
-  way["name"]["aeroway"](${BISSAU_BBOX});
-);
-out center;
-`;
-
-  let osmData: any = null;
-  let lastErr: any = null;
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      osmData = await postOverpassQuery(endpoint, overpassQuery);
-      if (osmData && Array.isArray(osmData.elements)) break;
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-
-  if (!osmData || !Array.isArray(osmData.elements)) {
-    throw new Error(`Falha ao consultar OpenStreetMap: ${lastErr?.message || 'sem resposta'}`);
-  }
-
-  // 1. Carrega bairros e pontos já existentes para garantir 100% de idempotência
+  // 1. Carrega bairros/localidades e pontos já existentes (100% idempotente)
   const existingNeighborhoods = await prisma.neighborhood.findMany();
-  const neighborhoodByNorm = new Map<string, { id: string; name: string; centerLat: number | null; centerLng: number | null }>();
+  const neighborhoodByNorm = new Map<string, { id: string; name: string; city: string; centerLat: number | null; centerLng: number | null }>();
   for (const nb of existingNeighborhoods) {
     neighborhoodByNorm.set(normalizeKey(nb.name), nb);
   }
@@ -175,7 +240,7 @@ out center;
     if (!norm) return true;
     for (const item of existingPlaceIndex) {
       if (item.normName === norm && item.neighborhoodId === neighborhoodId) return true;
-      if (item.normName === norm && haversineMeters(item.lat, item.lng, lat, lng) < 120) return true;
+      if (item.normName === norm && haversineMeters(item.lat, item.lng, lat, lng) < 160) return true;
     }
     return false;
   };
@@ -183,34 +248,24 @@ out center;
   let importedNeighborhoods = 0;
   let importedStreets = 0;
   let importedPois = 0;
+  let importedGeoNames = 0;
+  let importedWikidata = 0;
   let skippedExisting = 0;
+  let totalProcessed = 0;
 
-  const getCoords = (el: any): { lat: number; lng: number } | null => {
-    const lat = Number(el?.lat ?? el?.center?.lat);
-    const lng = Number(el?.lon ?? el?.center?.lon);
-    if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
-    return { lat, lng };
-  };
-
-  // 2. Processa Bairros primeiro
-  for (const el of osmData.elements) {
-    const tags = el?.tags || {};
-    if (!tags.place || !tags.name) continue;
-    const coords = getCoords(el);
-    if (!coords) continue;
-
-    const rawName = String(tags.name).trim().slice(0, 95);
-    const norm = normalizeKey(rawName);
-    if (!norm) continue;
+  const ensureNeighborhood = async (rawName: string, lat: number, lng: number, explicitCity?: string) => {
+    const cleanName = String(rawName || '').trim().slice(0, 95);
+    const norm = normalizeKey(cleanName);
+    const resolvedCity = (explicitCity || inferCityByCoords(lat, lng)).slice(0, 48);
 
     let nb = neighborhoodByNorm.get(norm);
     if (!nb) {
       nb = await prisma.neighborhood.create({
         data: {
-          name: rawName,
-          city: 'Bissau',
-          centerLat: coords.lat,
-          centerLng: coords.lng
+          name: cleanName,
+          city: resolvedCity,
+          centerLat: lat,
+          centerLng: lng
         }
       });
       neighborhoodByNorm.set(norm, nb);
@@ -218,45 +273,21 @@ out center;
     } else if (!nb.centerLat || !nb.centerLng) {
       nb = await prisma.neighborhood.update({
         where: { id: nb.id },
-        data: { centerLat: coords.lat, centerLng: coords.lng }
+        data: { centerLat: lat, centerLng: lng }
       });
       neighborhoodByNorm.set(norm, nb);
     }
+    return nb;
+  };
 
-    if (!isDuplicatePlace(rawName, nb.id, coords.lat, coords.lng)) {
-      const shortCode = encodeShortPlusCode(coords.lat, coords.lng);
-      await prisma.customPlace.create({
-        data: {
-          neighborhoodId: nb.id,
-          name: rawName,
-          popularName: `Bairro ${rawName}`,
-          referenceNotes: `Centro do Bairro • Plus Code ${shortCode}`,
-          latitude: coords.lat,
-          longitude: coords.lng,
-          searchKeywords: [rawName.toLowerCase(), 'bairro', 'bissau', shortCode.toLowerCase()]
-        }
-      });
-      existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: coords.lat, lng: coords.lng });
-    }
-  }
+  let defaultNeighborhood = await ensureNeighborhood('Bissau Centro', 11.8636, -15.5977, 'Bissau');
 
-  // Garante bairro padrão "Bissau Centro" caso algum ponto fique fora dos polígonos
-  let defaultNeighborhood = neighborhoodByNorm.get('bissau centro') || neighborhoodByNorm.get('centro');
-  if (!defaultNeighborhood) {
-    defaultNeighborhood = await prisma.neighborhood.upsert({
-      where: { name: 'Bissau Centro' },
-      update: {},
-      create: { name: 'Bissau Centro', city: 'Bissau', centerLat: 11.8636, centerLng: -15.5977 }
-    });
-    neighborhoodByNorm.set('bissau centro', defaultNeighborhood);
-  }
-
-  const findNearestNeighborhood = (lat: number, lng: number, tagSuburb?: string) => {
+  const findNearestNeighborhood = async (lat: number, lng: number, tagSuburb?: string) => {
     if (tagSuburb) {
       const byTag = neighborhoodByNorm.get(normalizeKey(tagSuburb));
       if (byTag) return byTag;
     }
-    let best = defaultNeighborhood!;
+    let best = defaultNeighborhood;
     let bestDist = Infinity;
     for (const nb of neighborhoodByNorm.values()) {
       if (nb.centerLat == null || nb.centerLng == null) continue;
@@ -266,103 +297,332 @@ out center;
         best = nb;
       }
     }
-    return bestDist <= 6500 ? best : defaultNeighborhood!;
+    if (bestDist <= 12000) return best;
+
+    const regionalCity = inferCityByCoords(lat, lng);
+    return ensureNeighborhood(regionalCity, lat, lng, regionalCity);
   };
 
-  // 3. Agrupa segmentos de ruas pelo nome para evitar dezenas de fragmentos da mesma avenida
-  const streetsByNorm = new Map<string, { name: string; lats: number[]; lngs: number[]; suburb?: string }>();
-  for (const el of osmData.elements) {
-    const tags = el?.tags || {};
-    if (!tags.highway || !tags.name) continue;
-    const coords = getCoords(el);
-    if (!coords) continue;
+  // ============================================================================
+  // FONTE 1: OPENSTREETMAP NACIONAL (TODAS AS REGIÕES DA GUINÉ-BISSAU)
+  // ============================================================================
+  const overpassQuery = `
+[out:json][timeout:60];
+(
+  node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling)$"]["name"](${GUINEA_BISSAU_BBOX});
+  way["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality)$"]["name"](${GUINEA_BISSAU_BBOX});
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"]["name"](${GUINEA_BISSAU_BBOX});
+  node["highway"="bus_stop"]["name"](${GUINEA_BISSAU_BBOX});
+  node["name"]["amenity"](${GUINEA_BISSAU_BBOX});
+  way["name"]["amenity"](${GUINEA_BISSAU_BBOX});
+  node["name"]["shop"](${GUINEA_BISSAU_BBOX});
+  way["name"]["shop"](${GUINEA_BISSAU_BBOX});
+  node["name"]["tourism"](${GUINEA_BISSAU_BBOX});
+  way["name"]["tourism"](${GUINEA_BISSAU_BBOX});
+  node["name"]["healthcare"](${GUINEA_BISSAU_BBOX});
+  way["name"]["healthcare"](${GUINEA_BISSAU_BBOX});
+  node["name"]["office"](${GUINEA_BISSAU_BBOX});
+  way["name"]["office"](${GUINEA_BISSAU_BBOX});
+  node["name"]["aeroway"](${GUINEA_BISSAU_BBOX});
+  way["name"]["aeroway"](${GUINEA_BISSAU_BBOX});
+  node["name"]["leisure"](${GUINEA_BISSAU_BBOX});
+  way["name"]["leisure"](${GUINEA_BISSAU_BBOX});
+  node["name"]["historic"](${GUINEA_BISSAU_BBOX});
+  way["name"]["historic"](${GUINEA_BISSAU_BBOX});
+  node["name"]["man_made"](${GUINEA_BISSAU_BBOX});
+  way["name"]["man_made"](${GUINEA_BISSAU_BBOX});
+  node["name"]["craft"](${GUINEA_BISSAU_BBOX});
+  node["name"]["public_transport"](${GUINEA_BISSAU_BBOX});
+);
+out center;
+`;
 
-    const rawName = String(tags.name).trim().slice(0, 145);
-    const norm = normalizeKey(rawName);
-    if (!norm || norm.length < 3) continue;
+  let osmData: any = null;
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const buf = await httpRequestBuffer(endpoint, {
+        method: 'POST',
+        body: `data=${encodeURIComponent(overpassQuery)}`,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeoutMs: 65000
+      });
+      const parsed = JSON.parse(buf.toString('utf8'));
+      if (parsed && Array.isArray(parsed.elements)) {
+        osmData = parsed;
+        break;
+      }
+    } catch (err: any) {
+      console.warn(`⚠️ [OSM_ENDPOINT_WARN] ${endpoint}: ${err?.message || err}`);
+    }
+  }
 
-    const entry = streetsByNorm.get(norm) || {
-      name: rawName,
-      lats: [] as number[],
-      lngs: [] as number[],
-      suburb: tags['addr:suburb'] || tags['addr:neighbourhood']
+  if (osmData && Array.isArray(osmData.elements)) {
+    totalProcessed += osmData.elements.length;
+
+    const getCoords = (el: any): { lat: number; lng: number } | null => {
+      const lat = Number(el?.lat ?? el?.center?.lat);
+      const lng = Number(el?.lon ?? el?.center?.lon);
+      if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
+      return { lat, lng };
     };
-    entry.lats.push(coords.lat);
-    entry.lngs.push(coords.lng);
-    streetsByNorm.set(norm, entry);
-  }
 
-  for (const [norm, st] of streetsByNorm.entries()) {
-    const avgLat = st.lats.reduce((a, b) => a + b, 0) / st.lats.length;
-    const avgLng = st.lngs.reduce((a, b) => a + b, 0) / st.lngs.length;
-    const nb = findNearestNeighborhood(avgLat, avgLng, st.suburb);
+    // 1A. Bairros, Cidades, Vilas e Tabancas
+    for (const el of osmData.elements) {
+      const tags = el?.tags || {};
+      if (!tags.place || !tags.name) continue;
+      const coords = getCoords(el);
+      if (!coords) continue;
 
-    if (isDuplicatePlace(st.name, nb.id, avgLat, avgLng)) {
-      skippedExisting++;
-      continue;
-    }
+      const rawName = String(tags.name).trim().slice(0, 95);
+      const norm = normalizeKey(rawName);
+      if (!norm) continue;
 
-    const shortCode = encodeShortPlusCode(avgLat, avgLng);
-    await prisma.customPlace.create({
-      data: {
-        neighborhoodId: nb.id,
-        name: st.name,
-        popularName: null,
-        referenceNotes: `Via mapeada (${nb.name}) • Plus Code ${shortCode}`,
-        latitude: Number(avgLat.toFixed(6)),
-        longitude: Number(avgLng.toFixed(6)),
-        searchKeywords: [
-          st.name.toLowerCase(),
-          nb.name.toLowerCase(),
-          'rua',
-          'avenida',
-          shortCode.toLowerCase()
-        ]
+      const nb = await ensureNeighborhood(rawName, coords.lat, coords.lng);
+      if (!isDuplicatePlace(rawName, nb.id, coords.lat, coords.lng)) {
+        const shortCode = encodeShortPlusCode(coords.lat, coords.lng);
+        const placeLabel =
+          tags.place === 'city' || tags.place === 'town' ? 'Cidade / Setor' :
+          tags.place === 'village' || tags.place === 'hamlet' ? 'Tabanca / Povoação' : 'Bairro';
+
+        await prisma.customPlace.create({
+          data: {
+            neighborhoodId: nb.id,
+            name: rawName,
+            popularName: `${placeLabel} ${rawName}`,
+            referenceNotes: `${placeLabel} (${nb.city}) • Plus Code ${shortCode}`,
+            latitude: Number(coords.lat.toFixed(6)),
+            longitude: Number(coords.lng.toFixed(6)),
+            searchKeywords: [rawName.toLowerCase(), nb.city.toLowerCase(), placeLabel.toLowerCase(), 'guine-bissau', shortCode.toLowerCase()]
+          }
+        });
+        existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: coords.lat, lng: coords.lng });
       }
-    });
-    existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: avgLat, lng: avgLng });
-    importedStreets++;
-  }
-
-  // 4. Processa Pontos de Referência (Escolas, Hospitais, Mercados, Mesquitas, Igrejas, Bancos, etc.)
-  for (const el of osmData.elements) {
-    const tags = el?.tags || {};
-    if (tags.highway || tags.place || !tags.name) continue;
-    const coords = getCoords(el);
-    if (!coords) continue;
-
-    const rawName = String(tags.name).trim().slice(0, 145);
-    const norm = normalizeKey(rawName);
-    if (!norm || norm.length < 2) continue;
-
-    const nb = findNearestNeighborhood(coords.lat, coords.lng, tags['addr:suburb'] || tags['addr:neighbourhood']);
-    if (isDuplicatePlace(rawName, nb.id, coords.lat, coords.lng)) {
-      skippedExisting++;
-      continue;
     }
 
-    const categoryLabel = mapPoiCategoryPt(tags);
-    const shortCode = encodeShortPlusCode(coords.lat, coords.lng);
-    const streetHint = tags['addr:street'] ? ` • ${tags['addr:street']}` : '';
+    // 1B. Ruas e Avenidas agrupadas por nome + região
+    const streetsByKey = new Map<string, { name: string; lats: number[]; lngs: number[]; suburb?: string }>();
+    for (const el of osmData.elements) {
+      const tags = el?.tags || {};
+      if (!tags.highway || tags.highway === 'bus_stop' || !tags.name) continue;
+      const coords = getCoords(el);
+      if (!coords) continue;
 
-    await prisma.customPlace.create({
-      data: {
-        neighborhoodId: nb.id,
+      const rawName = String(tags.name).trim().slice(0, 145);
+      const norm = normalizeKey(rawName);
+      if (!norm || norm.length < 3) continue;
+
+      const cityBucket = inferCityByCoords(coords.lat, coords.lng);
+      const bucketKey = `${norm}__${normalizeKey(cityBucket)}`;
+
+      const entry = streetsByKey.get(bucketKey) || {
         name: rawName,
-        popularName: tags.alt_name ? String(tags.alt_name).trim().slice(0, 95) : null,
-        referenceNotes: `${categoryLabel}${streetHint} • Plus Code ${shortCode}`,
-        latitude: Number(coords.lat.toFixed(6)),
-        longitude: Number(coords.lng.toFixed(6)),
-        searchKeywords: [
-          rawName.toLowerCase(),
-          nb.name.toLowerCase(),
-          categoryLabel.toLowerCase(),
-          shortCode.toLowerCase()
-        ]
+        lats: [] as number[],
+        lngs: [] as number[],
+        suburb: tags['addr:suburb'] || tags['addr:neighbourhood']
+      };
+      entry.lats.push(coords.lat);
+      entry.lngs.push(coords.lng);
+      streetsByKey.set(bucketKey, entry);
+    }
+
+    for (const [, st] of streetsByKey.entries()) {
+      const avgLat = st.lats.reduce((a, b) => a + b, 0) / st.lats.length;
+      const avgLng = st.lngs.reduce((a, b) => a + b, 0) / st.lngs.length;
+      const nb = await findNearestNeighborhood(avgLat, avgLng, st.suburb);
+      const norm = normalizeKey(st.name);
+
+      if (isDuplicatePlace(st.name, nb.id, avgLat, avgLng)) {
+        skippedExisting++;
+        continue;
       }
+
+      const shortCode = encodeShortPlusCode(avgLat, avgLng);
+      await prisma.customPlace.create({
+        data: {
+          neighborhoodId: nb.id,
+          name: st.name,
+          popularName: null,
+          referenceNotes: `Via mapeada (${nb.name}, ${nb.city}) • Plus Code ${shortCode}`,
+          latitude: Number(avgLat.toFixed(6)),
+          longitude: Number(avgLng.toFixed(6)),
+          searchKeywords: [st.name.toLowerCase(), nb.name.toLowerCase(), nb.city.toLowerCase(), 'rua', 'avenida', shortCode.toLowerCase()]
+        }
+      });
+      existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: avgLat, lng: avgLng });
+      importedStreets++;
+    }
+
+    // 1C. Pontos de Referência (Escolas, Hospitais, Mercados, Paragens, Portos, etc.)
+    for (const el of osmData.elements) {
+      const tags = el?.tags || {};
+      if ((tags.highway && tags.highway !== 'bus_stop') || tags.place || !tags.name) continue;
+      const coords = getCoords(el);
+      if (!coords) continue;
+
+      const rawName = String(tags.name).trim().slice(0, 145);
+      const norm = normalizeKey(rawName);
+      if (!norm || norm.length < 2) continue;
+
+      const nb = await findNearestNeighborhood(coords.lat, coords.lng, tags['addr:suburb'] || tags['addr:neighbourhood']);
+      if (isDuplicatePlace(rawName, nb.id, coords.lat, coords.lng)) {
+        skippedExisting++;
+        continue;
+      }
+
+      const categoryLabel = mapPoiCategoryPt(tags);
+      const shortCode = encodeShortPlusCode(coords.lat, coords.lng);
+      const streetHint = tags['addr:street'] ? ` • ${tags['addr:street']}` : '';
+
+      await prisma.customPlace.create({
+        data: {
+          neighborhoodId: nb.id,
+          name: rawName,
+          popularName: tags.alt_name ? String(tags.alt_name).trim().slice(0, 95) : null,
+          referenceNotes: `${categoryLabel}${streetHint} (${nb.city}) • Plus Code ${shortCode}`,
+          latitude: Number(coords.lat.toFixed(6)),
+          longitude: Number(coords.lng.toFixed(6)),
+          searchKeywords: [rawName.toLowerCase(), nb.name.toLowerCase(), nb.city.toLowerCase(), categoryLabel.toLowerCase(), shortCode.toLowerCase()]
+        }
+      });
+      existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: coords.lat, lng: coords.lng });
+      importedPois++;
+    }
+  }
+
+  // ============================================================================
+  // FONTE 2: GEONAMES OFFICIAL GAZETTEER (GUINÉ-BISSAU - GW.ZIP)
+  // ============================================================================
+  try {
+    const zipBuf = await httpRequestBuffer(GEONAMES_GW_ZIP_URL, { timeoutMs: 45000 });
+    const tsvText = extractFirstTxtFromZip(zipBuf);
+    const lines = tsvText.split(/\r?\n/);
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const cols = line.split('\t');
+      if (cols.length < 11) continue;
+
+      totalProcessed++;
+      const rawName = String(cols[1] || '').trim().slice(0, 145);
+      const altNames = String(cols[3] || '').trim();
+      const lat = parseFloat(cols[4]);
+      const lng = parseFloat(cols[5]);
+      const featureClass = String(cols[6] || '').trim();
+      const featureCode = String(cols[7] || '').trim();
+      const admin1 = String(cols[10] || '').trim();
+
+      // Filtra localidades habitadas (P), pontos/edifícios/estações (S), áreas/parques (L) e ilhas/praias (T)
+      if (!['P', 'S', 'L', 'T'].includes(featureClass)) continue;
+      if (!rawName || rawName.length < 2 || isNaN(lat) || isNaN(lng)) continue;
+
+      const regionCity = GEONAMES_ADMIN1_MAP[admin1] || inferCityByCoords(lat, lng);
+      const nb = featureClass === 'P'
+        ? await ensureNeighborhood(rawName, lat, lng, regionCity)
+        : await findNearestNeighborhood(lat, lng, regionCity);
+
+      const norm = normalizeKey(rawName);
+      if (isDuplicatePlace(rawName, nb.id, lat, lng)) {
+        skippedExisting++;
+        continue;
+      }
+
+      const firstAlt = altNames
+        .split(',')
+        .map((s) => s.trim())
+        .find((s) => s && normalizeKey(s) !== norm && s.length <= 90) || null;
+
+      const typeDesc =
+        featureClass === 'P' ? `Localidade / Tabanca (${regionCity})` :
+        featureCode.includes('AIR') ? `Aeroporto / Pista (${regionCity})` :
+        featureCode.includes('PRT') ? `Porto / Cais (${regionCity})` :
+        featureCode.includes('ISL') ? `Ilha (${regionCity})` :
+        featureCode.includes('BCH') ? `Praia (${regionCity})` :
+        `Ponto Geográfico (${regionCity})`;
+
+      const shortCode = encodeShortPlusCode(lat, lng);
+      await prisma.customPlace.create({
+        data: {
+          neighborhoodId: nb.id,
+          name: rawName,
+          popularName: firstAlt,
+          referenceNotes: `${typeDesc} • Plus Code ${shortCode}`,
+          latitude: Number(lat.toFixed(6)),
+          longitude: Number(lng.toFixed(6)),
+          searchKeywords: [
+            rawName.toLowerCase(),
+            ...(firstAlt ? [firstAlt.toLowerCase()] : []),
+            nb.name.toLowerCase(),
+            regionCity.toLowerCase(),
+            shortCode.toLowerCase()
+          ]
+        }
+      });
+      existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat, lng });
+      importedGeoNames++;
+    }
+  } catch (geoErr: any) {
+    console.warn(`⚠️ [GEONAMES_WARN] Não foi possível sincronizar GW.zip: ${geoErr?.message || geoErr}`);
+  }
+
+  // ============================================================================
+  // FONTE 3: WIKIDATA OPEN KNOWLEDGE GRAPH (ENTIDADES DA GUINÉ-BISSAU)
+  // ============================================================================
+  try {
+    const sparql = `
+SELECT DISTINCT ?item ?itemLabel ?itemDescription ?coord WHERE {
+  ?item wdt:P17 wd:Q1007;
+        wdt:P625 ?coord.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "pt,en,fr". }
+} LIMIT 1500
+`;
+    const wdUrl = `${WIKIDATA_SPARQL_URL}?format=json&query=${encodeURIComponent(sparql)}`;
+    const wdBuf = await httpRequestBuffer(wdUrl, {
+      headers: { Accept: 'application/sparql-results+json' },
+      timeoutMs: 45000
     });
-    existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat: coords.lat, lng: coords.lng });
-    importedPois++;
+    const wdJson = JSON.parse(wdBuf.toString('utf8'));
+    const bindings = wdJson?.results?.bindings || [];
+
+    for (const row of bindings) {
+      totalProcessed++;
+      const label = String(row?.itemLabel?.value || '').trim().slice(0, 145);
+      const desc = String(row?.itemDescription?.value || '').trim().slice(0, 120);
+      const coordStr = String(row?.coord?.value || '');
+
+      if (!label || /^Q\d+$/.test(label)) continue;
+      const match = coordStr.match(/Point\(([-\d.]+)\s+([-\d.]+)\)/i);
+      if (!match) continue;
+
+      const lng = parseFloat(match[1]);
+      const lat = parseFloat(match[2]);
+      if (isNaN(lat) || isNaN(lng)) continue;
+
+      const nb = await findNearestNeighborhood(lat, lng);
+      const norm = normalizeKey(label);
+      if (isDuplicatePlace(label, nb.id, lat, lng)) {
+        skippedExisting++;
+        continue;
+      }
+
+      const shortCode = encodeShortPlusCode(lat, lng);
+      const notePrefix = desc ? `${desc} (${nb.city})` : `Referência Oficial (${nb.city})`;
+
+      await prisma.customPlace.create({
+        data: {
+          neighborhoodId: nb.id,
+          name: label,
+          popularName: null,
+          referenceNotes: `${notePrefix} • Plus Code ${shortCode}`,
+          latitude: Number(lat.toFixed(6)),
+          longitude: Number(lng.toFixed(6)),
+          searchKeywords: [label.toLowerCase(), nb.name.toLowerCase(), nb.city.toLowerCase(), shortCode.toLowerCase()]
+        }
+      });
+      existingPlaceIndex.push({ normName: norm, neighborhoodId: nb.id, lat, lng });
+      importedWikidata++;
+    }
+  } catch (wdErr: any) {
+    console.warn(`⚠️ [WIKIDATA_WARN] Não foi possível sincronizar Wikidata: ${wdErr?.message || wdErr}`);
   }
 
   return {
@@ -370,8 +630,9 @@ out center;
     importedNeighborhoods,
     importedStreets,
     importedPois,
+    importedGeoNames,
+    importedWikidata,
     skippedExisting,
-    totalProcessed: osmData.elements.length
+    totalProcessed
   };
 }
-
