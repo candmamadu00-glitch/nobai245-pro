@@ -1046,8 +1046,19 @@ const handleFullCancelAndReset = useCallback(() => {
     })
   ).current;
 
+  const [searchElapsedSec, setSearchElapsedSec] = useState(0);
+  const [notifiedDriversCount, setNotifiedDriversCount] = useState(0);
+  const [serverStageTitle, setServerStageTitle] = useState<string | null>(null);
+  const [serverStageSubtitle, setServerStageSubtitle] = useState<string | null>(null);
+
   useEffect(() => {
     if (rideStatus === 'searching') {
+      setSearchElapsedSec(0);
+      setNotifiedDriversCount(0);
+      setServerStageTitle(null);
+      setServerStageSubtitle(null);
+      setRadarRadiusKm(3.0);
+
       Animated.loop(
         Animated.timing(radarAnim, {
           toValue: 1,
@@ -1056,8 +1067,21 @@ const handleFullCancelAndReset = useCallback(() => {
           useNativeDriver: true,
         })
       ).start();
+
+      const progressTimer = setInterval(() => {
+        setSearchElapsedSec((prev) => {
+          const next = Math.min(60, prev + 1);
+          if (next === 15) setRadarRadiusKm((r) => Math.max(r, 5.5));
+          if (next === 30) setRadarRadiusKm((r) => Math.max(r, 8.5));
+          if (next === 45) setRadarRadiusKm((r) => Math.max(r, 12.0));
+          return next;
+        });
+      }, 1000);
+
+      return () => clearInterval(progressTimer);
     } else {
       radarAnim.setValue(0);
+      setSearchElapsedSec(0);
     }
   }, [rideStatus, radarAnim]);
 
@@ -2729,9 +2753,11 @@ const handleOpenChat = () => {
     socket.on('payment:refund_success', handlePaymentRefundSuccess);
     socket.on('ride:accepted', handleRideAccepted);
     socket.on('ride:radar_expanded', (data: any) => {
-      if (data?.radiusKm && isMountedRef.current) {
-        setRadarRadiusKm(Number(data.radiusKm));
-      }
+      if (!isMountedRef.current) return;
+      if (data?.radiusKm) setRadarRadiusKm(Number(data.radiusKm));
+      if (typeof data?.notifiedCount === 'number') setNotifiedDriversCount(data.notifiedCount);
+      if (data?.stageTitle) setServerStageTitle(String(data.stageTitle));
+      if (data?.stageSubtitle) setServerStageSubtitle(String(data.stageSubtitle));
     });
     socket.on('ride:arrived', handleDriverArrived);
     socket.on('ride:driver_arrived', handleDriverArrived);
@@ -4797,14 +4823,105 @@ const handleOpenChat = () => {
                   </View>
                 </View>
 
-                <Text style={styles.statusTitle}>{t('searching_drivers_title', 'Procurando motoristas próximos...')}</Text>
-                <Text style={styles.statusSub}>
-                  {radarRadiusKm >= 4.0
-                    ? 'Ampliado até 4,0 km para localizar o motorista disponível mais próximo.'
-                    : radarRadiusKm >= 3.5
-                    ? 'Ampliando busca para 3,5 km ao redor do seu ponto de partida...'
-                    : t('locating_nearest_vehicle', 'Buscando motoristas num raio inicial de 3,0 km...')}
-                </Text>
+                {(() => {
+                  const stageIndex =
+                    radarRadiusKm >= 12.0 || searchElapsedSec >= 45 ? 3 :
+                    radarRadiusKm >= 8.5 || searchElapsedSec >= 30 ? 2 :
+                    radarRadiusKm >= 5.5 || searchElapsedSec >= 15 ? 1 : 0;
+
+                  const searchStages = [
+                    {
+                      km: '3,0 km',
+                      title: 'Localizando motoristas mais próximos...',
+                      subtitle: 'Varrendo num raio de 3,0 km para o menor tempo de embarque.'
+                    },
+                    {
+                      km: '5,5 km',
+                      title: 'Expandindo área de busca...',
+                      subtitle: 'Ampliando o radar para 5,5 km ao redor do seu ponto de partida.'
+                    },
+                    {
+                      km: '8,5 km',
+                      title: 'Notificando motoristas na região...',
+                      subtitle: 'Alcançando motoristas disponíveis num raio de 8,5 km.'
+                    },
+                    {
+                      km: '12,0 km',
+                      title: 'Última varredura prioritária...',
+                      subtitle: 'Verificando motoristas disponíveis até 12,0 km de distância.'
+                    }
+                  ];
+
+                  const activeStage = searchStages[stageIndex];
+                  const progressPct = Math.min(100, Math.max(8, Math.round((searchElapsedSec / 60) * 100)));
+
+                  return (
+                    <>
+                      <Text style={styles.statusTitle}>
+                        {serverStageTitle || activeStage.title}
+                      </Text>
+                      <Text style={styles.statusSub}>
+                        {serverStageSubtitle || activeStage.subtitle}
+                      </Text>
+
+                      {/* BARRA DE PROGRESSO CONTÍNUA (60s) */}
+                      <View style={{ width: '100%', marginTop: 12 }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                          <Text style={{ color: '#CBD5E1', fontSize: 11, fontWeight: '800' }}>
+                            Etapa {stageIndex + 1} de 4 • Raio {activeStage.km}
+                          </Text>
+                          <Text style={{ color: '#FACC15', fontSize: 11, fontWeight: '800' }}>
+                            {notifiedDriversCount > 0
+                              ? `${notifiedDriversCount} motorista${notifiedDriversCount > 1 ? 's' : ''} notificado${notifiedDriversCount > 1 ? 's' : ''}`
+                              : `${searchElapsedSec}s / 60s`}
+                          </Text>
+                        </View>
+
+                        <View style={{ width: '100%', height: 6, backgroundColor: 'rgba(148, 163, 184, 0.22)', borderRadius: 999, overflow: 'hidden' }}>
+                          <View style={{ width: `${progressPct}%`, height: '100%', backgroundColor: '#EAB308', borderRadius: 999 }} />
+                        </View>
+
+                        {/* INDICADOR DE ETAPAS DE RAIO */}
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, gap: 4 }}>
+                          {searchStages.map((st, idx) => {
+                            const isDone = idx < stageIndex;
+                            const isCurrent = idx === stageIndex;
+                            return (
+                              <View
+                                key={st.km}
+                                style={{
+                                  flex: 1,
+                                  paddingVertical: 4,
+                                  borderRadius: 8,
+                                  alignItems: 'center',
+                                  backgroundColor: isCurrent
+                                    ? 'rgba(234, 179, 8, 0.2)'
+                                    : isDone
+                                    ? 'rgba(16, 185, 129, 0.16)'
+                                    : 'rgba(30, 41, 59, 0.6)',
+                                  borderWidth: 1,
+                                  borderColor: isCurrent
+                                    ? 'rgba(234, 179, 8, 0.55)'
+                                    : isDone
+                                    ? 'rgba(16, 185, 129, 0.4)'
+                                    : 'rgba(148, 163, 184, 0.15)',
+                                }}
+                              >
+                                <Text style={{
+                                  fontSize: 10,
+                                  fontWeight: '800',
+                                  color: isCurrent ? '#FACC15' : isDone ? '#34D399' : '#64748B'
+                                }}>
+                                  {isDone ? `✓ ${st.km}` : st.km}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    </>
+                  );
+                })()}
 
                 {/* RESUMO DO TRAJETO DURANTE A BUSCA */}
                 <View style={{
@@ -8090,4 +8207,5 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 });
+
 

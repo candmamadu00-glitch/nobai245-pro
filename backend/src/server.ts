@@ -1888,144 +1888,10 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         return;
       }
 
-      const DISPATCH_RADIUS_KM = 12;
-      const nearbyDriverIds = await safeRedis.geoSearch(
-        'drivers:locations',
-        { longitude: pLng, latitude: pLat },
-        { radius: DISPATCH_RADIUS_KM, unit: 'km' }
-      );
-
-      console.log(`🔍 [RIDE_REQUEST_DEBUG] Redis encontrou ${nearbyDriverIds?.length || 0} motoristas em um raio de ${DISPATCH_RADIUS_KM}km`);
-
-      const driverSelectFields: any = {
-        id: true,
-        deviceToken: true,
-        walletBalance: true,
-        isAvailable: true,
-        currentRideId: true,
-        lastLat: true,
-        lastLng: true,
-        rides: {
-          where: { status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } },
-          select: { id: true }
-        }
-      };
-
-      // 🟢 Busca primária no raio Redis + Fallback direto no PostgreSQL se o Redis estiver vazio/desatualizado
-      let candidateDrivers = (nearbyDriverIds && nearbyDriverIds.length > 0)
-        ? await prisma.driver.findMany({
-            where: {
-              id: { in: nearbyDriverIds },
-              vehicleType: normalizedVehicleType as any,
-              isOnline: true,
-              status: 'APPROVED',
-              walletBalance: { gte: 0 }
-            },
-            select: driverSelectFields
-          })
-        : [];
-
-      if (candidateDrivers.length === 0) {
-        console.warn(`⚠️ [RIDE_REQUEST_FALLBACK] Redis sem candidatos para ${normalizedVehicleType}. Consultando motoristas online no PostgreSQL (raio ${DISPATCH_RADIUS_KM}km)...`);
-        const allOnlineDrivers = await prisma.driver.findMany({
-          where: {
-            vehicleType: normalizedVehicleType as any,
-            isOnline: true,
-            status: 'APPROVED',
-            walletBalance: { gte: 0 }
-          },
-          select: driverSelectFields
-        });
-
-        candidateDrivers = allOnlineDrivers.filter((drv: any) => {
-          const dLat = Number(drv.lastLat);
-          const dLng = Number(drv.lastLng);
-          if (!isValidCoordinate(dLat, dLng)) return false;
-          const toRad = (v: number) => (v * Math.PI) / 180;
-          const dLatRad = toRad(dLat - pLat);
-          const dLngRad = toRad(dLng - pLng);
-          const a =
-            Math.sin(dLatRad / 2) * Math.sin(dLatRad / 2) +
-            Math.cos(toRad(pLat)) * Math.cos(toRad(dLat)) *
-            Math.sin(dLngRad / 2) * Math.sin(dLngRad / 2);
-          const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-          return distKm <= DISPATCH_RADIUS_KM;
-        });
-
-        for (const fallbackDrv of candidateDrivers) {
-          const fLat = Number(fallbackDrv.lastLat);
-          const fLng = Number(fallbackDrv.lastLng);
-          if (isValidCoordinate(fLat, fLng)) {
-            await safeRedis.geoAdd('drivers:locations', {
-              longitude: fLng,
-              latitude: fLat,
-              member: String((fallbackDrv as any).id)
-            }).catch(() => null);
-          }
-        }
-      }
-
-      if (candidateDrivers.length === 0 && process.env.ALLOW_REMOTE_TEST_DISPATCH === 'true') {
-        console.warn(`🧪 [REMOTE_TEST_DISPATCH] Nenhum motorista em 12km de Bissau. Buscando motoristas aprovados online para teste remoto (${normalizedVehicleType})...`);
-        candidateDrivers = await prisma.driver.findMany({
-          where: {
-            vehicleType: normalizedVehicleType as any,
-            isOnline: true,
-            status: 'APPROVED',
-            walletBalance: { gte: 0 }
-          },
-          select: driverSelectFields
-        });
-      }
-
-      const [dispatchSysCfgSock, dispatchTariffSock] = await Promise.all([
-        prisma.systemConfig.findFirst().catch(() => null),
-        prisma.tariffConfig.findFirst({
-          where: {
-            vehicleType: normalizedVehicleType as any,
-            ...(ride.serviceType ? { serviceType: ride.serviceType as any } : {})
-          }
-        }).catch(() => null)
-      ]);
-      const sockCommRate = Number(dispatchTariffSock?.commissionRate ?? (dispatchSysCfgSock as any)?.defaultCommissionRate ?? 15);
-      const sockEstimatedFee = Math.round((Number(ride.priceXof || 0) * sockCommRate) / 100);
-      const sockPromoActive = isLaunchPromoActive();
-      const sockMinRequired = sockPromoActive
-        ? Math.max(1000, sockEstimatedFee)
-        : (ride.paymentMethod === 'CASH' ? Math.max(1, sockEstimatedFee) : 1);
-
-      const passengerBlockedIds = await getBlockedCounterpartIds(passengerId);
-      const matchingDrivers: any[] = [];
-      for (const driver of candidateDrivers as any[]) {
-        if (passengerBlockedIds.has(driver.id)) continue;
-        const hasCapacity = driver.isAvailable || !driver.currentRideId || (Array.isArray(driver.rides) ? driver.rides.length : 0) <= 1;
-        if (!hasCapacity) continue;
-
-        let drvBal = Number(driver.walletBalance || 0);
-        if (sockPromoActive && drvBal < sockMinRequired) {
-          const topUp = await ensureDriverLaunchPromoTopUp(driver.id, sockMinRequired).catch(() => null);
-          if (topUp) drvBal = topUp.walletBalance;
-        }
-        if (drvBal < sockMinRequired) continue;
-        matchingDrivers.push(driver);
-      }
-
-      console.log(`🎯 [RIDE_REQUEST_DEBUG] ${matchingDrivers.length} de ${candidateDrivers.length} motoristas qualificados aptos a receber a oferta`);
-
-      if (matchingDrivers.length === 0) {
-        socket.emit('ride:no_drivers_found');
-        socket.emit('error', { message: `Nenhum motorista disponível na categoria ${normalizedVehicleType} no momento.` });
-        await cancelRideLogic(rideId, passengerId, 'PASSENGER', 'Sem motoristas qualificados');
-        return;
-      }
-
-
       const passengerInfo = await prisma.passenger.findUnique({
         where: { id: passengerId },
         select: { fullName: true, phone: true, profilePicture: true, ratingAverage: true }
       });
-
-      console.log(`📸 [FOTO_DEBUG] Foto do Passageiro montada para despacho da oferta: "${passengerInfo?.profilePicture || 'SEM_FOTO'}"`);
 
       const syncedPrice = Math.round(Number(ride.priceXof || 0));
       const syncedDistance = Number(Number(ride.distanceKm || 0).toFixed(2));
@@ -2061,33 +1927,250 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         paymentMethod: ride.paymentMethod || 'CASH'
       };
 
-      for (const d of matchingDrivers) {
-        const activeRidesCount = Array.isArray(d.rides) ? d.rides.length : 0;
-        const isQueuedOffer = activeRidesCount > 0;
+      const driverSelectFields: any = {
+        id: true,
+        deviceToken: true,
+        walletBalance: true,
+        isAvailable: true,
+        currentRideId: true,
+        lastLat: true,
+        lastLng: true,
+        rides: {
+          where: { status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] } },
+          select: { id: true }
+        }
+      };
 
-        await (prisma as any).rideOffer?.upsert({
-          where: { rideId_driverId: { rideId, driverId: d.id } },
-          update: { status: 'PENDING', expiresAt: new Date(Date.now() + 15000) },
-          create: { rideId, driverId: d.id, status: 'PENDING', expiresAt: new Date(Date.now() + 15000) }
+      const RADAR_WAVES = [
+        {
+          radiusKm: 3.0,
+          title: 'Localizando motoristas mais próximos...',
+          subtitle: 'Varrendo num raio de 3,0 km para o menor tempo de embarque.'
+        },
+        {
+          radiusKm: 5.5,
+          title: 'Expandindo área de busca...',
+          subtitle: 'Ampliando o radar para 5,5 km ao redor do seu ponto de partida.'
+        },
+        {
+          radiusKm: 8.5,
+          title: 'Notificando motoristas na região...',
+          subtitle: 'Alcançando motoristas disponíveis num raio de 8,5 km.'
+        },
+        {
+          radiusKm: 12.0,
+          title: 'Última varredura prioritária...',
+          subtitle: 'Verificando motoristas disponíveis até 12,0 km antes de concluir.'
+        }
+      ];
+
+      const notifiedDriverIds = new Set<string>();
+      const passengerBlockedIds = await getBlockedCounterpartIds(passengerId);
+
+      const calcDistKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+        const toRad = (v: number) => (v * Math.PI) / 180;
+        const dLatRad = toRad(lat2 - lat1);
+        const dLngRad = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLatRad / 2) * Math.sin(dLatRad / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLngRad / 2) * Math.sin(dLngRad / 2);
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const runDispatchWave = async (waveIndex: number): Promise<void> => {
+        const wave = RADAR_WAVES[waveIndex];
+        if (!wave) return;
+
+        const currentRide = await prisma.ride.findUnique({
+          where: { id: rideId },
+          select: { status: true, driverId: true }
         }).catch(() => null);
 
-        console.log(`📡 [RIDE_DISPATCH] Enviando evento "ride:new_request" para o motorista ID: ${d.id}`);
-
-        io.to(d.id)
-          .to(`driver_${d.id}`)
-          .to(`driver:${d.id}`)
-          .emit('ride:new_request', { ...requestPayload, isQueuedOffer });
-
-        if (d.deviceToken) {
-          sendPushNotification(
-            d.deviceToken,
-            `🚕 Nova Corrida (${ride.priceXof} XOF em Dinheiro)`,
-            `Passageiro: ${passengerInfo?.fullName || 'Passageiro'} solicitou corrida!`,
-            { type: 'NEW_RIDE_REQUEST', rideId, isQueuedOffer },
-            PUSH_CHANNELS.NEW_RIDE_ALARM
-          ).catch(() => null);
+        if (!currentRide || currentRide.status !== 'SEARCHING' || currentRide.driverId) {
+          return;
         }
-      }
+
+        const nearbyDriverIds = await safeRedis.geoSearch(
+          'drivers:locations',
+          { longitude: pLng, latitude: pLat },
+          { radius: wave.radiusKm, unit: 'km' }
+        ).catch(() => []);
+
+        let candidateDrivers = (nearbyDriverIds && nearbyDriverIds.length > 0)
+          ? await prisma.driver.findMany({
+              where: {
+                id: { in: nearbyDriverIds },
+                vehicleType: normalizedVehicleType as any,
+                isOnline: true,
+                status: 'APPROVED',
+                walletBalance: { gte: 0 }
+              },
+              select: driverSelectFields
+            })
+          : [];
+
+        if (candidateDrivers.length === 0) {
+          const allOnlineDrivers = await prisma.driver.findMany({
+            where: {
+              vehicleType: normalizedVehicleType as any,
+              isOnline: true,
+              status: 'APPROVED',
+              walletBalance: { gte: 0 }
+            },
+            select: driverSelectFields
+          });
+
+          candidateDrivers = allOnlineDrivers.filter((drv: any) => {
+            const dLat = Number(drv.lastLat);
+            const dLng = Number(drv.lastLng);
+            if (!isValidCoordinate(dLat, dLng)) return false;
+            return calcDistKm(pLat, pLng, dLat, dLng) <= wave.radiusKm;
+          });
+
+          for (const fallbackDrv of candidateDrivers) {
+            const fLat = Number(fallbackDrv.lastLat);
+            const fLng = Number(fallbackDrv.lastLng);
+            if (isValidCoordinate(fLat, fLng)) {
+              await safeRedis.geoAdd('drivers:locations', {
+                longitude: fLng,
+                latitude: fLat,
+                member: String((fallbackDrv as any).id)
+              }).catch(() => null);
+            }
+          }
+        }
+
+        if (candidateDrivers.length === 0 && process.env.ALLOW_REMOTE_TEST_DISPATCH === 'true') {
+          candidateDrivers = await prisma.driver.findMany({
+            where: {
+              vehicleType: normalizedVehicleType as any,
+              isOnline: true,
+              status: 'APPROVED',
+              walletBalance: { gte: 0 }
+            },
+            select: driverSelectFields
+          });
+        }
+
+        const [dispatchSysCfgSock, dispatchTariffSock] = await Promise.all([
+          prisma.systemConfig.findFirst().catch(() => null),
+          prisma.tariffConfig.findFirst({
+            where: {
+              vehicleType: normalizedVehicleType as any,
+              ...(ride.serviceType ? { serviceType: ride.serviceType as any } : {})
+            }
+          }).catch(() => null)
+        ]);
+        const sockCommRate = Number(dispatchTariffSock?.commissionRate ?? (dispatchSysCfgSock as any)?.defaultCommissionRate ?? 15);
+        const sockEstimatedFee = Math.round((Number(ride.priceXof || 0) * sockCommRate) / 100);
+        const sockPromoActive = isLaunchPromoActive();
+        const sockMinRequired = sockPromoActive
+          ? Math.max(1000, sockEstimatedFee)
+          : (ride.paymentMethod === 'CASH' ? Math.max(1, sockEstimatedFee) : 1);
+
+        const newlyMatched: Array<{ driver: any; distKm: number }> = [];
+        for (const driver of candidateDrivers as any[]) {
+          if (notifiedDriverIds.has(driver.id)) continue;
+          if (passengerBlockedIds.has(driver.id)) continue;
+          const hasCapacity = driver.isAvailable || !driver.currentRideId || (Array.isArray(driver.rides) ? driver.rides.length : 0) <= 1;
+          if (!hasCapacity) continue;
+
+          let drvBal = Number(driver.walletBalance || 0);
+          if (sockPromoActive && drvBal < sockMinRequired) {
+            const topUp = await ensureDriverLaunchPromoTopUp(driver.id, sockMinRequired).catch(() => null);
+            if (topUp) drvBal = topUp.walletBalance;
+          }
+          if (drvBal < sockMinRequired) continue;
+
+          const dLat = Number(driver.lastLat);
+          const dLng = Number(driver.lastLng);
+          const distKm = isValidCoordinate(dLat, dLng) ? calcDistKm(pLat, pLng, dLat, dLng) : wave.radiusKm;
+          newlyMatched.push({ driver, distKm });
+        }
+
+        newlyMatched.sort((a, b) => a.distKm - b.distKm);
+
+        const paymentPushLabel =
+          ride.paymentMethod === 'CASH' ? 'em Dinheiro' :
+          ride.paymentMethod === 'ORANGE_MONEY' ? 'Pago via Orange Money' :
+          ride.paymentMethod === 'MTN_MOMO' ? 'Pago via Telecel/MTN' : 'Pago Antecipadamente';
+
+        for (const item of newlyMatched) {
+          const d = item.driver;
+          notifiedDriverIds.add(d.id);
+          const activeRidesCount = Array.isArray(d.rides) ? d.rides.length : 0;
+          const isQueuedOffer = activeRidesCount > 0;
+
+          await (prisma as any).rideOffer?.upsert({
+            where: { rideId_driverId: { rideId, driverId: d.id } },
+            update: { status: 'PENDING', expiresAt: new Date(Date.now() + 20000) },
+            create: { rideId, driverId: d.id, status: 'PENDING', expiresAt: new Date(Date.now() + 20000) }
+          }).catch(() => null);
+
+          io.to(d.id)
+            .to(`driver_${d.id}`)
+            .to(`driver:${d.id}`)
+            .emit('ride:new_request', { ...requestPayload, isQueuedOffer });
+
+          if (d.deviceToken) {
+            sendPushNotification(
+              d.deviceToken,
+              `🚕 Nova Corrida (${syncedPrice} XOF • ${paymentPushLabel})`,
+              `Passageiro: ${passengerInfo?.fullName || 'Passageiro'} (${item.distKm.toFixed(1)} km)`,
+              { type: 'NEW_RIDE_REQUEST', rideId, isQueuedOffer },
+              PUSH_CHANNELS.NEW_RIDE_ALARM
+            ).catch(() => null);
+          }
+        }
+
+        console.log(`📡 [RADAR_WAVE_${waveIndex + 1}/4] Corrida ${rideId} | Raio ${wave.radiusKm}km | Novos: ${newlyMatched.length} | Total notificados: ${notifiedDriverIds.size}`);
+
+        io.to(rideId).to(`passenger_${passengerId}`).emit('ride:radar_expanded', {
+          rideId,
+          wave: waveIndex + 1,
+          totalWaves: RADAR_WAVES.length,
+          radiusKm: wave.radiusKm,
+          stageTitle: wave.title,
+          stageSubtitle: wave.subtitle,
+          notifiedCount: notifiedDriverIds.size,
+          elapsedSeconds: waveIndex * 15,
+          totalSeconds: 60
+        });
+      };
+
+      // Executa Onda 1 imediatamente (0s) e agenda Ondas 2 (15s), 3 (30s), 4 (45s) e encerramento (60s)
+      await runDispatchWave(0);
+
+      [1, 2, 3].forEach((waveIdx) => {
+        setTimeout(() => {
+          runDispatchWave(waveIdx).catch((err) => console.error(`❌ [RADAR_WAVE_${waveIdx + 1}_ERR]`, err));
+        }, waveIdx * 15000);
+      });
+
+      setTimeout(async () => {
+        try {
+          const checkFinal = await prisma.ride.findUnique({
+            where: { id: rideId },
+            select: { status: true, driverId: true }
+          });
+          if (checkFinal && checkFinal.status === 'SEARCHING' && !checkFinal.driverId) {
+            console.log(`⏱️ [RADAR_TIMEOUT_60S] Nenhum motorista aceitou a corrida ${rideId} após 4 ondas (até 12km).`);
+            const timeoutMsg = notifiedDriverIds.size > 0
+              ? 'Os motoristas próximos estão ocupados no momento. Tente solicitar novamente em instantes.'
+              : `Nenhum motorista disponível na categoria ${normalizedVehicleType} num raio de 12 km no momento.`;
+
+            io.to(rideId).to(`passenger_${passengerId}`).emit('ride:no_drivers_found', {
+              rideId,
+              message: timeoutMsg
+            });
+            io.to(rideId).to(`passenger_${passengerId}`).emit('error', { message: timeoutMsg });
+            await cancelRideLogic(rideId, passengerId, 'PASSENGER', 'Sem motoristas disponíveis após varredura progressiva (60s)');
+          }
+        } catch (timeoutErr) {
+          console.error('❌ [RADAR_TIMEOUT_ERR]', timeoutErr);
+        }
+      }, 60000);
     } catch (err: any) {
       console.error('❌ Erro na solicitação da corrida:', err);
       socket.emit('error', { message: 'Erro ao processar sua solicitação de corrida.' });
@@ -2964,6 +3047,7 @@ setInterval(async () => {
     console.error('⚠️ [WATCHDOG_ERR]:', err);
   }
 }, 60000);
+
 
 
 
