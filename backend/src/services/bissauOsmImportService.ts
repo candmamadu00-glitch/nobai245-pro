@@ -14,12 +14,18 @@ export interface OsmImportSummary {
   totalProcessed: number;
 }
 
-// Perímetro completo da Guiné-Bissau (Continental + Arquipélago dos Bijagós)
-const GUINEA_BISSAU_BBOX = '10.85,-16.75,12.69,-13.62';
+// 4 blocos regionais cobrindo 100% da Guiné-Bissau sem sobrecarregar o Overpass API
+const REGIONAL_OSM_BLOCKS: Array<{ name: string; bbox: string }> = [
+  { name: 'Oeste (Bissau, Biombo e Bijagós)', bbox: '10.85,-16.75,12.00,-15.45' },
+  { name: 'Norte (Cacheu, Oio e Farim)', bbox: '12.00,-16.75,12.69,-15.05' },
+  { name: 'Sul (Quinara e Tombali)', bbox: '10.85,-15.45,12.00,-14.70' },
+  { name: 'Leste (Bafatá e Gabú)', bbox: '11.45,-15.05,12.69,-13.62' }
+];
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ];
 
 const GEONAMES_GW_ZIP_URL = 'https://download.geonames.org/export/dump/GW.zip';
@@ -50,6 +56,10 @@ const GEONAMES_ADMIN1_MAP: Record<string, string> = {
   '11': 'Bissau',
   '12': 'Quinhamel'
 };
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function normalizeKey(value: string): string {
   return String(value || '')
@@ -100,11 +110,11 @@ function httpRequestBuffer(
         path: parsed.pathname + parsed.search,
         method: options.method || 'GET',
         headers: {
-          'User-Agent': 'Nobai245-GeoImporter/2.0 (https://nobai245.com; Bissau Mobility)',
+          'User-Agent': 'Nobai245-GeoImporter/2.1 (https://nobai245.com; Bissau Mobility)',
           ...(bodyBuf ? { 'Content-Length': bodyBuf.length } : {}),
           ...(options.headers || {})
         },
-        timeout: options.timeoutMs || 65000
+        timeout: options.timeoutMs || 55000
       },
       (res) => {
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
@@ -132,7 +142,6 @@ function httpRequestBuffer(
 }
 
 function extractFirstTxtFromZip(zipBuf: Buffer): string {
-  // Localiza End of Central Directory (0x06054b50)
   let eocdOffset = -1;
   for (let i = zipBuf.length - 22; i >= Math.max(0, zipBuf.length - 65557); i--) {
     if (zipBuf.readUInt32LE(i) === 0x06054b50) {
@@ -214,6 +223,78 @@ function mapPoiCategoryPt(tags: Record<string, string>): string {
   if (craft) return 'Oficina / Padaria / Serviço';
   if (shop) return 'Comércio / Loja';
   return 'Ponto de Referência • Guiné-Bissau';
+}
+
+function buildRegionalOverpassQuery(bbox: string): string {
+  return `
+[out:json][timeout:45];
+(
+  node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling)$"]["name"](${bbox});
+  way["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality)$"]["name"](${bbox});
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"]["name"](${bbox});
+  node["highway"="bus_stop"]["name"](${bbox});
+  nwr["name"]["amenity"](${bbox});
+  nwr["name"]["shop"](${bbox});
+  nwr["name"]["tourism"](${bbox});
+  nwr["name"]["healthcare"](${bbox});
+  nwr["name"]["office"](${bbox});
+  nwr["name"]["aeroway"](${bbox});
+  nwr["name"]["leisure"](${bbox});
+  nwr["name"]["historic"](${bbox});
+  nwr["name"]["man_made"](${bbox});
+  node["name"]["craft"](${bbox});
+  node["name"]["public_transport"](${bbox});
+);
+out center;
+`;
+}
+
+async function fetchAllOsmRegionalElements(): Promise<any[]> {
+  const uniqueElements = new Map<string, any>();
+
+  for (let i = 0; i < REGIONAL_OSM_BLOCKS.length; i++) {
+    const block = REGIONAL_OSM_BLOCKS[i];
+    const query = buildRegionalOverpassQuery(block.bbox);
+    let blockElements: any[] | null = null;
+
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+      try {
+        const buf = await httpRequestBuffer(endpoint, {
+          method: 'POST',
+          body: `data=${encodeURIComponent(query)}`,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          timeoutMs: 55000
+        });
+        const text = buf.toString('utf8').trim();
+        if (!text.startsWith('{')) {
+          throw new Error('Resposta não-JSON do servidor Overpass');
+        }
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.elements)) {
+          blockElements = parsed.elements;
+          console.log(`✅ [OSM_${i + 1}/4] ${block.name}: ${parsed.elements.length} elementos obtidos.`);
+          break;
+        }
+      } catch (err: any) {
+        console.warn(`⚠️ [OSM_${i + 1}/4] ${block.name} em ${endpoint}: ${err?.message || err}`);
+      }
+    }
+
+    if (blockElements) {
+      for (const el of blockElements) {
+        const uid = `${el.type || 'el'}_${el.id || Math.random()}`;
+        if (!uniqueElements.has(uid)) {
+          uniqueElements.set(uid, el);
+        }
+      }
+    }
+
+    if (i < REGIONAL_OSM_BLOCKS.length - 1) {
+      await sleep(1800);
+    }
+  }
+
+  return Array.from(uniqueElements.values());
 }
 
 export async function importBissauFromOsm(): Promise<OsmImportSummary> {
@@ -304,60 +385,12 @@ export async function importBissauFromOsm(): Promise<OsmImportSummary> {
   };
 
   // ============================================================================
-  // FONTE 1: OPENSTREETMAP NACIONAL (TODAS AS REGIÕES DA GUINÉ-BISSAU)
+  // FONTE 1: OPENSTREETMAP NACIONAL EM 4 BLOCOS REGIONAIS
   // ============================================================================
-  const overpassQuery = `
-[out:json][timeout:60];
-(
-  node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling)$"]["name"](${GUINEA_BISSAU_BBOX});
-  way["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality)$"]["name"](${GUINEA_BISSAU_BBOX});
-  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"]["name"](${GUINEA_BISSAU_BBOX});
-  node["highway"="bus_stop"]["name"](${GUINEA_BISSAU_BBOX});
-  node["name"]["amenity"](${GUINEA_BISSAU_BBOX});
-  way["name"]["amenity"](${GUINEA_BISSAU_BBOX});
-  node["name"]["shop"](${GUINEA_BISSAU_BBOX});
-  way["name"]["shop"](${GUINEA_BISSAU_BBOX});
-  node["name"]["tourism"](${GUINEA_BISSAU_BBOX});
-  way["name"]["tourism"](${GUINEA_BISSAU_BBOX});
-  node["name"]["healthcare"](${GUINEA_BISSAU_BBOX});
-  way["name"]["healthcare"](${GUINEA_BISSAU_BBOX});
-  node["name"]["office"](${GUINEA_BISSAU_BBOX});
-  way["name"]["office"](${GUINEA_BISSAU_BBOX});
-  node["name"]["aeroway"](${GUINEA_BISSAU_BBOX});
-  way["name"]["aeroway"](${GUINEA_BISSAU_BBOX});
-  node["name"]["leisure"](${GUINEA_BISSAU_BBOX});
-  way["name"]["leisure"](${GUINEA_BISSAU_BBOX});
-  node["name"]["historic"](${GUINEA_BISSAU_BBOX});
-  way["name"]["historic"](${GUINEA_BISSAU_BBOX});
-  node["name"]["man_made"](${GUINEA_BISSAU_BBOX});
-  way["name"]["man_made"](${GUINEA_BISSAU_BBOX});
-  node["name"]["craft"](${GUINEA_BISSAU_BBOX});
-  node["name"]["public_transport"](${GUINEA_BISSAU_BBOX});
-);
-out center;
-`;
+  const osmElements = await fetchAllOsmRegionalElements();
 
-  let osmData: any = null;
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const buf = await httpRequestBuffer(endpoint, {
-        method: 'POST',
-        body: `data=${encodeURIComponent(overpassQuery)}`,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        timeoutMs: 65000
-      });
-      const parsed = JSON.parse(buf.toString('utf8'));
-      if (parsed && Array.isArray(parsed.elements)) {
-        osmData = parsed;
-        break;
-      }
-    } catch (err: any) {
-      console.warn(`⚠️ [OSM_ENDPOINT_WARN] ${endpoint}: ${err?.message || err}`);
-    }
-  }
-
-  if (osmData && Array.isArray(osmData.elements)) {
-    totalProcessed += osmData.elements.length;
+  if (osmElements.length > 0) {
+    totalProcessed += osmElements.length;
 
     const getCoords = (el: any): { lat: number; lng: number } | null => {
       const lat = Number(el?.lat ?? el?.center?.lat);
@@ -367,7 +400,7 @@ out center;
     };
 
     // 1A. Bairros, Cidades, Vilas e Tabancas
-    for (const el of osmData.elements) {
+    for (const el of osmElements) {
       const tags = el?.tags || {};
       if (!tags.place || !tags.name) continue;
       const coords = getCoords(el);
@@ -401,7 +434,7 @@ out center;
 
     // 1B. Ruas e Avenidas agrupadas por nome + região
     const streetsByKey = new Map<string, { name: string; lats: number[]; lngs: number[]; suburb?: string }>();
-    for (const el of osmData.elements) {
+    for (const el of osmElements) {
       const tags = el?.tags || {};
       if (!tags.highway || tags.highway === 'bus_stop' || !tags.name) continue;
       const coords = getCoords(el);
@@ -453,7 +486,7 @@ out center;
     }
 
     // 1C. Pontos de Referência (Escolas, Hospitais, Mercados, Paragens, Portos, etc.)
-    for (const el of osmData.elements) {
+    for (const el of osmElements) {
       const tags = el?.tags || {};
       if ((tags.highway && tags.highway !== 'bus_stop') || tags.place || !tags.name) continue;
       const coords = getCoords(el);
@@ -511,7 +544,6 @@ out center;
       const featureCode = String(cols[7] || '').trim();
       const admin1 = String(cols[10] || '').trim();
 
-      // Filtra localidades habitadas (P), pontos/edifícios/estações (S), áreas/parques (L) e ilhas/praias (T)
       if (!['P', 'S', 'L', 'T'].includes(featureClass)) continue;
       if (!rawName || rawName.length < 2 || isNaN(lat) || isNaN(lng)) continue;
 
@@ -636,3 +668,4 @@ SELECT DISTINCT ?item ?itemLabel ?itemDescription ?coord WHERE {
     totalProcessed
   };
 }
+
