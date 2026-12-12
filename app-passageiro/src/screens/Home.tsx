@@ -1110,21 +1110,25 @@ const handleFullCancelAndReset = useCallback(() => {
 
     const loadAdminLandmarks = async () => {
       try {
-        const res = await api.get('/landmarks').catch(() => null);
-        const list = Array.isArray(res?.data) ? res.data : [];
-        const formatted = list.map(formatLandmark).filter((x): x is MapboxGeocodingFeature => x !== null);
-        if (formatted.length > 0 && active) {
-          setAdminLandmarks(formatted);
-          AsyncStorage.setItem('@nobai245:cached_landmarks', JSON.stringify(formatted)).catch(() => {});
-          return;
+        const cachedRaw = await AsyncStorage.getItem('@nobai245:cached_landmarks');
+        if (cachedRaw && active) {
+          const parsed = JSON.parse(cachedRaw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setAdminLandmarks(parsed.slice(0, 350));
+          }
         }
       } catch {}
 
       try {
-        const cachedRaw = await AsyncStorage.getItem('@nobai245:cached_landmarks');
-        if (cachedRaw && active) {
-          const parsed = JSON.parse(cachedRaw);
-          if (Array.isArray(parsed)) setAdminLandmarks(parsed);
+        const res = await api.get('/landmarks?limit=350', { timeout: 5000 }).catch(() => null);
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const formatted = list
+          .map(formatLandmark)
+          .filter((x): x is MapboxGeocodingFeature => x !== null)
+          .slice(0, 350);
+        if (formatted.length > 0 && active) {
+          setAdminLandmarks(formatted);
+          AsyncStorage.setItem('@nobai245:cached_landmarks', JSON.stringify(formatted)).catch(() => {});
         }
       } catch {}
     };
@@ -1702,10 +1706,22 @@ const handleOpenChat = () => {
       .toLowerCase()
       .trim();
 
-  const handleMapboxSearch = async (text: string) => {
+  let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let activeSearchAbort: AbortController | null = null;
+
+  const handleMapboxSearch = (text: string) => {
     setSearchQuery(text);
     const reqId = ++searchRequestIdRef.current;
     const cleanText = text.trim();
+
+    if (searchDebounceTimer) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
+    if (activeSearchAbort) {
+      try { activeSearchAbort.abort(); } catch {}
+      activeSearchAbort = null;
+    }
 
     if (!cleanText) {
       setSearchResults([]);
@@ -1716,11 +1732,16 @@ const handleOpenChat = () => {
     const normQuery = normalizeSearchText(cleanText);
     const tokens = normQuery.split(/\s+/).filter(Boolean);
 
-    // 1. Filtro local instantâneo (0 ms) sem acentos em todos os pontos do Admin + Bairros
-    const instantLocalMatches = allBissauPlaces.filter((place) => {
+    // 1. Filtro local instantâneo (0 ms) limitado a 15 resultados para nunca travar a tela
+    const instantLocalMatches: MapboxGeocodingFeature[] = [];
+    for (let i = 0; i < allBissauPlaces.length; i++) {
+      const place = allBissauPlaces[i];
       const normDesc = normalizeSearchText(place.description);
-      return tokens.every((tk) => normDesc.includes(tk));
-    });
+      if (tokens.every((tk) => normDesc.includes(tk))) {
+        instantLocalMatches.push(place);
+        if (instantLocalMatches.length >= 15) break;
+      }
+    }
 
     setSearchResults(instantLocalMatches);
 
@@ -1731,81 +1752,95 @@ const handleOpenChat = () => {
 
     setIsSearchingMapbox(true);
 
-    try {
-      const [response, mapboxRes] = await Promise.all([
-        api.get(`/landmarks/search?q=${encodeURIComponent(cleanText)}`, { timeout: 6000 }).catch(() => null),
-        MAPBOX_ACCESS_TOKEN
-          ? fetch(
-              `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(cleanText)}.json?country=gw&autocomplete=true&fuzzyMatch=true&limit=10&types=poi,address,neighborhood,locality,place&proximity=${passengerLocation?.coords?.longitude || BISSAU_CENTER.longitude},${passengerLocation?.coords?.latitude || BISSAU_CENTER.latitude}&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`
-            ).catch(() => null)
-          : Promise.resolve(null),
-      ]);
-
+    // 2. Debounce de 260ms: aguarda o usuário pausar a digitação antes de consultar API + Mapbox
+    searchDebounceTimer = setTimeout(async () => {
       if (reqId !== searchRequestIdRef.current) return;
 
-      let dbResults: MapboxGeocodingFeature[] = [];
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      activeSearchAbort = controller;
 
-      if (response?.data && Array.isArray(response.data)) {
-        dbResults = response.data
-          .map((item: any): MapboxGeocodingFeature | null => {
-            const mainTitle = item.displayText || item.name || item.title || item.popularName || '';
-            const subTitle = item.subtitle || item.neighborhood || item.referenceNotes || '';
+      try {
+        const [response, mapboxRes] = await Promise.all([
+          api
+            .get(`/landmarks/search?q=${encodeURIComponent(cleanText)}`, {
+              timeout: 4500,
+              ...(controller ? { signal: controller.signal } : {}),
+            })
+            .catch(() => null),
+          MAPBOX_ACCESS_TOKEN
+            ? fetch(
+                `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(cleanText)}.json?country=gw&autocomplete=true&fuzzyMatch=true&limit=8&types=poi,address,neighborhood,locality,place&proximity=${passengerLocation?.coords?.longitude || BISSAU_CENTER.longitude},${passengerLocation?.coords?.latitude || BISSAU_CENTER.latitude}&language=pt,fr&access_token=${MAPBOX_ACCESS_TOKEN}`,
+                controller ? { signal: controller.signal } : undefined
+              ).catch(() => null)
+            : Promise.resolve(null),
+        ]);
 
-            let description = mainTitle;
-            if (!item.displayText && subTitle && !mainTitle.toLowerCase().includes(subTitle.toLowerCase())) {
-              description = `${mainTitle}, ${subTitle}`;
-            }
-
-            if (!description || description.includes('undefined')) {
-              description = item.description || item.formatted_address || 'Localização';
-            }
-
-            const lat = Number(item.latitude);
-            const lng = Number(item.longitude);
-            if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
-
-            return {
-              id: `db_${item.id || `${lat}_${lng}`}`,
-              description: description.replace(/undefined/g, '').trim(),
-              latitude: lat,
-              longitude: lng,
-              isLocalBairro: true,
-            };
-          })
-          .filter((x): x is MapboxGeocodingFeature => x !== null);
-      }
-
-      let formattedMapbox: MapboxGeocodingFeature[] = [];
-      if (mapboxRes && mapboxRes.ok) {
-        const mapboxData = await mapboxRes.json();
         if (reqId !== searchRequestIdRef.current) return;
-        formattedMapbox = (mapboxData.features || []).map((item: any) => ({
-          id: item.id,
-          description: (item.place_name || item.text || 'Localização').replace(/, Guiné-Bissau/gi, '').trim(),
-          latitude: item.geometry.coordinates[1],
-          longitude: item.geometry.coordinates[0],
-          isLocalBairro: false,
-        }));
-      }
 
-      const merged = new Map<string, MapboxGeocodingFeature>();
-      [...dbResults, ...instantLocalMatches, ...formattedMapbox].forEach((item) => {
-        const key = normalizeSearchText(item.description);
-        if (key && !merged.has(key)) {
-          merged.set(key, item);
+        let dbResults: MapboxGeocodingFeature[] = [];
+
+        if (response?.data && Array.isArray(response.data)) {
+          dbResults = response.data
+            .map((item: any): MapboxGeocodingFeature | null => {
+              const mainTitle = item.displayText || item.name || item.title || item.popularName || '';
+              const subTitle = item.subtitle || item.neighborhood || item.referenceNotes || '';
+
+              let description = mainTitle;
+              if (!item.displayText && subTitle && !mainTitle.toLowerCase().includes(subTitle.toLowerCase())) {
+                description = `${mainTitle}, ${subTitle}`;
+              }
+
+              if (!description || description.includes('undefined')) {
+                description = item.description || item.formatted_address || 'Localização';
+              }
+
+              const lat = Number(item.latitude);
+              const lng = Number(item.longitude);
+              if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
+
+              return {
+                id: `db_${item.id || `${lat}_${lng}`}`,
+                description: description.replace(/undefined/g, '').trim(),
+                latitude: lat,
+                longitude: lng,
+                isLocalBairro: true,
+              };
+            })
+            .filter((x): x is MapboxGeocodingFeature => x !== null);
         }
-      });
 
-      setSearchResults(Array.from(merged.values()));
-    } catch (error) {
-      if (reqId === searchRequestIdRef.current) {
-        setSearchResults(instantLocalMatches);
+        let formattedMapbox: MapboxGeocodingFeature[] = [];
+        if (mapboxRes && mapboxRes.ok) {
+          const mapboxData = await mapboxRes.json();
+          if (reqId !== searchRequestIdRef.current) return;
+          formattedMapbox = (mapboxData.features || []).map((item: any) => ({
+            id: item.id,
+            description: (item.place_name || item.text || 'Localização').replace(/, Guiné-Bissau/gi, '').trim(),
+            latitude: item.geometry.coordinates[1],
+            longitude: item.geometry.coordinates[0],
+            isLocalBairro: false,
+          }));
+        }
+
+        const merged = new Map<string, MapboxGeocodingFeature>();
+        [...dbResults, ...instantLocalMatches, ...formattedMapbox].forEach((item) => {
+          const key = normalizeSearchText(item.description);
+          if (key && !merged.has(key) && merged.size < 25) {
+            merged.set(key, item);
+          }
+        });
+
+        setSearchResults(Array.from(merged.values()));
+      } catch (error) {
+        if (reqId === searchRequestIdRef.current) {
+          setSearchResults(instantLocalMatches);
+        }
+      } finally {
+        if (reqId === searchRequestIdRef.current) {
+          setIsSearchingMapbox(false);
+        }
       }
-    } finally {
-      if (reqId === searchRequestIdRef.current) {
-        setIsSearchingMapbox(false);
-      }
-    }
+    }, 260);
   };
 
   const getCurrentLocationWithFallback = useCallback(async (forceFresh?: unknown) => {
@@ -8207,5 +8242,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 });
+
 
 

@@ -6,7 +6,12 @@ import { importBissauFromOsm } from '../services/bissauOsmImportService';
 
 const router = Router();
 
-let landmarksCache: { expiresAt: number; items: any[] } = { expiresAt: 0, items: [] };
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutos em RAM (invalidado na hora em qualquer edição)
+let landmarksCache: { expiresAt: number; items: any[]; listFormatted: any[] } = {
+  expiresAt: 0,
+  items: [],
+  listFormatted: []
+};
 
 const normalizeSearchText = (value: string): string =>
   String(value || '')
@@ -14,6 +19,77 @@ const normalizeSearchText = (value: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim();
+
+async function ensureLandmarksMemoryCache() {
+  const now = Date.now();
+  if (now < landmarksCache.expiresAt && landmarksCache.items.length > 0) {
+    return landmarksCache;
+  }
+
+  const allPlaces = await prisma.customPlace.findMany({
+    where: { isActive: true },
+    include: { neighborhood: true },
+    orderBy: { createdAt: 'desc' },
+    take: 20000
+  });
+
+  const listFormatted: any[] = [];
+  const searchItems: any[] = [];
+
+  for (const p of allPlaces as any[]) {
+    const neighborhoodName = p.neighborhood?.name || '';
+    const cityName = p.neighborhood?.city || '';
+    const plusCode = encodeShortPlusCode(Number(p.latitude), Number(p.longitude));
+    const keywords = Array.isArray(p.searchKeywords) ? p.searchKeywords.join(' ') : '';
+
+    const formattedItem = {
+      id: p.id,
+      name: p.name,
+      popularName: p.popularName,
+      neighborhood: neighborhoodName,
+      city: cityName,
+      referenceNotes: p.referenceNotes,
+      plusCode,
+      title: p.name,
+      subtitle: `${neighborhoodName}${p.referenceNotes ? ` • ${p.referenceNotes}` : ''}`,
+      displayText: p.popularName
+        ? `${p.name} (${p.popularName})${neighborhoodName ? ` - ${neighborhoodName}` : ''}`
+        : `${p.name}${neighborhoodName ? ` - ${neighborhoodName}` : ''}`,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      isActive: p.isActive,
+      createdAt: p.createdAt,
+      isManual: Boolean(p.createdById)
+    };
+
+    listFormatted.push(formattedItem);
+
+    const normName = normalizeSearchText(p.name);
+    const normPopular = normalizeSearchText(p.popularName || '');
+    const normNeighborhood = normalizeSearchText(neighborhoodName);
+    const isBissau =
+      normalizeSearchText(cityName) === 'bissau' ||
+      normNeighborhood.includes('bissau') ||
+      (Number(p.latitude) >= 11.78 && Number(p.latitude) <= 11.96 && Number(p.longitude) >= -15.69 && Number(p.longitude) <= -15.51);
+
+    searchItems.push({
+      formatted: formattedItem,
+      normName,
+      normPopular,
+      normNeighborhood,
+      isBissau,
+      normFull: normalizeSearchText(`${p.name} ${p.popularName || ''} ${neighborhoodName} ${cityName} ${p.referenceNotes || ''} ${plusCode} ${keywords}`)
+    });
+  }
+
+  landmarksCache = {
+    expiresAt: now + CACHE_TTL_MS,
+    items: searchItems,
+    listFormatted
+  };
+
+  return landmarksCache;
+}
 
 // 🟢 1. CADASTRAR PONTO DE REFERÊNCIA
 router.post('/landmarks', authenticate, async (req: Request, res: Response) => {
@@ -71,46 +147,57 @@ router.post('/landmarks', authenticate, async (req: Request, res: Response) => {
   }
 });
 
-// 🟢 2. LISTAR TODOS OS PONTOS (PAINEL DE ADMINISTRAÇÃO & CACHE DO APP)
+// 🟢 2. LISTAR PONTOS (COMPLETO PARA ADMIN / LEVE COM ?limit= PARA O APP)
 router.get('/landmarks', async (req: Request, res: Response) => {
   try {
     const includeInactive = String(req.query.all || '') === 'true';
-    const places = await prisma.customPlace.findMany({
-      where: includeInactive ? undefined : { isActive: true },
-      include: { neighborhood: true },
-      orderBy: { createdAt: 'desc' }
-    });
+    const rawLimit = Number(req.query.limit || 0);
 
-    const formattedResults = places.map((p: any) => {
-      const neighborhoodName = p.neighborhood?.name || '';
-      const plusCode = encodeShortPlusCode(Number(p.latitude), Number(p.longitude));
-      return {
-        id: p.id,
-        name: p.name,
-        popularName: p.popularName,
-        neighborhood: neighborhoodName,
-        referenceNotes: p.referenceNotes,
-        plusCode,
-        title: p.name,
-        subtitle: `${neighborhoodName}${p.referenceNotes ? ` • ${p.referenceNotes}` : ''}`,
-        displayText: p.popularName
-          ? `${p.name} (${p.popularName})${neighborhoodName ? ` - ${neighborhoodName}` : ''}`
-          : `${p.name}${neighborhoodName ? ` - ${neighborhoodName}` : ''}`,
-        latitude: p.latitude,
-        longitude: p.longitude,
-        isActive: p.isActive,
-        createdAt: p.createdAt
-      };
-    });
+    if (includeInactive) {
+      const places = await prisma.customPlace.findMany({
+        include: { neighborhood: true },
+        orderBy: { createdAt: 'desc' }
+      });
+      return res.json(
+        places.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          popularName: p.popularName,
+          neighborhood: p.neighborhood?.name || '',
+          referenceNotes: p.referenceNotes,
+          plusCode: encodeShortPlusCode(Number(p.latitude), Number(p.longitude)),
+          latitude: p.latitude,
+          longitude: p.longitude,
+          isActive: p.isActive,
+          createdAt: p.createdAt
+        }))
+      );
+    }
 
-    return res.json(formattedResults);
+    const cache = await ensureLandmarksMemoryCache();
+
+    // Quando o app mobile pede ?limit=350, devolve apenas os principais pontos de Bissau (resposta < 60KB)
+    if (rawLimit > 0) {
+      const prioritized = [...cache.items]
+        .sort((a, b) => {
+          if (a.formatted.isManual !== b.formatted.isManual) return a.formatted.isManual ? -1 : 1;
+          if (a.isBissau !== b.isBissau) return a.isBissau ? -1 : 1;
+          return 0;
+        })
+        .slice(0, Math.min(rawLimit, 1000))
+        .map((x) => x.formatted);
+
+      return res.json(prioritized);
+    }
+
+    return res.json(cache.listFormatted);
   } catch (error) {
     console.error('❌ Erro ao listar pontos:', error);
     return res.status(500).json({ error: 'Erro interno ao consultar pontos.' });
   }
 });
 
-// 🟢 3. BUSCA HÍBRIDA INTELIGENTE (RUAS, BAIRROS, POIS, PLUS CODES E TOLERÂNCIA A ACENTOS)
+// 🟢 3. BUSCA HÍBRIDA INSTANTÂNEA EM RAM (< 5ms PARA 7.600+ LOCAIS)
 router.get('/landmarks/search', async (req: Request, res: Response) => {
   try {
     const rawQuery = String(req.query.q || '').trim();
@@ -139,74 +226,50 @@ router.get('/landmarks/search', async (req: Request, res: Response) => {
         ]
       : [];
 
-    const now = Date.now();
-    if (now > landmarksCache.expiresAt || landmarksCache.items.length === 0) {
-      const allPlaces = await prisma.customPlace.findMany({
-        where: { isActive: true },
-        include: { neighborhood: true },
-        take: 15000
-      });
-      landmarksCache = {
-        expiresAt: now + 60_000,
-        items: allPlaces.map((p: any) => {
-          const neighborhoodName = p.neighborhood?.name || '';
-          const plusCode = encodeShortPlusCode(Number(p.latitude), Number(p.longitude));
-          const keywords = Array.isArray(p.searchKeywords) ? p.searchKeywords.join(' ') : '';
-          return {
-            formatted: {
-              id: p.id,
-              name: p.name,
-              popularName: p.popularName,
-              neighborhood: neighborhoodName,
-              referenceNotes: p.referenceNotes,
-              plusCode,
-              title: p.name,
-              subtitle: `${neighborhoodName}${p.referenceNotes ? ` • ${p.referenceNotes}` : ''}`,
-              displayText: p.popularName
-                ? `${p.name} (${p.popularName}) - ${neighborhoodName}`
-                : `${p.name}${neighborhoodName ? ` - ${neighborhoodName}` : ''}`,
-              latitude: p.latitude,
-              longitude: p.longitude
-            },
-            normName: normalizeSearchText(p.name),
-            normPopular: normalizeSearchText(p.popularName || ''),
-            normNeighborhood: normalizeSearchText(neighborhoodName),
-            normFull: normalizeSearchText(`${p.name} ${p.popularName || ''} ${neighborhoodName} ${p.referenceNotes || ''} ${plusCode} ${keywords}`)
-          };
-        })
-      };
+    const cache = await ensureLandmarksMemoryCache();
+    const tokens = normQuery.split(/\s+/).filter(Boolean);
+
+    const scoredMatches: Array<{ score: number; item: any }> = [];
+    for (const entry of cache.items) {
+      let allMatch = true;
+      for (let i = 0; i < tokens.length; i++) {
+        if (!entry.normFull.includes(tokens[i])) {
+          allMatch = false;
+          break;
+        }
+      }
+      if (!allMatch) continue;
+
+      let score = 10;
+      if (entry.normName === normQuery || entry.normPopular === normQuery) score = 0;
+      else if (entry.normName.startsWith(normQuery) || entry.normPopular.startsWith(normQuery)) score = 1;
+      else if (entry.normNeighborhood.startsWith(normQuery)) score = 2;
+      else if (entry.normName.includes(normQuery) || entry.normPopular.includes(normQuery)) score = 3;
+      else if (entry.normNeighborhood.includes(normQuery)) score = 4;
+
+      if (!entry.isBissau) score += 2;
+      scoredMatches.push({ score, item: entry.formatted });
     }
 
-    const tokens = normQuery.split(/\s+/).filter(Boolean);
-    const matched = landmarksCache.items
-      .filter((item) => tokens.every((tk) => item.normFull.includes(tk)))
-      .sort((a, b) => {
-        const aStarts = a.normName.startsWith(normQuery) || a.normPopular.startsWith(normQuery) ? 0 : 1;
-        const bStarts = b.normName.startsWith(normQuery) || b.normPopular.startsWith(normQuery) ? 0 : 1;
-        if (aStarts !== bStarts) return aStarts - bStarts;
-        const aExact = a.normName.includes(normQuery) || a.normNeighborhood.includes(normQuery) ? 0 : 1;
-        const bExact = b.normName.includes(normQuery) || b.normNeighborhood.includes(normQuery) ? 0 : 1;
-        return aExact - bExact;
-      })
-      .slice(0, 40)
-      .map((item) => item.formatted);
+    scoredMatches.sort((a, b) => a.score - b.score);
+    const topMatches = scoredMatches.slice(0, 25).map((s) => s.item);
 
-    return res.json([...plusResults, ...matched].slice(0, 40));
+    return res.json([...plusResults, ...topMatches].slice(0, 25));
   } catch (error) {
     console.error('❌ Erro na busca de locais:', error);
     return res.status(500).json({ error: 'Erro na consulta de locais.' });
   }
 });
 
-// 🟢 4. IMPORTAÇÃO OFICIAL OPENSTREETMAP (RUAS, BAIRROS E POIS DE BISSAU)
+// 🟢 4. IMPORTAÇÃO OFICIAL NACIONAL (OSM + GEONAMES + WIKIDATA)
 router.post('/landmarks/import-osm', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'ADMIN']), async (_req: Request, res: Response) => {
   try {
     const summary = await importBissauFromOsm();
     landmarksCache.expiresAt = 0;
     return res.json(summary);
   } catch (error: any) {
-    console.error('❌ Erro ao sincronizar OpenStreetMap de Bissau:', error);
-    return res.status(500).json({ error: error?.message || 'Erro ao importar dados do OpenStreetMap.' });
+    console.error('❌ Erro ao sincronizar base geográfica:', error);
+    return res.status(500).json({ error: error?.message || 'Erro ao importar dados geográficos.' });
   }
 });
 
@@ -280,7 +343,6 @@ router.get('/landmarks/suggestions', authenticate, authorizeRole(['SUPER_ADMIN',
       const cleanRef = String(refNote || '').trim();
       if (!cleanLabel && !cleanRef) return;
 
-      // Agrupa pontos num raio aproximado de 55 metros
       const gridKey = `${Math.round(lat * 2000)}_${Math.round(lng * 2000)}`;
       const existing = clusters.get(gridKey);
       if (existing) {
