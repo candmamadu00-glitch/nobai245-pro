@@ -17,7 +17,7 @@ import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
-import { triggerSOS } from '../services/socket';
+import { triggerSOS } from '../services/passengerSocket';
 
 const CONTACTS_CACHE_KEY = '@nobai245:emergency_contacts_cache';
 

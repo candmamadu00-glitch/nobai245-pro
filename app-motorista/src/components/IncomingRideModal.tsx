@@ -65,14 +65,14 @@ export function IncomingRideModal({
       }
     } else {
       if (ringtonePlayerRef.current) {
-        try { ringtonePlayerRef.current.pause(); } catch (e) {}
+        try { ringtonePlayerRef.current.pause(); ringtonePlayerRef.current.remove?.(); } catch (e) {}
         ringtonePlayerRef.current = null;
       }
     }
 
     return () => {
       if (ringtonePlayerRef.current) {
-        try { ringtonePlayerRef.current.pause(); } catch (e) {}
+        try { ringtonePlayerRef.current.pause(); ringtonePlayerRef.current.remove?.(); } catch (e) {}
         ringtonePlayerRef.current = null;
       }
     };

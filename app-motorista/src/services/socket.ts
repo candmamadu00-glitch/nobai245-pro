@@ -15,7 +15,7 @@ export const socket: Socket = io(BASE_URL, {
   reconnectionAttempts: Infinity,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,
-  transports: ['websocket', 'polling'],
+  transports: ['websocket'],
 });
 
 let offlineQueue: Array<{ event: string; data: any; id: string }> = [];
@@ -213,7 +213,7 @@ socket.on('connect_error', async (err) => {
 });
 
 export const connectDriverSocket = async () => {
-  if (socket.connected) return socket;
+  if (socket.connected || socket.active) return socket;
   let token = await storage.getAccessToken();
   if (!token) {
     token = await refreshDriverSocketToken();
