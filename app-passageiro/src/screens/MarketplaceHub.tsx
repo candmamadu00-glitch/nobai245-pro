@@ -105,6 +105,19 @@ const STATUS_STEPS = [
   { key: 'DELIVERED', label: 'Entregue com Segurança' },
 ];
 
+const CUSTOMER_ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
+  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309' },
+  AWAITING_STORE: { label: 'Aguardando Loja', bg: '#DBEAFE', fg: '#0038A8' },
+  PREPARING: { label: 'Em Preparo', bg: '#E0F2FE', fg: '#0369A1' },
+  READY_FOR_PICKUP: { label: 'Pronto p/ Coleta', bg: '#FEF9C3', fg: '#A16207' },
+  DRIVER_ASSIGNED: { label: 'Motoboy a Caminho', bg: '#E0E7FF', fg: '#4338CA' },
+  OUT_FOR_DELIVERY: { label: 'Em Rota até Vocé', bg: '#F3E8FF', fg: '#7E22CE' },
+  DELIVERED: { label: 'Entregue', bg: '#DCFCE7', fg: '#166534' },
+  CANCELLED_BY_CUSTOMER: { label: 'Cancelado por Vocé', bg: '#FEE2E2', fg: '#991B1B' },
+  CANCELLED_BY_STORE: { label: 'Cancelado pela Loja', bg: '#FEE2E2', fg: '#991B1B' },
+  CANCELLED_TIMEOUT: { label: 'Expirado (SLA)', bg: '#FEE2E2', fg: '#991B1B' },
+};
+
 interface CartEntry {
   product: any;
   quantity: number;
@@ -205,6 +218,7 @@ export function MarketplaceHub() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'ORANGE_MONEY' | 'MTN_MOMO'>('CASH');
   const [couponCode, setCouponCode] = useState('');
+  const [cashChangeFor, setCashChangeFor] = useState('');
   const [grocerySubRule, setGrocerySubRule] = useState(GROCERY_SUB_RULES[0]);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
@@ -237,6 +251,7 @@ export function MarketplaceHub() {
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
   const [completingOrderId, setCompletingOrderId] = useState<string | null>(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [reorderingId, setReorderingId] = useState<string | null>(null);
 
   // Carregar carrinho e favoritos salvos
@@ -432,6 +447,23 @@ export function MarketplaceHub() {
     return list;
   }, [stores, myOwnedStores, selectedDept, quickFilter, isStoreFavorite]);
 
+  const promoDeals = useMemo(() => {
+    const deals: Array<{ product: any; store: any; discountPct: number }> = [];
+    displayStores.forEach((st: any) => {
+      if (st.isOpen === false || st.isPaused) return;
+      (st.products || []).forEach((p: any) => {
+        if (p.isAvailable === false) return;
+        const orig = Number(p.priceXof || 0);
+        const promo = Number(p.promoPriceXof || 0);
+        if (promo > 0 && orig > promo) {
+          const discountPct = Math.max(5, Math.round(((orig - promo) / orig) * 100));
+          deals.push({ product: p, store: st, discountPct });
+        }
+      });
+    });
+    return deals.slice(0, 12);
+  }, [displayStores]);
+
   const deptCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     const combined = new Map<string, any>();
@@ -574,7 +606,8 @@ export function MarketplaceHub() {
 
   const clearCart = () => {
     setCart([]);
-    setCartStore(null);
+      setCartStore(null);
+      setCashChangeFor('');
     setQuoteData(null);
     setCheckoutError(null);
   };
@@ -637,6 +670,12 @@ export function MarketplaceHub() {
       return;
     }
 
+    const minOrder = Number(cartStore.minOrderXof || 0);
+    if (minOrder > 0 && cartSubtotal < minOrder) {
+      setCheckoutError(`O pedido mínimo desta loja é de ${minOrder.toLocaleString()} XOF. Adicione mais ${(minOrder - cartSubtotal).toLocaleString()} XOF.`);
+      return;
+    }
+
     try {
       setSubmittingOrder(true);
       setCheckoutError(null);
@@ -644,6 +683,7 @@ export function MarketplaceHub() {
       const orderNotes = JSON.stringify({
         termsAcceptedAt: new Date().toISOString(),
         grocerySubstitutionRule: cartStore.vertical === 'GROCERY' ? grocerySubRule : undefined,
+        cashChangeFor: paymentMethod === 'CASH' && cashChangeFor.trim() ? cashChangeFor.trim() : undefined,
         customerNote: cart.map((c) => c.notes).filter(Boolean).join('; '),
       });
 
@@ -849,10 +889,32 @@ export function MarketplaceHub() {
     }
   };
 
+  const handleCancelOrder = async (order: any) => {
+    try {
+      setCancellingOrderId(order.id);
+      await api.post(`/marketplace/orders/${order.id}/cancel`, {
+        reason: 'Cancelado pelo cliente antes do preparo',
+      });
+      setBannerNotice({
+        type: 'success',
+        text: `Pedido #${order.orderCode} cancelado com sucesso.`,
+      });
+      await loadMyOrders();
+    } catch (err: any) {
+      setBannerNotice({
+        type: 'error',
+        text: err?.response?.data?.error || 'Não foi possível cancelar este pedido agora.',
+      });
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
   const submitOrderRating = async () => {
     if (!ratingOrder) return;
     try {
       await api.post(`/marketplace/orders/${ratingOrder.id}/rate`, {
+        stars: ratingStars,
         rating: ratingStars,
         comment: ratingComment.trim() || undefined,
       });
@@ -981,6 +1043,23 @@ export function MarketplaceHub() {
 
           {/* CARTÃO VIDRO CLARO DO ESTABELECIMENTO */}
           <View style={styles.glassCard}>
+            {(activeStore.bannerUrl || activeStore.coverUrl) ? (
+              <Image
+                source={{ uri: activeStore.bannerUrl || activeStore.coverUrl }}
+                style={{ width: '100%', height: 128, borderRadius: 14, marginBottom: 14 }}
+                resizeMode="cover"
+              />
+            ) : (
+              <View
+                style={{
+                  height: 8,
+                  borderRadius: 99,
+                  backgroundColor: DEPARTMENTS.find((d) => d.id === activeStore.vertical)?.accent || '#0038A8',
+                  marginBottom: 14,
+                  opacity: 0.85,
+                }}
+              />
+            )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               {activeStore.logoUrl ? (
                 <Image source={{ uri: activeStore.logoUrl }} style={styles.storeHeroLogo} />
@@ -1000,6 +1079,24 @@ export function MarketplaceHub() {
                   <View style={styles.verifiedBadge}>
                     <Ionicons name="shield-checkmark" size={12} color="#0038A8" />
                     <Text style={styles.verifiedBadgeText}>Verificada</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.verifiedBadge,
+                      {
+                        backgroundColor: activeStore.isOpen === false || activeStore.isPaused ? '#FEE2E2' : '#DCFCE7',
+                        borderColor: activeStore.isOpen === false || activeStore.isPaused ? '#FECACA' : '#BBF7D0',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.verifiedBadgeText,
+                        { color: activeStore.isOpen === false || activeStore.isPaused ? '#991B1B' : '#166534' },
+                      ]}
+                    >
+                      {activeStore.isOpen === false || activeStore.isPaused ? 'Fechada / Pausada' : 'Aberta Agora'}
+                    </Text>
                   </View>
                 </View>
                 <Text style={styles.storeHeroDesc}>
@@ -1120,6 +1217,11 @@ export function MarketplaceHub() {
                               </Text>
                             </View>
                           ) : null}
+                          {prod.isAvailable === false && (
+                            <View style={[styles.rxBadge, { backgroundColor: '#FEE2E2' }]}>
+                              <Text style={[styles.rxBadgeText, { color: '#991B1B' }]}>Esgotado</Text>
+                            </View>
+                          )}
                         </View>
 
                         <TouchableOpacity
@@ -1230,6 +1332,103 @@ export function MarketplaceHub() {
           </View>
 
           {/* CARROSSEL / GRADE DE DEPARTAMENTOS */}
+          {promoDeals.length > 0 && (
+            <View style={{ marginBottom: 18 }}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>Ofertas & Promoções do Dia</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#EA580C' }}>ATÉ -50%</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                {promoDeals.map(({ product, store, discountPct }) => (
+                  <TouchableOpacity
+                    key={`${store.id}-${product.id}`}
+                    style={{
+                      width: 176,
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 16,
+                      padding: 10,
+                      borderWidth: 1,
+                      borderColor: '#FED7AA',
+                    }}
+                    onPress={() => openStore(store)}
+                  >
+                    <View style={{ position: 'relative', marginBottom: 8 }}>
+                      {product.imageUrl ? (
+                        <Image
+                          source={{ uri: product.imageUrl }}
+                          style={{ width: '100%', height: 86, borderRadius: 10 }}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View
+                          style={{
+                            width: '100%',
+                            height: 86,
+                            borderRadius: 10,
+                            backgroundColor: '#FFF7ED',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Illustration3D
+                            type={DEPARTMENTS.find((d) => d.id === store.vertical)?.icon3d || 'food'}
+                            size={38}
+                          />
+                        </View>
+                      )}
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 6,
+                          left: 6,
+                          backgroundColor: '#EA580C',
+                          paddingHorizontal: 7,
+                          paddingVertical: 2,
+                          borderRadius: 6,
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' }}>
+                          -{discountPct}%
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+                      {product.name}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
+                      {store.name}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+                      <View>
+                        <Text style={{ fontSize: 10.5, color: '#94A3B8', textDecorationLine: 'line-through' }}>
+                          {Number(product.priceXof).toLocaleString()} XOF
+                        </Text>
+                        <Text style={{ fontSize: 13, fontWeight: '900', color: '#15803D' }}>
+                          {Number(product.promoPriceXof).toLocaleString()} XOF
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 9,
+                          backgroundColor: '#EFF6FF',
+                          borderWidth: 1,
+                          borderColor: '#BFDBFE',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                        onPress={() => quickAddProduct(product, store)}
+                      >
+                        <Ionicons name="add" size={18} color="#0038A8" />
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Categorias & Departamentos</Text>
             {selectedDept !== 'ALL' && (
@@ -1402,6 +1601,21 @@ export function MarketplaceHub() {
                               {deptInfo.label}
                             </Text>
                           </View>
+                          <View
+                            style={[
+                              styles.deptTag,
+                              { backgroundColor: st.isOpen === false || st.isPaused ? '#FEE2E2' : '#DCFCE7' },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.deptTagText,
+                                { color: st.isOpen === false || st.isPaused ? '#991B1B' : '#166534' },
+                              ]}
+                            >
+                              {st.isOpen === false || st.isPaused ? 'Fechada' : 'Aberta'}
+                            </Text>
+                          </View>
                           {st.isApproved === false && (
                             <View style={styles.pendingTag}>
                               <Text style={styles.pendingTagText}>Sua Loja (Em Aprovação)</Text>
@@ -1503,12 +1717,16 @@ export function MarketplaceHub() {
                 const price = Number(product.promoPriceXof || product.priceXof || 0);
                 return (
                   <View key={product.id} style={styles.productCard}>
-                    <View style={styles.productImgPlaceholder}>
-                      <Illustration3D
-                        type={DEPARTMENTS.find((d) => d.id === store.vertical)?.icon3d || 'store'}
-                        size={30}
-                      />
-                    </View>
+                    {product.imageUrl ? (
+                      <Image source={{ uri: product.imageUrl }} style={styles.productImg} />
+                    ) : (
+                      <View style={styles.productImgPlaceholder}>
+                        <Illustration3D
+                          type={DEPARTMENTS.find((d) => d.id === store.vertical)?.icon3d || 'store'}
+                          size={30}
+                        />
+                      </View>
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.productTitle}>{product.name}</Text>
                       <Text style={styles.variantHint}>{store.name}</Text>
@@ -1705,6 +1923,49 @@ export function MarketplaceHub() {
                 </View>
               )}
 
+              {(() => {
+                const freeMin = Number(quoteData?.freeDeliveryMinXof || cartStore?.freeDeliveryMinXof || 0);
+                const minOrd = Number(cartStore?.minOrderXof || 0);
+                const missingMin = Math.max(0, minOrd - cartSubtotal);
+                const missingFree = Math.max(0, freeMin - cartSubtotal);
+                return (
+                  <View style={{ marginTop: 12, gap: 8 }}>
+                    {missingMin > 0 && (
+                      <View style={styles.errorBanner}>
+                        <Ionicons name="information-circle" size={18} color="#B91C1C" />
+                        <Text style={styles.errorBannerText}>
+                          Pedido mínimo da loja: {minOrd.toLocaleString()} XOF (faltam {missingMin.toLocaleString()} XOF).
+                        </Text>
+                      </View>
+                    )}
+                    {freeMin > 0 && (
+                      <View
+                        style={[
+                          styles.noticeBar,
+                          {
+                            borderRadius: 12,
+                            backgroundColor: missingFree === 0 ? '#DCFCE7' : '#EFF6FF',
+                            borderWidth: 1,
+                            borderColor: missingFree === 0 ? '#86EFAC' : '#BFDBFE',
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={missingFree === 0 ? 'checkmark-circle' : 'bicycle'}
+                          size={18}
+                          color={missingFree === 0 ? '#15803D' : '#0038A8'}
+                        />
+                        <Text style={[styles.noticeText, { marginLeft: 8, fontSize: 12.5 }]}>
+                          {missingFree === 0
+                            ? 'Parabéns! Vocé ganhou Entrega Grátis neste pedido.'
+                            : `Adicione mais ${missingFree.toLocaleString()} XOF para ganhar Entrega Grátis!`}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })()}
+
               <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Forma de Pagamento:</Text>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {[
@@ -1727,8 +1988,30 @@ export function MarketplaceHub() {
                 })}
               </View>
 
+              {paymentMethod === 'CASH' && (
+                <View style={{ marginTop: 10 }}>
+                  <Text style={styles.fieldLabel}>Precisa de troco para quanto? (opcional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    keyboardType="numeric"
+                    placeholder="Ex: 10000 (ou deixe vazio se não precisar)"
+                    placeholderTextColor="#94A3B8"
+                    value={cashChangeFor}
+                    onChangeText={setCashChangeFor}
+                  />
+                </View>
+              )}
+
               {/* RESUMO DE VALORES */}
               <View style={styles.summaryBox}>
+                {!!quoteData?.etaMinutes && (
+                  <View style={styles.summaryLine}>
+                    <Text style={styles.summaryLabel}>Previsão de Entrega</Text>
+                    <Text style={styles.summaryVal}>
+                      ~{quoteData.etaMinutes} min {quoteData?.distanceKm ? `(${Number(quoteData.distanceKm).toFixed(1)} km)` : ''}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.summaryLine}>
                   <Text style={styles.summaryLabel}>Subtotal Produtos</Text>
                   <Text style={styles.summaryVal}>
@@ -1738,9 +2021,21 @@ export function MarketplaceHub() {
                 <View style={styles.summaryLine}>
                   <Text style={styles.summaryLabel}>Entrega Moto Dedicada</Text>
                   <Text style={styles.summaryVal}>
-                    {quoting ? 'Calculando...' : `${Number(quoteData?.deliveryFeeXof ?? 500).toLocaleString()} XOF`}
+                    {quoting
+                      ? 'Calculando...'
+                      : Number(quoteData?.deliveryFeeXof ?? 500) === 0
+                      ? 'GRÁTIS'
+                      : `${Number(quoteData?.deliveryFeeXof ?? 500).toLocaleString()} XOF`}
                   </Text>
                 </View>
+                {Number(quoteData?.discountXof || 0) > 0 && (
+                  <View style={styles.summaryLine}>
+                    <Text style={[styles.summaryLabel, { color: '#15803D' }]}>Desconto Cupom</Text>
+                    <Text style={[styles.summaryVal, { color: '#15803D' }]}>
+                      -{Number(quoteData.discountXof).toLocaleString()} XOF
+                    </Text>
+                  </View>
+                )}
                 <View style={[styles.summaryLine, { borderTopWidth: 1, borderColor: '#CBD5E1', paddingTop: 10, marginTop: 6 }]}>
                   <Text style={styles.summaryTotalLabel}>Total a Pagar</Text>
                   <Text style={styles.summaryTotalVal}>
@@ -1826,37 +2121,41 @@ export function MarketplaceHub() {
               const stepIdx = STATUS_STEPS.findIndex((s) => s.key === ord.status);
               const isDelivered = ord.status === 'DELIVERED';
               const isCancelled = String(ord.status || '').startsWith('CANCELLED');
+              const statusMeta = CUSTOMER_ORDER_STATUS_META[ord.status] || {
+                label: ord.status,
+                bg: '#DBEAFE',
+                fg: '#0038A8',
+              };
+              const canCustomerCancel = ['PENDING_PAYMENT', 'AWAITING_STORE'].includes(ord.status);
 
               return (
                 <View key={ord.id} style={styles.orderCard}>
                   <View style={styles.orderHeader}>
-                    <View>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
                       <Text style={styles.orderCode}>Pedido #{ord.orderCode}</Text>
                       <Text style={styles.orderStoreName}>{ord.store?.name || 'Loja Parceira'}</Text>
                     </View>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        isDelivered
-                          ? { backgroundColor: '#DCFCE7' }
-                          : isCancelled
-                          ? { backgroundColor: '#FEE2E2' }
-                          : { backgroundColor: '#DBEAFE' },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusBadgeText,
-                          isDelivered
-                            ? { color: '#166534' }
-                            : isCancelled
-                            ? { color: '#991B1B' }
-                            : { color: '#0038A8' },
-                        ]}
-                      >
-                        {ord.status}
+                    <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
+                      <Text style={[styles.statusBadgeText, { color: statusMeta.fg }]}>
+                        {statusMeta.label}
                       </Text>
                     </View>
+                  </View>
+
+                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 10, gap: 4 }}>
+                    {(ord.items || []).map((it: any, idx: number) => (
+                      <Text key={idx} style={{ fontSize: 12.5, color: '#0F172A', fontWeight: '600' }}>
+                        {it.quantity}x {it.productName} {it.notes ? `(${it.notes})` : ''}
+                      </Text>
+                    ))}
+                    {!!ord.deliveryAddress && (
+                      <Text style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                        Entrega: {ord.deliveryAddress}
+                      </Text>
+                    )}
+                    <Text style={{ fontSize: 12, color: '#475569' }}>
+                      Pagamento: {ord.paymentMethod === 'CASH' ? 'Dinheiro na entrega' : ord.paymentMethod === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'}
+                    </Text>
                   </View>
 
                   {!isCancelled && (
@@ -1909,6 +2208,19 @@ export function MarketplaceHub() {
                         <Ionicons name="chatbubbles-outline" size={15} color="#0038A8" />
                         <Text style={styles.chatOrderBtnText}>Chat & SMS</Text>
                       </TouchableOpacity>
+
+                      {canCustomerCancel && (
+                        <TouchableOpacity
+                          style={[styles.clearCartPill, { paddingVertical: 8, paddingHorizontal: 12 }]}
+                          disabled={cancellingOrderId === ord.id}
+                          onPress={() => handleCancelOrder(ord)}
+                        >
+                          <Ionicons name="close-circle-outline" size={15} color="#DC2626" />
+                          <Text style={styles.clearCartPillText}>
+                            {cancellingOrderId === ord.id ? 'Cancelando...' : 'Cancelar Pedido'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
 
                       {!isDelivered && !isCancelled && (
                         <TouchableOpacity

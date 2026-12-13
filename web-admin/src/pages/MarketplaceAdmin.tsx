@@ -754,24 +754,67 @@ export function MarketplaceAdmin() {
         </div>
       ) : tab === 'orders' ? (
         <div style={{ ...glassPanel, padding: 18 }}>
-          <h3 style={{ margin: '0 0 14px', fontSize: 16 }}>Pedidos Recentes ({orders.length})</h3>
+          <h3 style={{ margin: '0 0 14px', fontSize: 16 }}>Pedidos & Auditoria Ao Vivo ({orders.length})</h3>
           {orders.length === 0 ? (
             <p style={{ color: '#94A3B8' }}>Nenhum pedido registrado ainda.</p>
           ) : (
-            orders.map((o) => (
-              <div key={o.id} style={{ ...glassSubCard, marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <strong>{o.orderCode}</strong> — {o.store?.name}
-                  <div style={{ fontSize: 12, color: '#94A3B8' }}>
-                    Entrega: {o.deliveryAddress} • Pagamento: {o.paymentMethod}
+            orders.map((o) => {
+              const statusMap: Record<string, string> = {
+                PENDING_PAYMENT: 'Aguardando Pagamento',
+                AWAITING_STORE: 'Aguardando Aceite da Loja',
+                PREPARING: 'Em Preparo',
+                READY_FOR_PICKUP: 'Pronto p/ Coleta',
+                DRIVER_ASSIGNED: 'Entregador Atribuído',
+                OUT_FOR_DELIVERY: 'Em Rota de Entrega',
+                DELIVERED: 'Entregue',
+                CANCELLED_BY_CUSTOMER: 'Cancelado pelo Cliente',
+                CANCELLED_BY_STORE: 'Recusado pela Loja',
+                CANCELLED_TIMEOUT: 'Expirado (SLA)',
+              };
+              return (
+                <div key={o.id} style={{ ...glassSubCard, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: 15 }}>#{o.orderCode}</strong>
+                      <span style={{ color: '#FACC15', fontWeight: 700 }}>{o.store?.name}</span>
+                      <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 99, background: 'rgba(56,189,248,0.16)', color: '#7DD3FC', fontWeight: 700 }}>
+                        {statusMap[o.status] || o.status}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#CBD5E1', marginTop: 4 }}>
+                      Cliente: {o.customerName || 'Consumidor'} ({o.customerPhone || 's/ tel'}) • Entrega: {o.deliveryAddress}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 3 }}>
+                      Itens: {(o.items || []).map((it: any) => `${it.quantity}x ${it.productName}`).join(', ') || 'Sem itens'} • Pagamento: {o.paymentMethod}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ textAlign: 'right' }}>
+                      <strong style={{ color: '#4ADE80', fontSize: 15 }}>{Number(o.totalXof).toLocaleString('pt-PT')} XOF</strong>
+                      <div style={{ fontSize: 11.5, color: '#94A3B8' }}>
+                        Comissão: {Number(o.platformFeeXof || 0).toLocaleString('pt-PT')} XOF
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleOpenOrderAudit(o)}
+                      disabled={loadingAudit}
+                      style={{
+                        background: 'rgba(250, 204, 21, 0.16)',
+                        border: '1px solid rgba(250, 204, 21, 0.45)',
+                        color: '#FACC15',
+                        borderRadius: 9,
+                        padding: '8px 12px',
+                        fontWeight: 800,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Auditar Chat & SMS
+                    </button>
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <strong style={{ color: '#4ADE80' }}>{Number(o.totalXof).toLocaleString('pt-PT')} XOF</strong>
-                  <div style={{ fontSize: 12, color: '#FACC15', fontWeight: 700 }}>{o.status}</div>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       ) : (

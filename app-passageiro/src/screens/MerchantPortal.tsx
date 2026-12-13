@@ -799,6 +799,38 @@ export function MerchantPortal() {
             {tab === 'ORDERS' && (
               /* -------------------- ABA 1: PEDIDOS AO VIVO -------------------- */
               <View>
+                {(() => {
+                  const deliveredOrders = orders.filter((o: any) => o.status === 'DELIVERED');
+                  const activeCount = orders.filter((o: any) =>
+                    ['AWAITING_STORE', 'PREPARING', 'READY_FOR_PICKUP', 'DRIVER_ASSIGNED', 'OUT_FOR_DELIVERY'].includes(o.status)
+                  ).length;
+                  const totalNet = deliveredOrders.reduce(
+                    (acc: number, o: any) => acc + Number(o.storeNetXof || o.subtotalXof || 0),
+                    0
+                  );
+                  return (
+                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                      <View style={[styles.card, { flex: 1, padding: 12 }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>EM ANDAMENTO</Text>
+                        <Text style={{ fontSize: 18, fontWeight: '900', color: '#0F172A', marginTop: 2 }}>
+                          {activeCount}
+                        </Text>
+                      </View>
+                      <View style={[styles.card, { flex: 1, padding: 12 }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>CONCLUÍDOS</Text>
+                        <Text style={{ fontSize: 18, fontWeight: '900', color: '#15803D', marginTop: 2 }}>
+                          {deliveredOrders.length}
+                        </Text>
+                      </View>
+                      <View style={[styles.card, { flex: 1.4, padding: 12 }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>LÍQUIDO VENDAS</Text>
+                        <Text style={{ fontSize: 16, fontWeight: '900', color: '#0F172A', marginTop: 2 }}>
+                          {totalNet.toLocaleString()} XOF
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })()}
                 {orders.length === 0 ? (
                   <View style={styles.emptyCard}>
                     <Illustration3D type="store" size={48} />
@@ -838,6 +870,50 @@ export function MerchantPortal() {
                         <Text style={styles.orderAddress}>
                           Entrega: {ord.deliveryAddress}
                         </Text>
+
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                          <View
+                            style={[
+                              styles.badge,
+                              { backgroundColor: ord.paymentMethod === 'CASH' ? '#FEF3C7' : '#DCFCE7' },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.badgeText,
+                                { color: ord.paymentMethod === 'CASH' ? '#92400E' : '#166534' },
+                              ]}
+                            >
+                              {ord.paymentMethod === 'CASH'
+                                ? 'Cobrar em Dinheiro na Entrega'
+                                : 'Pago Online (Mobile Money)'}
+                            </Text>
+                          </View>
+
+                          {!!ord.pickupPin &&
+                            ['AWAITING_STORE', 'PREPARING', 'READY_FOR_PICKUP', 'DRIVER_ASSIGNED'].includes(ord.status) && (
+                              <View style={[styles.badge, { backgroundColor: '#0F172A' }]}>
+                                <Text style={[styles.badgeText, { color: '#FACC15' }]}>
+                                  PIN Retirada Motoboy: {ord.pickupPin}
+                                </Text>
+                              </View>
+                            )}
+                        </View>
+
+                        {(() => {
+                          const parsedNotes = parseOpts(ord.notes);
+                          const extraInfo = [
+                            parsedNotes.cashChangeFor ? `Troco para: ${Number(parsedNotes.cashChangeFor).toLocaleString()} XOF` : '',
+                            parsedNotes.grocerySubstitutionRule ? `Mercado: ${parsedNotes.grocerySubstitutionRule}` : '',
+                            parsedNotes.customerNote ? `Obs: ${parsedNotes.customerNote}` : '',
+                          ].filter(Boolean);
+                          if (extraInfo.length === 0) return null;
+                          return (
+                            <Text style={{ fontSize: 12, color: '#B45309', fontWeight: '700', marginTop: 6 }}>
+                              {extraInfo.join(' • ')}
+                            </Text>
+                          );
+                        })()}
 
                         <View style={styles.itemsListBox}>
                           {(ord.items || []).map((it: any, i: number) => (
