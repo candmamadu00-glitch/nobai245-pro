@@ -295,8 +295,53 @@ export function MarketplaceHub() {
     const timer = setTimeout(async () => {
       try {
         setSearchingLandmarks(true);
-        const res = await api.get('/landmarks/search', { params: { q } });
-        setLandmarkResults(Array.isArray(res.data) ? res.data : []);
+        const mbToken =
+          process.env.EXPO_PUBLIC_MAPBOX_TOKEN ||
+          'pk.eyJ1IjoibWFtYWR1Y2FuZGUiLCJhIjoiY211ZGpkMnVtMDMzdDJ4c2U0NHd3dHBtZiJ9.mT0BfmoFsPTgWFzNnblCZg';
+        const mbUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
+          q
+        )}.json?access_token=${encodeURIComponent(mbToken)}&country=gw&proximity=-15.5977,11.8636&limit=6&language=pt`;
+
+        const [dbRes, mbRes] = await Promise.allSettled([
+          api.get('/landmarks/search', { params: { q } }),
+          fetch(mbUrl).then((r) => (r.ok ? r.json() : null)),
+        ]);
+
+        const dbItems =
+          dbRes.status === 'fulfilled' && Array.isArray(dbRes.value?.data)
+            ? dbRes.value.data
+            : [];
+
+        const seenNames = new Set(
+          dbItems.map((it: any) => String(it.name || it.title || '').trim().toLowerCase())
+        );
+
+        const mbFeatures =
+          mbRes.status === 'fulfilled' && Array.isArray(mbRes.value?.features)
+            ? mbRes.value.features
+            : [];
+
+        const mbItems = mbFeatures
+          .filter((f: any) => Array.isArray(f.center) && f.center.length >= 2)
+          .map((f: any) => {
+            const ctx = Array.isArray(f.context) ? f.context : [];
+            const hood =
+              ctx.find((c: any) =>
+                String(c.id || '').startsWith('neighborhood') ||
+                String(c.id || '').startsWith('place')
+              )?.text || 'Bissau (Mapa)';
+            return {
+              id: `mb_${f.id}`,
+              name: f.text || f.place_name,
+              neighborhood: hood,
+              referenceNotes: f.place_name,
+              latitude: Number(f.center[1]),
+              longitude: Number(f.center[0]),
+            };
+          })
+          .filter((it: any) => !seenNames.has(String(it.name || '').trim().toLowerCase()));
+
+        setLandmarkResults([...dbItems, ...mbItems].slice(0, 25));
       } catch {
         setLandmarkResults([]);
       } finally {
