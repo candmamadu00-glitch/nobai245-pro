@@ -103,18 +103,29 @@ const server = http.createServer(app);
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
-const rawOrigins = process.env.ALLOWED_ORIGINS || '*';
+const rawOrigins = process.env.ALLOWED_ORIGINS || '';
 const allowedOrigins = rawOrigins
   .replace(/["']/g, '')
   .split(',')
   .map(o => o.trim())
-  .filter(Boolean);
+  .filter(o => o && o !== '*');
+
+const OFFICIAL_WEB_ORIGINS = new Set([
+  'https://app.nobai245.com',
+  'https://admin.nobai245.com',
+  'https://lojas.nobai245.com',
+  'https://nobai245.com',
+  'https://www.nobai245.com',
+  ...allowedOrigins,
+]);
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin) || origin === 'https://app.nobai245.com' || origin === 'https://admin.nobai245.com' || origin === 'https://lojas.nobai245.com') {
+    // Apps nativos Android/iOS (Google Play / App Store) e webhooks não enviam Origin
+    if (!origin || OFFICIAL_WEB_ORIGINS.has(origin)) {
       callback(null, true);
     } else {
+      console.warn(`🚫 [CORS_BLOCK] Origem não autorizada bloqueada: ${origin}`);
       callback(null, false);
     }
   },
@@ -123,6 +134,38 @@ app.use(cors({
   credentials: true,
   optionsSuccessStatus: 200
 }));
+
+// 🛡️ BLINDAGEM EXCLUSIVA IPHONE PARA app.nobai245.com + BLOQUEIO DE SCANNERS
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'OPTIONS' || req.path === '/health' || req.path.startsWith('/webhooks') || req.path.startsWith('/payments')) {
+    return next();
+  }
+
+  const ua = String(req.headers['user-agent'] || '');
+  const origin = String(req.headers.origin || '').trim().toLowerCase();
+
+  // Bloqueia ferramentas automatizadas de invasão e varredura
+  if (/sqlmap|nikto|nmap|masscan|acunetix|nessus|dirbuster|gobuster|zgrab/i.test(ua)) {
+    return res.status(403).json({ error: 'Acesso negado.' });
+  }
+
+  // Qualquer requisição web vinda de app.nobai245.com exige assinatura real de iPhone/iOS
+  if (origin === 'https://app.nobai245.com') {
+    const isGenuineIphone =
+      /iPhone|iPod/i.test(ua) &&
+      /AppleWebKit/i.test(ua) &&
+      !/Android|Windows|Macintosh|Linux|CrOS|Headless|Puppeteer|Playwright|Selenium|curl|wget|python|Postman|Insomnia/i.test(ua);
+
+    if (!isGenuineIphone) {
+      console.warn(`🚫 [IOS_ONLY_BLOCK] Acesso não-iPhone bloqueado em app.nobai245.com | UA: ${ua.slice(0, 120)}`);
+      return res.status(403).json({
+        error: 'Acesso web restrito exclusivamente a dispositivos iPhone.',
+      });
+    }
+  }
+
+  return next();
+});
 
 app.use(express.json({
   limit: '25mb',
