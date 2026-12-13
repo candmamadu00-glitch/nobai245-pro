@@ -12,7 +12,9 @@ import {
   RefreshControl,
   Image,
   Platform,
+  Modal,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -22,6 +24,26 @@ import { Illustration3D, Illustration3DType } from '../components/Illustration3D
 
 const CART_STORAGE_KEY = '@nobai245:marketplace_cart_v4';
 const FAVORITES_STORAGE_KEY = '@nobai245:marketplace_favorites_v1';
+const SAVED_ADDRESSES_KEY = '@nobai245:marketplace_saved_addresses_v1';
+const LAST_DELIVERY_LOC_KEY = '@nobai245:marketplace_last_loc_v1';
+
+interface DeliveryLocation {
+  name: string;
+  subtitle?: string;
+  lat: number;
+  lng: number;
+  source?: 'PRESET' | 'GPS' | 'LANDMARK' | 'SAVED';
+}
+
+interface SavedDeliveryAddress {
+  id: string;
+  label: string;
+  areaName: string;
+  subtitle?: string;
+  detail: string;
+  lat: number;
+  lng: number;
+}
 
 const DEPARTMENTS: Array<{
   id: string;
@@ -81,14 +103,24 @@ const DEPARTMENTS: Array<{
   },
 ];
 
-const BISSAU_AREAS = [
-  { name: 'Centro / Praça', lat: 11.8636, lng: -15.5977 },
-  { name: 'Bairro Militar', lat: 11.8712, lng: -15.6115 },
-  { name: 'Bandim', lat: 11.8601, lng: -15.6152 },
-  { name: 'Santa Luzia', lat: 11.8554, lng: -15.6058 },
-  { name: 'Plubá', lat: 11.8780, lng: -15.5930 },
-  { name: 'Antula', lat: 11.8895, lng: -15.5810 },
-  { name: 'Ajuda', lat: 11.8685, lng: -15.6260 },
+const BISSAU_AREAS: DeliveryLocation[] = [
+  { name: 'Centro / Praça', lat: 11.8636, lng: -15.5977, source: 'PRESET' },
+  { name: 'Bairro Militar', lat: 11.8712, lng: -15.6115, source: 'PRESET' },
+  { name: 'Bandim', lat: 11.8601, lng: -15.6152, source: 'PRESET' },
+  { name: 'Santa Luzia', lat: 11.8554, lng: -15.6058, source: 'PRESET' },
+  { name: 'Plubá', lat: 11.8780, lng: -15.5930, source: 'PRESET' },
+  { name: 'Antula', lat: 11.8895, lng: -15.5810, source: 'PRESET' },
+  { name: 'Ajuda', lat: 11.8685, lng: -15.6260, source: 'PRESET' },
+  { name: 'Cuntum', lat: 11.8748, lng: -15.6215, source: 'PRESET' },
+  { name: 'Quelele', lat: 11.8662, lng: -15.6188, source: 'PRESET' },
+  { name: 'Chão de Papel', lat: 11.8588, lng: -15.5912, source: 'PRESET' },
+  { name: 'Enterramento', lat: 11.8732, lng: -15.6018, source: 'PRESET' },
+  { name: 'Hafia', lat: 11.8825, lng: -15.6042, source: 'PRESET' },
+  { name: 'Mindará', lat: 11.8565, lng: -15.6124, source: 'PRESET' },
+  { name: 'Missira', lat: 11.8694, lng: -15.5955, source: 'PRESET' },
+  { name: 'Bor', lat: 11.8615, lng: -15.6345, source: 'PRESET' },
+  { name: 'Luanda', lat: 11.8765, lng: -15.6155, source: 'PRESET' },
+  { name: 'Cupilum', lat: 11.8645, lng: -15.6078, source: 'PRESET' },
 ];
 
 const GROCERY_SUB_RULES = [
@@ -213,8 +245,153 @@ export function MarketplaceHub() {
   // Carrinho & Checkout
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartStore, setCartStore] = useState<any | null>(null);
-  const [selectedArea, setSelectedArea] = useState(BISSAU_AREAS[0]);
+  const [selectedArea, setSelectedArea] = useState<DeliveryLocation>(BISSAU_AREAS[0]);
   const [addressDetail, setAddressDetail] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>([]);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [landmarkQuery, setLandmarkQuery] = useState('');
+  const [landmarkResults, setLandmarkResults] = useState<any[]>([]);
+  const [searchingLandmarks, setSearchingLandmarks] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [saveLabelInput, setSaveLabelInput] = useState('Casa');
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [rawSaved, rawLast] = await Promise.all([
+          AsyncStorage.getItem(SAVED_ADDRESSES_KEY),
+          AsyncStorage.getItem(LAST_DELIVERY_LOC_KEY),
+        ]);
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved);
+          if (Array.isArray(parsed)) setSavedAddresses(parsed);
+        }
+        if (rawLast) {
+          const last = JSON.parse(rawLast);
+          if (last?.area?.name && Number.isFinite(last?.area?.lat)) {
+            setSelectedArea(last.area);
+          }
+          if (typeof last?.detail === 'string') {
+            setAddressDetail(last.detail);
+          }
+        }
+      } catch {}
+    })();
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem(
+      LAST_DELIVERY_LOC_KEY,
+      JSON.stringify({ area: selectedArea, detail: addressDetail })
+    ).catch(() => {});
+  }, [selectedArea, addressDetail]);
+
+  useEffect(() => {
+    const q = landmarkQuery.trim();
+    if (q.length < 2) {
+      setLandmarkResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingLandmarks(true);
+        const res = await api.get('/landmarks/search', { params: { q } });
+        setLandmarkResults(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        setLandmarkResults([]);
+      } finally {
+        setSearchingLandmarks(false);
+      }
+    }, 260);
+    return () => clearTimeout(timer);
+  }, [landmarkQuery]);
+
+  const handleUseCurrentGps = async () => {
+    try {
+      setLocatingGps(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setBannerNotice({
+          type: 'error',
+          text: 'Permissão de GPS negada. Escolha seu bairro ou ponto de referéncia na busca.',
+        });
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+
+      let nearest = BISSAU_AREAS[0];
+      let bestDist = Infinity;
+      BISSAU_AREAS.forEach((b) => {
+        const d = Math.hypot(b.lat - lat, b.lng - lng);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = b;
+        }
+      });
+
+      let detectedLabel = 'Minha Localização GPS';
+      let detectedSub = `Próx. ${nearest.name}`;
+      try {
+        const geo = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+        if (geo && geo[0]) {
+          const g = geo[0];
+          const placePart = [g.district, g.street, g.subregion].filter(Boolean)[0];
+          if (placePart) {
+            detectedLabel = placePart;
+            detectedSub = `GPS Exato • ${nearest.name}`;
+          }
+        }
+      } catch {}
+
+      setSelectedArea({
+        name: detectedLabel,
+        subtitle: detectedSub,
+        lat,
+        lng,
+        source: 'GPS',
+      });
+      setAddressModalOpen(false);
+      setBannerNotice({
+        type: 'success',
+        text: `Localização GPS capturada (${detectedLabel}). Agora confirme seu ponto de referéncia.`,
+      });
+    } catch {
+      setBannerNotice({
+        type: 'error',
+        text: 'Não foi possível obter o sinal GPS agora. Selecione seu bairro ou ponto de referéncia.',
+      });
+    } finally {
+      setLocatingGps(false);
+    }
+  };
+
+  const handleSaveCurrentAddress = async () => {
+    if (!addressDetail.trim()) {
+      setCheckoutError('Digite o ponto de referéncia antes de salvar este endereço.');
+      return;
+    }
+    const cleanLabel = saveLabelInput.trim() || 'Casa';
+    const entry: SavedDeliveryAddress = {
+      id: `${Date.now()}`,
+      label: cleanLabel,
+      areaName: selectedArea.name,
+      subtitle: selectedArea.subtitle,
+      detail: addressDetail.trim(),
+      lat: selectedArea.lat,
+      lng: selectedArea.lng,
+    };
+    const next = [entry, ...savedAddresses.filter((s) => s.label.toLowerCase() !== cleanLabel.toLowerCase())].slice(0, 6);
+    setSavedAddresses(next);
+    await AsyncStorage.setItem(SAVED_ADDRESSES_KEY, JSON.stringify(next)).catch(() => {});
+    setBannerNotice({
+      type: 'success',
+      text: `Endereço "${cleanLabel}" salvo para próximas compras!`,
+    });
+  };
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'ORANGE_MONEY' | 'MTN_MOMO'>('CASH');
   const [couponCode, setCouponCode] = useState('');
@@ -679,7 +856,11 @@ export function MarketplaceHub() {
     try {
       setSubmittingOrder(true);
       setCheckoutError(null);
-      const fullAddress = `${selectedArea.name} — ${addressDetail.trim()}`;
+      const basePlace =
+        selectedArea.subtitle && !selectedArea.name.includes(selectedArea.subtitle)
+          ? `${selectedArea.name} (${selectedArea.subtitle})`
+          : selectedArea.name;
+      const fullAddress = `${basePlace} — ${addressDetail.trim()}`;
       const orderNotes = JSON.stringify({
         termsAcceptedAt: new Date().toISOString(),
         grocerySubstitutionRule: cartStore.vertical === 'GROCERY' ? grocerySubRule : undefined,
@@ -962,10 +1143,12 @@ export function MarketplaceHub() {
             </Text>
             <TouchableOpacity
               style={styles.bbLocationPill}
-              onPress={() => setAreaPickerOpen(!areaPickerOpen)}
+              onPress={() => setAddressModalOpen(true)}
             >
               <Ionicons name="location" size={13} color="#FACC15" />
-              <Text style={styles.bbLocationText}>Entregar em: {selectedArea.name}</Text>
+              <Text style={styles.bbLocationText} numberOfLines={1}>
+                Entregar em: {selectedArea.name}
+              </Text>
               <Ionicons name="chevron-down" size={13} color="#E0F2FE" />
             </TouchableOpacity>
           </View>
@@ -980,32 +1163,168 @@ export function MarketplaceHub() {
         </View>
 
         {/* SELETOR RÁPIDO DE BAIRRO NO TOPO */}
-        {areaPickerOpen && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginTop: 10 }}
-            contentContainerStyle={{ gap: 6 }}
-          >
-            {BISSAU_AREAS.map((area) => {
-              const selected = area.name === selectedArea.name;
-              return (
+        <Modal
+          visible={addressModalOpen}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setAddressModalOpen(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.62)', justifyContent: 'flex-end' }}>
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                padding: 18,
+                maxHeight: '86%',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <Text style={{ fontSize: 17, fontWeight: '900', color: '#0F172A' }}>
+                  Onde entregar sua encomenda?
+                </Text>
                 <TouchableOpacity
-                  key={area.name}
-                  style={[styles.bbAreaChip, selected && styles.bbAreaChipActive]}
-                  onPress={() => {
-                    setSelectedArea(area);
-                    setAreaPickerOpen(false);
-                  }}
+                  onPress={() => setAddressModalOpen(false)}
+                  style={{ padding: 6, borderRadius: 99, backgroundColor: '#F1F5F9' }}
                 >
-                  <Text style={[styles.bbAreaChipText, selected && styles.bbAreaChipTextActive]}>
-                    {area.name}
-                  </Text>
+                  <Ionicons name="close" size={20} color="#0F172A" />
                 </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
+              </View>
+
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  backgroundColor: '#DCFCE7',
+                  borderWidth: 1,
+                  borderColor: '#86EFAC',
+                  borderRadius: 14,
+                  padding: 12,
+                  marginBottom: 12,
+                }}
+                disabled={locatingGps}
+                onPress={handleUseCurrentGps}
+              >
+                <Ionicons name="navigate-circle" size={24} color="#15803D" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#166534' }}>
+                    {locatingGps ? 'Capturando coordenada GPS...' : 'Usar minha localização atual (GPS)'}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: '#15803D' }}>
+                    Entrega exata na sua porta sem precisar saber o nome da rua
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  marginBottom: 12,
+                }}
+              >
+                <Ionicons name="search" size={18} color="#64748B" />
+                <TextInput
+                  style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' }}
+                  placeholder="Digite bairro, mercado, hospital, escola ou Plus Code..."
+                  placeholderTextColor="#94A3B8"
+                  value={landmarkQuery}
+                  onChangeText={setLandmarkQuery}
+                />
+                {landmarkQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setLandmarkQuery('')}>
+                    <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {searchingLandmarks && (
+                  <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                    <ActivityIndicator color="#0038A8" />
+                  </View>
+                )}
+
+                {landmarkQuery.trim().length >= 2 && !searchingLandmarks && (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0038A8', marginBottom: 8 }}>
+                      Resultados no Mapa Nô Bai ({landmarkResults.length})
+                    </Text>
+                    {landmarkResults.length === 0 ? (
+                      <Text style={{ fontSize: 12.5, color: '#64748B', paddingVertical: 8 }}>
+                        Nenhum ponto encontrado com esse nome. Selecione um bairro abaixo e descreva a referéncia.
+                      </Text>
+                    ) : (
+                      landmarkResults.map((item: any, idx: number) => (
+                        <TouchableOpacity
+                          key={item.id || idx}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            paddingVertical: 10,
+                            borderBottomWidth: 1,
+                            borderColor: '#F1F5F9',
+                          }}
+                          onPress={() => {
+                            setSelectedArea({
+                              name: item.name || item.title,
+                              subtitle: item.neighborhood || 'Bissau',
+                              lat: Number(item.latitude),
+                              lng: Number(item.longitude),
+                              source: 'LANDMARK',
+                            });
+                            if (!addressDetail.trim() && item.referenceNotes) {
+                              setAddressDetail(String(item.referenceNotes));
+                            }
+                            setAddressModalOpen(false);
+                          }}
+                        >
+                          <Ionicons name="pin" size={18} color="#EA580C" />
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
+                              {item.name || item.title}
+                            </Text>
+                            <Text style={{ fontSize: 11.5, color: '#64748B' }}>
+                              {item.neighborhood || 'Bissau'} {item.referenceNotes ? `• ${item.referenceNotes}` : ''}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      ))
+                    )}
+                  </View>
+                )}
+
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#475569', marginBottom: 8 }}>
+                  Bairros Principais de Bissau (17 zonas)
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 20 }}>
+                  {BISSAU_AREAS.map((area) => {
+                    const active = selectedArea.name === area.name;
+                    return (
+                      <TouchableOpacity
+                        key={area.name}
+                        style={[styles.chipBtn, active && styles.chipBtnActive]}
+                        onPress={() => {
+                          setSelectedArea(area);
+                          setAddressModalOpen(false);
+                        }}
+                      >
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{area.name}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
       </View>
 
       {/* AVISO GLOBAL */}
@@ -1846,37 +2165,174 @@ export function MarketplaceHub() {
                 <Text style={styles.addMoreLinkText}>Adicionar mais itens desta loja</Text>
               </TouchableOpacity>
 
-              <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Bairro / Zona de Entrega em Bissau:</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-                {BISSAU_AREAS.map((area) => (
+              <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Local de Entrega (GPS, Bairro ou Referéncia):</Text>
+
+              <View
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderRadius: 14,
+                  padding: 12,
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  marginBottom: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons
+                        name={selectedArea.source === 'GPS' ? 'navigate-circle' : 'location'}
+                        size={17}
+                        color={selectedArea.source === 'GPS' ? '#15803D' : '#0038A8'}
+                      />
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A', flex: 1 }} numberOfLines={1}>
+                        {selectedArea.name}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                      {selectedArea.subtitle || 'Coordenada calibrada em Bissau'}
+                    </Text>
+                  </View>
+
                   <TouchableOpacity
-                    key={area.name}
-                    style={[
-                      styles.chipBtn,
-                      selectedArea.name === area.name && styles.chipBtnActive,
-                    ]}
-                    onPress={() => setSelectedArea(area)}
+                    style={{
+                      backgroundColor: '#EFF6FF',
+                      borderWidth: 1,
+                      borderColor: '#BFDBFE',
+                      borderRadius: 10,
+                      paddingHorizontal: 10,
+                      paddingVertical: 7,
+                    }}
+                    onPress={() => setAddressModalOpen(true)}
                   >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selectedArea.name === area.name && styles.chipTextActive,
-                      ]}
-                    >
-                      {area.name}
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0038A8' }}>Alterar</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      backgroundColor: '#DCFCE7',
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                    }}
+                    disabled={locatingGps}
+                    onPress={handleUseCurrentGps}
+                  >
+                    <Ionicons name="locate" size={15} color="#15803D" />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#166534' }}>
+                      {locatingGps ? 'Localizando...' : 'Usar GPS Atual'}
                     </Text>
                   </TouchableOpacity>
-                ))}
-              </ScrollView>
 
-              <Text style={styles.fieldLabel}>Ponto de Referência / Casa / Rua *</Text>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1.2,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                    }}
+                    onPress={() => setAddressModalOpen(true)}
+                  >
+                    <Ionicons name="search" size={15} color="#0F172A" />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
+                      Buscar Bairro / Local
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {savedAddresses.length > 0 && (
+                <View style={{ marginBottom: 10 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 6 }}>
+                    Endereços Salvos (1 toque):
+                  </Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    {savedAddresses.map((sv) => (
+                      <TouchableOpacity
+                        key={sv.id}
+                        style={[
+                          styles.chipBtn,
+                          selectedArea.name === sv.areaName && addressDetail === sv.detail && styles.chipBtnActive,
+                        ]}
+                        onPress={() => {
+                          setSelectedArea({
+                            name: sv.areaName,
+                            subtitle: sv.subtitle,
+                            lat: sv.lat,
+                            lng: sv.lng,
+                            source: 'SAVED',
+                          });
+                          setAddressDetail(sv.detail);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            selectedArea.name === sv.areaName && addressDetail === sv.detail && styles.chipTextActive,
+                          ]}
+                        >
+                          {sv.label}: {sv.areaName}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              <Text style={styles.fieldLabel}>Ponto de Referéncia / Casa / Portão *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Ex: Próximo à Padaria Central, portão azul"
+                placeholder="Ex: Portão azul em frente á padaria, 2__BA__ andar"
                 placeholderTextColor="#94A3B8"
                 value={addressDetail}
                 onChangeText={setAddressDetail}
               />
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                {['Casa', 'Trabalho', 'Outro'].map((lbl) => (
+                  <TouchableOpacity
+                    key={lbl}
+                    style={[
+                      styles.chipBtn,
+                      { paddingVertical: 5, paddingHorizontal: 10 },
+                      saveLabelInput === lbl && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setSaveLabelInput(lbl)}
+                  >
+                    <Text style={[styles.chipText, { fontSize: 11.5 }, saveLabelInput === lbl && styles.chipTextActive]}>
+                      {lbl}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={{
+                    marginLeft: 'auto',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingVertical: 5,
+                    paddingHorizontal: 10,
+                    borderRadius: 8,
+                    backgroundColor: '#EFF6FF',
+                  }}
+                  onPress={handleSaveCurrentAddress}
+                >
+                  <Ionicons name="bookmark-outline" size={14} color="#0038A8" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0038A8' }}>Salvar Local</Text>
+                </TouchableOpacity>
+              </View>
 
               <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Telefone para Notificações SMS:</Text>
               <TextInput
