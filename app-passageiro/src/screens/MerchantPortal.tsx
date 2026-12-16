@@ -115,6 +115,7 @@ export function MerchantPortal() {
   const navigation = useNavigation<any>();
 
   const [stores, setStores] = useState<any[]>([]);
+  const [confirmDeleteProdId, setConfirmDeleteProdId] = useState<string | null>(null);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -132,7 +133,7 @@ export function MerchantPortal() {
   const [newStoreAddress, setNewStoreAddress] = useState('Centro, Bissau');
   const [newStorePhone, setNewStorePhone] = useState('');
   const [newStoreLogo, setNewStoreLogo] = useState<string | null>(null);
-  const [acceptedMerchantTerms, setAcceptedMerchantTerms] = useState(true);
+  const [acceptedMerchantTerms, setAcceptedMerchantTerms] = useState(false);
   const [merchantTermsOpen, setMerchantTermsOpen] = useState(false);
   const [savingStore, setSavingStore] = useState(false);
 
@@ -162,6 +163,14 @@ export function MerchantPortal() {
   const [prodRequiresRx, setProdRequiresRx] = useState(false);
   const [prodAvailable, setProdAvailable] = useState(true);
   const [prodImageUrl, setProdImageUrl] = useState<string | null>(null);
+  const [prodGallery, setProdGallery] = useState<string[]>(['', '', '', '']);
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
+  const [prodHighlights, setProdHighlights] = useState('');
+  const [prodBrandOrigin, setProdBrandOrigin] = useState('');
+  const [prodMaterialIngredients, setProdMaterialIngredients] = useState('');
+  const [prodWeightPortion, setProdWeightPortion] = useState('');
+  const [prodSizeGuide, setProdSizeGuide] = useState('');
+  const [prodPrepMinutes, setProdPrepMinutes] = useState('15');
   const [savingProduct, setSavingProduct] = useState(false);
 
   // Finalização com PIN + Chat Auditável + Saque
@@ -265,12 +274,20 @@ export function MerchantPortal() {
   };
 
   const handleCreateStore = async () => {
-    if (!newStoreName.trim()) {
-      setNotice({ type: 'error', text: 'Informe o nome da loja ou restaurante.' });
+    if (newStoreName.trim().length < 3) {
+      setNotice({ type: 'error', text: 'Informe o nome da loja com pelo menos 3 caracteres.' });
+      return;
+    }
+    if (newStoreAddress.trim().length < 5) {
+      setNotice({ type: 'error', text: 'Informe o endereço completo ou bairro da loja em Bissau.' });
+      return;
+    }
+    if (newStorePhone.replace(/\D/g, '').length < 7) {
+      setNotice({ type: 'error', text: 'Informe um número WhatsApp/SMS válido para receber alertas de pedidos.' });
       return;
     }
     if (!acceptedMerchantTerms) {
-      setNotice({ type: 'error', text: 'Aceite os Termos de Parceria e Política de Intermediação.' });
+      setNotice({ type: 'error', text: 'Marque a caixa aceitando os Termos de Parceria Comercial.' });
       return;
     }
     try {
@@ -279,9 +296,10 @@ export function MerchantPortal() {
         name: newStoreName.trim(),
         vertical: newStoreVertical,
         description: newStoreDesc.trim(),
-        address: newStoreAddress.trim() || 'Bissau',
+        address: newStoreAddress.trim(),
         whatsappPhone: newStorePhone.trim(),
         logoUrl: newStoreLogo || undefined,
+        acceptedTerms: true,
       });
       setCreatingStore(false);
       setNewStoreName('');
@@ -347,6 +365,54 @@ export function MerchantPortal() {
     }
   };
 
+  const pickProductGallerySlot = async (slotIndex: number) => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.78,
+      base64: true,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+    setUploadingSlot(slotIndex);
+    let finalUri = asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri;
+    try {
+      const formData = new FormData();
+      formData.append('image', {
+        uri: asset.uri,
+        name: 'product_' + Date.now() + '_' + slotIndex + '.jpg',
+        type: 'image/jpeg',
+      } as any);
+      const upRes = await api.post('/marketplace/merchant/upload-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (upRes.data?.imageUrl) {
+        finalUri = upRes.data.imageUrl;
+      }
+    } catch {
+      // Fallback seguro para dataUrl caso o envio multipart falhe
+    } finally {
+      setUploadingSlot(null);
+    }
+    setProdGallery((prev) => {
+      const next = [...prev];
+      next[slotIndex] = finalUri;
+      const firstValid = next.find((u) => Boolean(u)) || null;
+      setProdImageUrl(firstValid);
+      return next;
+    });
+  };
+
+  const removeProductGallerySlot = (slotIndex: number) => {
+    setProdGallery((prev) => {
+      const next = [...prev];
+      next[slotIndex] = '';
+      const firstValid = next.find((u) => Boolean(u)) || null;
+      setProdImageUrl(firstValid);
+      return next;
+    });
+  };
+
   const openNewProductEditor = () => {
     setEditingProduct(null);
     setProdName('');
@@ -361,11 +427,26 @@ export function MerchantPortal() {
     setProdRequiresRx(false);
     setProdAvailable(true);
     setProdImageUrl(null);
+    setProdGallery(['', '', '', '']);
+    setProdHighlights('');
+    setProdBrandOrigin('');
+    setProdMaterialIngredients('');
+    setProdWeightPortion('');
+    setProdSizeGuide('');
+    setProdPrepMinutes('15');
     setProductEditorOpen(true);
   };
 
   const openEditProductEditor = (prod: any) => {
     const opts = parseOpts(prod.optionsJson);
+    const rawImgs: string[] = [];
+    if (prod.imageUrl) rawImgs.push(prod.imageUrl);
+    if (Array.isArray(opts.galleryImages)) {
+      for (const u of opts.galleryImages) {
+        if (u && !rawImgs.includes(u)) rawImgs.push(u);
+      }
+    }
+    const slots = [rawImgs[0] || '', rawImgs[1] || '', rawImgs[2] || '', rawImgs[3] || ''];
     setEditingProduct(prod);
     setProdName(prod.name || '');
     setProdDesc(prod.description || '');
@@ -378,7 +459,14 @@ export function MerchantPortal() {
     setProdWarranty(opts.warrantyMonths ? String(opts.warrantyMonths) : '');
     setProdRequiresRx(Boolean(opts.requiresPrescription));
     setProdAvailable(prod.isAvailable !== false);
-    setProdImageUrl(prod.imageUrl || null);
+    setProdImageUrl(slots[0] || null);
+    setProdGallery(slots);
+    setProdHighlights(Array.isArray(opts.highlights) ? opts.highlights.join(', ') : (opts.highlights || ''));
+    setProdBrandOrigin(opts.brandOrigin || '');
+    setProdMaterialIngredients(opts.materialIngredients || '');
+    setProdWeightPortion(opts.weightPortion || '');
+    setProdSizeGuide(opts.sizeGuide || '');
+    setProdPrepMinutes(String(prod.prepTimeMinutes || 15));
     setProductEditorOpen(true);
   };
 
@@ -389,8 +477,19 @@ export function MerchantPortal() {
       return;
     }
 
+    const validGallery = prodGallery.map((u) => String(u || '').trim()).filter(Boolean);
+    const coverImage = validGallery[0] || prodImageUrl || null;
+
     const optionsObj: any = {};
+    if (validGallery.length > 0) optionsObj.galleryImages = validGallery;
     if (prodCategory.trim()) optionsObj.category = prodCategory.trim();
+    if (prodHighlights.trim()) {
+      optionsObj.highlights = prodHighlights.split(',').map((h) => h.trim()).filter(Boolean);
+    }
+    if (prodBrandOrigin.trim()) optionsObj.brandOrigin = prodBrandOrigin.trim();
+    if (prodMaterialIngredients.trim()) optionsObj.materialIngredients = prodMaterialIngredients.trim();
+    if (prodWeightPortion.trim()) optionsObj.weightPortion = prodWeightPortion.trim();
+    if (prodSizeGuide.trim()) optionsObj.sizeGuide = prodSizeGuide.trim();
     if (prodSizes.trim()) {
       optionsObj.sizes = prodSizes.split(',').map((s) => s.trim()).filter(Boolean);
     }
@@ -406,8 +505,9 @@ export function MerchantPortal() {
       priceXof: Number(prodPrice),
       promoPriceXof: Number(prodPromoPrice) > 0 ? Number(prodPromoPrice) : null,
       stockQuantity: prodStock.trim() !== '' ? Number(prodStock) : null,
+      prepTimeMinutes: Math.max(5, Number(prodPrepMinutes) || 15),
       isAvailable: prodAvailable,
-      imageUrl: prodImageUrl || null,
+      imageUrl: coverImage,
       optionsJson: JSON.stringify(optionsObj),
     };
 
@@ -443,8 +543,9 @@ export function MerchantPortal() {
 
   const handleDeleteProduct = async (prod: any) => {
     try {
-      await api.delete(`/marketplace/merchant/products/${prod.id}`);
-      setNotice({ type: 'success', text: `Produto "${prod.name}" removido.` });
+      await api.delete('/marketplace/merchant/products/' + prod.id);
+      setConfirmDeleteProdId(null);
+      setNotice({ type: 'success', text: 'Produto "' + prod.name + '" removido.' });
       await loadMyStores();
     } catch (err: any) {
       setNotice({ type: 'error', text: err?.response?.data?.error || 'Erro ao excluir produto.' });
@@ -587,6 +688,9 @@ export function MerchantPortal() {
           <Ionicons name="arrow-back" size={20} color="#0F172A" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 10, fontWeight: '900', color: '#FACC15', letterSpacing: 0.5 }}>
+            ÁREA EXCLUSIVA DO LOJISTA • GESTÃO
+          </Text>
           <Text style={styles.headerTitle}>Portal do Parceiro Nô Bai 245</Text>
           <Text style={styles.headerSub}>
             {activeStore ? activeStore.name : 'Gerencie sua loja, catálogo e pedidos'}
@@ -595,10 +699,10 @@ export function MerchantPortal() {
         {activeStore && (
           <TouchableOpacity
             style={styles.previewStoreBtn}
-            onPress={() => navigation.navigate('MarketplaceHub', { storeId: activeStore.id })}
+            onPress={() => navigation.navigate('MarketplaceHub', { storeId: activeStore.id, previewStore: activeStore })}
           >
             <Ionicons name="eye" size={16} color="#0F172A" />
-            <Text style={styles.previewStoreBtnText}>Ver Minha Loja</Text>
+            <Text style={styles.previewStoreBtnText}>Ver como Cliente</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -1076,12 +1180,43 @@ export function MerchantPortal() {
                               </Text>
                             </TouchableOpacity>
 
-                            <TouchableOpacity
-                              style={styles.deleteIconBtn}
-                              onPress={() => handleDeleteProduct(prod)}
-                            >
-                              <Ionicons name="trash-outline" size={16} color="#DC2626" />
-                            </TouchableOpacity>
+                            {confirmDeleteProdId === prod.id ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <TouchableOpacity
+                                  style={{
+                                    backgroundColor: '#DC2626',
+                                    paddingHorizontal: 10,
+                                    paddingVertical: 7,
+                                    borderRadius: 8,
+                                  }}
+                                  onPress={() => handleDeleteProduct(prod)}
+                                >
+                                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>
+                                    Confirmar Exclusão
+                                  </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                  style={{
+                                    backgroundColor: '#E2E8F0',
+                                    paddingHorizontal: 9,
+                                    paddingVertical: 7,
+                                    borderRadius: 8,
+                                  }}
+                                  onPress={() => setConfirmDeleteProdId(null)}
+                                >
+                                  <Text style={{ color: '#0F172A', fontSize: 11.5, fontWeight: '700' }}>
+                                    Cancelar
+                                  </Text>
+                                </TouchableOpacity>
+                              </View>
+                            ) : (
+                              <TouchableOpacity
+                                style={styles.deleteIconBtn}
+                                onPress={() => setConfirmDeleteProdId(prod.id)}
+                              >
+                                <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                              </TouchableOpacity>
+                            )}
                           </View>
                         </View>
                       </View>
@@ -1106,7 +1241,7 @@ export function MerchantPortal() {
                   </View>
                   <TouchableOpacity
                     style={styles.previewStoreBtn}
-                    onPress={() => navigation.navigate('MarketplaceHub', { storeId: activeStore.id })}
+                    onPress={() => navigation.navigate('MarketplaceHub', { storeId: activeStore.id, previewStore: activeStore })}
                   >
                     <Ionicons name="eye" size={16} color="#0F172A" />
                     <Text style={styles.previewStoreBtnText}>Abrir Vitrine</Text>
@@ -1400,41 +1535,209 @@ export function MerchantPortal() {
             </View>
           </View>
 
-          {activeStore?.vertical === 'FASHION' && (
+          {/* GALERIA MULTI-ÂNGULO (3+ FOTOS RECOMENDADAS ESTILO SHEIN / AMAZON / TIKTOK SHOP) */}
+          <View style={{ marginTop: 10, marginBottom: 4 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={styles.label}>Fotos do Produto (Recomendado: mínimo 3 ângulos)</Text>
+              <View
+                style={{
+                  backgroundColor: prodGallery.filter(Boolean).length >= 3 ? '#DCFCE7' : '#FEF9C3',
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 999,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: '800',
+                    color: prodGallery.filter(Boolean).length >= 3 ? '#166534' : '#854D0E',
+                  }}
+                >
+                  {prodGallery.filter(Boolean).length}/3 fotos {prodGallery.filter(Boolean).length >= 3 ? '✓ Vitrine Pro' : 'recomendadas'}
+                </Text>
+              </View>
+            </View>
+            <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2, marginBottom: 8 }}>
+              {activeStore?.vertical === 'RESTAURANT'
+                ? 'Mostre o prato completo, os acompanhamentos e a embalagem/porção.'
+                : 'Mostre a frente, o verso/detalhe e o produto em uso ou aberto.'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[
+                { idx: 0, title: 'Foto 1 • Capa' },
+                { idx: 1, title: 'Foto 2 • Detalhe' },
+                { idx: 2, title: activeStore?.vertical === 'RESTAURANT' ? 'Foto 3 • Porção' : 'Foto 3 • Verso/Uso' },
+                { idx: 3, title: 'Foto 4 • Extra' },
+              ].map((slot) => {
+                const uri = prodGallery[slot.idx];
+                const isUploading = uploadingSlot === slot.idx;
+                return (
+                  <View
+                    key={slot.idx}
+                    style={{
+                      width: '48%',
+                      borderWidth: 1.5,
+                      borderColor: uri ? '#0038A8' : '#CBD5E1',
+                      borderStyle: uri ? 'solid' : 'dashed',
+                      borderRadius: 12,
+                      padding: 8,
+                      backgroundColor: '#F8FAFC',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <TouchableOpacity
+                      style={{ width: '100%', alignItems: 'center' }}
+                      disabled={isUploading}
+                      onPress={() => pickProductGallerySlot(slot.idx)}
+                    >
+                      {isUploading ? (
+                        <ActivityIndicator size="small" color="#0038A8" style={{ marginVertical: 22 }} />
+                      ) : uri ? (
+                        <Image source={{ uri }} style={{ width: '100%', height: 76, borderRadius: 8 }} />
+                      ) : (
+                        <View style={{ height: 76, alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="camera-outline" size={24} color="#475569" />
+                          <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 4 }}>Adicionar foto</Text>
+                        </View>
+                      )}
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A', marginTop: 6 }}>
+                        {slot.title}
+                      </Text>
+                    </TouchableOpacity>
+                    {!!uri && (
+                      <TouchableOpacity
+                        style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: '#FEE2E2', borderRadius: 6 }}
+                        onPress={() => removeProductGallerySlot(slot.idx)}
+                      >
+                        <Text style={{ fontSize: 10, fontWeight: '800', color: '#991B1B' }}>Remover</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* FICHA TÉCNICA COMPLETA ESTILO SHEIN / AMAZON / TIKTOK SHOP */}
+          <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, padding: 10, marginTop: 10 }}>
+            <Text style={{ fontSize: 12.5, fontWeight: '900', color: '#0038A8', marginBottom: 4 }}>
+              Ficha Técnica & Destaques para o Cliente
+            </Text>
+
+            <Text style={styles.label}>Destaques Rápidos (separados por vírgula)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={
+                activeStore?.vertical === 'RESTAURANT'
+                  ? 'Ex: Serve 2 pessoas, Acompanha arroz e batata, Feito na hora'
+                  : 'Ex: 100% Algodão, Original lacrado, Alta durabilidade'
+              }
+              value={prodHighlights}
+              onChangeText={setProdHighlights}
+            />
+
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.label}>Tamanhos (separados por vírgula)</Text>
+                <Text style={styles.label}>
+                  {activeStore?.vertical === 'RESTAURANT' ? 'Especialidade / Chef' : 'Marca / Origem'}
+                </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="P, M, G, GG"
+                  placeholder={activeStore?.vertical === 'RESTAURANT' ? 'Receita da Casa' : 'Ex: Nike, Samsung, Bissau'}
+                  value={prodBrandOrigin}
+                  onChangeText={setProdBrandOrigin}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>
+                  {activeStore?.vertical === 'RESTAURANT' ? 'Peso / Porção' : 'Peso / Volume'}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={activeStore?.vertical === 'RESTAURANT' ? 'Ex: 650g (2 pessoas)' : 'Ex: 500g / 200ml'}
+                  value={prodWeightPortion}
+                  onChangeText={setProdWeightPortion}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.label}>
+              {activeStore?.vertical === 'RESTAURANT' ? 'Ingredientes Principais' : 'Material / Composição'}
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder={
+                activeStore?.vertical === 'RESTAURANT'
+                  ? 'Ex: Frango caipira, limão fresco, alho, cebola, especiarias'
+                  : 'Ex: Algodão 100%, Alumínio, Couro sintético'
+              }
+              value={prodMaterialIngredients}
+              onChangeText={setProdMaterialIngredients}
+            />
+
+            <Text style={styles.label}>
+              {activeStore?.vertical === 'RESTAURANT' ? 'Observações / Alérgenos' : 'Guia de Medidas / Dimensões'}
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder={
+                activeStore?.vertical === 'RESTAURANT'
+                  ? 'Ex: Sem glúten • Pode pedir sem pimenta'
+                  : 'Ex: P: 68x50cm | M: 70x52cm | G: 73x55cm'
+              }
+              value={prodSizeGuide}
+              onChangeText={setProdSizeGuide}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>
+                  {activeStore?.vertical === 'RESTAURANT' ? 'Tamanhos / Porções' : 'Tamanhos / Capacidade'}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={activeStore?.vertical === 'RESTAURANT' ? 'Individual, Médio, Família' : 'P, M, G, GG ou 128GB'}
                   value={prodSizes}
                   onChangeText={setProdSizes}
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.label}>Cores</Text>
+                <Text style={styles.label}>
+                  {activeStore?.vertical === 'RESTAURANT' ? 'Sabores / Ponto' : 'Cores / Modelos'}
+                </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Preto, Branco, Azul"
+                  placeholder={activeStore?.vertical === 'RESTAURANT' ? 'Suave, Picante' : 'Preto, Branco, Azul'}
                   value={prodColors}
                   onChangeText={setProdColors}
                 />
               </View>
             </View>
-          )}
 
-          {activeStore?.vertical === 'ELECTRONICS' && (
-            <View>
-              <Text style={styles.label}>Garantia (meses)</Text>
-              <TextInput
-                style={styles.input}
-                keyboardType="numeric"
-                placeholder="12"
-                value={prodWarranty}
-                onChangeText={setProdWarranty}
-              />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>Tempo Preparo (min)</Text>
+                <TextInput
+                  style={styles.input}
+                  keyboardType="numeric"
+                  placeholder="15"
+                  value={prodPrepMinutes}
+                  onChangeText={setProdPrepMinutes}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>Garantia (meses, opcional)</Text>
+                <TextInput
+                  style={styles.input}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  value={prodWarranty}
+                  onChangeText={setProdWarranty}
+                />
+              </View>
             </View>
-          )}
+          </View>
 
           {activeStore?.vertical === 'PHARMACY' && (
             <View style={styles.switchRow}>
@@ -1447,21 +1750,6 @@ export function MerchantPortal() {
             <Text style={styles.label}>Produto Disponível para Venda</Text>
             <Switch value={prodAvailable} onValueChange={setProdAvailable} />
           </View>
-
-          <Text style={styles.label}>Foto do Produto</Text>
-          <TouchableOpacity
-            style={styles.uploadBox}
-            onPress={() => pickImageDataUrl(setProdImageUrl)}
-          >
-            {prodImageUrl ? (
-              <Image source={{ uri: prodImageUrl }} style={{ width: 64, height: 64, borderRadius: 10 }} />
-            ) : (
-              <Ionicons name="camera-outline" size={24} color="#475569" />
-            )}
-            <Text style={styles.uploadBoxText}>
-              {prodImageUrl ? 'Foto carregada ✓ (Toque para trocar)' : 'Selecionar Foto do Produto'}
-            </Text>
-          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.primaryBtn, savingProduct && { opacity: 0.6 }]}

@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { 
-  Search, 
-  MapPin, 
-  Navigation, 
-  Star, 
-  Loader2, 
-  AlertCircle, 
-  Eye, 
+import {
+  Search,
+  MapPin,
+  Navigation,
+  Star,
+  Loader2,
+  AlertCircle,
+  Eye,
   RefreshCw,
   TrendingUp,
   CheckCircle2,
@@ -21,8 +21,12 @@ import {
   PlayCircle,
   Ban,
   UserPlus,
-  PlusCircle,
-  PhoneCall
+  PhoneCall,
+  FileSpreadsheet as ExcelIcon,
+  ShieldCheck,
+  ArrowUpRight,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
@@ -32,9 +36,9 @@ import { api } from '../services/api';
 import { useAdminSocket } from '../hooks/useAdminSocket';
 import { AdminMonitorDrawer } from '../components/AdminMonitorDrawer';
 import { RideReplayModal } from '../components/RideReplayModal';
+import { exportToExcel } from '../utils/excelExport';
 import './Rides.css';
 
-// Fix para ícones padrões do Leaflet em bundles do Vite
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
@@ -42,14 +46,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-// 📍 Ícones personalizados para Origem e Destino no Mapa
 const originIcon = new L.Icon({
   iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
   iconSize: [25, 41],
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
-  shadowSize: [41, 41]
+  shadowSize: [41, 41],
 });
 
 const destIcon = new L.Icon({
@@ -58,7 +61,7 @@ const destIcon = new L.Icon({
   iconSize: [25, 41],
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
-  shadowSize: [41, 41]
+  shadowSize: [41, 41],
 });
 
 export interface Ride {
@@ -87,16 +90,6 @@ interface KPIState {
   revenue: number;
 }
 
-interface ApiError {
-  response?: {
-    data?: {
-      error?: string;
-      message?: string;
-    };
-  };
-}
-
-// 🔄 Normalizador flexível para compatibilidade com o banco de dados
 const normalizeRideData = (raw: Record<string, any>): Ride => {
   const originLatVal = raw.originLat ?? raw.pickupLat ?? raw.startLat ?? raw.originLatitude ?? raw.fromLat;
   const originLngVal = raw.originLng ?? raw.pickupLng ?? raw.startLng ?? raw.originLongitude ?? raw.fromLng;
@@ -123,8 +116,11 @@ const normalizeRideData = (raw: Record<string, any>): Ride => {
   };
 };
 
-import { FileSpreadsheet as ExcelIcon } from 'lucide-react';
-import { exportToExcel } from '../utils/excelExport';
+function getInitials(name: string): string {
+  const parts = String(name || 'NB').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export function Rides() {
   const [rides, setRides] = useState<Ride[]>([]);
@@ -138,14 +134,13 @@ export function Rides() {
   const [totalPages, setTotalPages] = useState(1);
   const [selectedReplayRideId, setSelectedReplayRideId] = useState<string | null>(null);
   const [kpis, setKpis] = useState<KPIState>({ total: 0, completed: 0, cancelled: 0, revenue: 0 });
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [routeModalRide, setRouteModalRide] = useState<Ride | null>(null);
 
   const [cancellingRideId, setCancellingRideId] = useState<string | null>(null);
-
-  // 🚨 CONTINGÊNCIA OPERACIONAL (FORÇAR CONCLUSÃO, ATRIBUIR MOTORISTA, CALL-CENTER)
   const [finishingRideId, setFinishingRideId] = useState<string | null>(null);
   const [assignModalRide, setAssignModalRide] = useState<Ride | null>(null);
   const [availableDrivers, setAvailableDrivers] = useState<any[]>([]);
@@ -161,13 +156,13 @@ export function Rides() {
     destinationAddress: '',
     vehicleType: 'TAXI',
     priceXof: '1000',
-    driverId: ''
+    driverId: '',
   });
 
   const loadApprovedDrivers = async () => {
     try {
       const res = await api.get('/admin/drivers', { params: { limit: 100 } });
-      const list = Array.isArray(res.data?.data) ? res.data.data : (Array.isArray(res.data) ? res.data : []);
+      const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
       setAvailableDrivers(list.filter((d: any) => d.status === 'APPROVED'));
     } catch (err) {
       console.error('Erro ao carregar motoristas:', err);
@@ -175,14 +170,17 @@ export function Rides() {
   };
 
   const handleForceFinishRide = async (ride: Ride) => {
-    if (!window.confirm(
-      `Confirmar CONCLUSÃO FORÇADA da corrida de ${ride.passengerName} (${ride.amount} XOF)?\nIsso encerrará a viagem, calculará a comissão e liberará os aplicativos.`
-    )) return;
+    if (
+      !window.confirm(
+        `Confirmar CONCLUSÃO FORÇADA da corrida de ${ride.passengerName} (${ride.amount} XOF)?\nIsso encerrará a viagem, calculará a comissão e liberará os aplicativos.`
+      )
+    )
+      return;
 
     try {
       setFinishingRideId(ride.id);
       const res = await api.patch(`/admin/rides/${ride.id}/force-finish`, {
-        reason: 'Concluída manualmente pela central de operações'
+        reason: 'Concluída manualmente pela central de operações',
       });
       alert(res.data?.message || 'Corrida concluída com sucesso!');
       fetchRides();
@@ -205,7 +203,7 @@ export function Rides() {
     try {
       setAssigningDriver(true);
       const res = await api.patch(`/admin/rides/${assignModalRide.id}/assign-driver`, {
-        driverId: selectedDriverId
+        driverId: selectedDriverId,
       });
       alert(res.data?.message || 'Motorista atribuído com sucesso!');
       setAssignModalRide(null);
@@ -229,7 +227,7 @@ export function Rides() {
       const res = await api.post('/admin/rides/manual-dispatch', {
         ...dispatchForm,
         priceXof: Number(dispatchForm.priceXof) || 1000,
-        driverId: dispatchForm.driverId || undefined
+        driverId: dispatchForm.driverId || undefined,
       });
       alert(res.data?.message || 'Corrida despachada com sucesso!');
       setIsDispatchModalOpen(false);
@@ -240,7 +238,7 @@ export function Rides() {
         destinationAddress: '',
         vehicleType: 'TAXI',
         priceXof: '1000',
-        driverId: ''
+        driverId: '',
       });
       fetchRides();
     } catch (err: any) {
@@ -249,7 +247,6 @@ export function Rides() {
       setDispatching(false);
     }
   };
-
 
   const handleForceCancelRide = async (ride: Ride) => {
     const reason = window.prompt(
@@ -270,15 +267,11 @@ export function Rides() {
     }
   };
 
-
-  // 🔧 CORREÇÃO: Resgate do token e injeção correta no hook de socket
   const adminToken = localStorage.getItem('@bai245:admin_token') || '';
   const { liveChats, liveCalls, sharedTrips } = useAdminSocket('admin_operator', adminToken);
 
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-    }, 450);
+    const handler = setTimeout(() => setDebouncedSearch(searchTerm), 450);
     return () => clearTimeout(handler);
   }, [searchTerm]);
 
@@ -296,8 +289,8 @@ export function Rides() {
           page,
           limit: 15,
           search: debouncedSearch,
-          status: statusFilter
-        }
+          status: statusFilter,
+        },
       });
 
       const responseData = response.data;
@@ -318,17 +311,16 @@ export function Rides() {
       setRides(normalized);
 
       if (!responseData.kpis) {
-        const completed = normalized.filter(r => r.status === 'COMPLETED').length;
-        const cancelled = normalized.filter(r => r.status === 'CANCELLED').length;
+        const completed = normalized.filter((r) => r.status === 'COMPLETED').length;
+        const cancelled = normalized.filter((r) => r.status === 'CANCELLED').length;
         const revenue = normalized.reduce((acc, r) => acc + (r.status === 'COMPLETED' ? r.amount : 0), 0);
         setKpis({
           total: normalized.length,
           completed,
           cancelled,
-          revenue
+          revenue,
         });
       }
-
     } catch (err: unknown) {
       console.error('❌ [RIDES] Erro ao carregar corridas:', err);
       setError('Não foi possível carregar o histórico. Verifique se o servidor backend está online.');
@@ -360,36 +352,81 @@ export function Rides() {
       style: 'currency',
       currency: 'XOF',
       maximumFractionDigits: 0,
-    }).format(val).replace('XOF', 'FCFA');
+    })
+      .format(val)
+      .replace('XOF', 'FCFA');
+  };
+
+  const handleCopyId = (id: string) => {
+    navigator.clipboard?.writeText(id);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1600);
   };
 
   const getStatusBadge = (status: Ride['status']) => {
     switch (status) {
       case 'COMPLETED':
-        return <span className="status-badge success"><CheckCircle2 size={12} /> Concluída</span>;
+        return (
+          <span className="status-pill-ent success">
+            <CheckCircle2 size={12} /> Concluída
+          </span>
+        );
       case 'CANCELLED':
-        return <span className="status-badge danger"><XCircle size={12} /> Cancelada</span>;
+        return (
+          <span className="status-pill-ent danger">
+            <XCircle size={12} /> Cancelada
+          </span>
+        );
       case 'IN_PROGRESS':
-        return <span className="status-badge info"><Clock size={12} /> Em Andamento</span>;
+        return (
+          <span className="status-pill-ent info">
+            <Clock size={12} /> Em Andamento
+          </span>
+        );
       case 'ACCEPTED':
-        return <span className="status-badge info"><Car size={12} /> A Caminho</span>;
+        return (
+          <span className="status-pill-ent info">
+            <Car size={12} /> A Caminho
+          </span>
+        );
       case 'SEARCHING':
       default:
-        return <span className="status-badge warning"><Loader2 size={12} className="animate-spin" /> Buscando</span>;
+        return (
+          <span className="status-pill-ent warning">
+            <Loader2 size={12} className="animate-spin" /> Buscando
+          </span>
+        );
     }
   };
 
+  const totalCount = kpis.total || rides.length;
+  const completionRate = totalCount > 0 ? Math.round((kpis.completed / totalCount) * 100) : 0;
+  const cancelRate = totalCount > 0 ? Math.round((kpis.cancelled / totalCount) * 100) : 0;
+  const avgTicket = kpis.completed > 0 ? Math.round(kpis.revenue / kpis.completed) : 0;
+
   return (
     <div className="rides-container">
-      <div className="page-header">
+      <div className="rides-header">
         <div>
-          <h1 className="page-title">Gestão & Auditoria de Corridas</h1>
-          <p className="page-subtitle">Acompanhamento operacional, métricas financeiras e reprodução de trajetos</p>
+          <div className="rides-eyebrow">
+            <ShieldCheck size={13} />
+            <span>Auditoria & Operações em Tempo Real</span>
+          </div>
+          <h1 className="rides-title">Gestão & Auditoria de Corridas</h1>
+          <p className="rides-subtitle">
+            Monitoramento operacional, telemetria GPS, despacho manual e governança financeira
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+
+        <div className="rides-header-actions">
+          <button type="button" className="btn-dispatch-primary" onClick={handleOpenDispatchModal}>
+            <PhoneCall size={15} />
+            <span>Despacho Manual</span>
+          </button>
+
           <button
             type="button"
-            className="btn-excel-export"
+            className="btn-excel-enterprise"
             onClick={() => {
               if (rides.length === 0) return alert('Nenhuma corrida carregada para exportar.');
               exportToExcel({
@@ -405,59 +442,93 @@ export function Rides() {
                   { header: 'Destino', key: (r: any) => r.destinationAddress || '' },
                   { header: 'Valor (XOF)', key: (r: any) => Math.round(Number(r.amount || 0)) },
                   { header: 'Status', key: (r: any) => r.status || '' },
-                  { header: 'Data/Hora', key: (r: any) => (r.createdAt ? new Date(r.createdAt).toLocaleString('pt-BR') : '') },
+                  {
+                    header: 'Data/Hora',
+                    key: (r: any) => (r.createdAt ? new Date(r.createdAt).toLocaleString('pt-BR') : ''),
+                  },
                 ],
                 rows: rides,
               });
             }}
           >
-            <ExcelIcon size={16} />
+            <ExcelIcon size={15} color="#059669" />
             <span>Exportar Excel</span>
           </button>
-          <button className="btn-refresh" onClick={fetchRides} disabled={loading} title="Recarregar Dados">
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+
+          <button
+            type="button"
+            className="btn-refresh-enterprise"
+            onClick={fetchRides}
+            disabled={loading}
+            title="Recarregar Dados"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>{loading ? 'Atualizando...' : 'Atualizar'}</span>
           </button>
         </div>
       </div>
 
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-label">Total Exibido</span>
-            <Clock size={18} className="kpi-icon text-gray" />
+      <div className="kpi-grid-enterprise">
+        <div className="kpi-card-ent">
+          <div className="kpi-top-row">
+            <span className="kpi-lbl-ent">Total de Corridas</span>
+            <div className="kpi-icon-box" style={{ background: '#f1f5f9', color: '#475569' }}>
+              <Clock size={17} />
+            </div>
           </div>
-          <span className="kpi-value">{kpis.total || rides.length}</span>
+          <span className="kpi-val-ent">{totalCount.toLocaleString('pt-BR')}</span>
+          <div className="kpi-meta-row">
+            <span className="kpi-pill slate">
+              Página {page} de {totalPages}
+            </span>
+          </div>
         </div>
 
-        <div className="kpi-card success">
-          <div className="kpi-header">
-            <span className="kpi-label">Concluídas</span>
-            <CheckCircle2 size={18} className="kpi-icon text-success" />
+        <div className="kpi-card-ent emerald">
+          <div className="kpi-top-row">
+            <span className="kpi-lbl-ent">Concluídas</span>
+            <div className="kpi-icon-box" style={{ background: '#ecfdf5', color: '#059669' }}>
+              <CheckCircle2 size={17} />
+            </div>
           </div>
-          <span className="kpi-value">{kpis.completed}</span>
+          <span className="kpi-val-ent">{kpis.completed.toLocaleString('pt-BR')}</span>
+          <div className="kpi-meta-row">
+            <span className="kpi-pill green">
+              <ArrowUpRight size={12} /> {completionRate}% taxa de sucesso
+            </span>
+          </div>
         </div>
 
-        <div className="kpi-card danger">
-          <div className="kpi-header">
-            <span className="kpi-label">Canceladas</span>
-            <XCircle size={18} className="kpi-icon text-danger" />
+        <div className="kpi-card-ent rose">
+          <div className="kpi-top-row">
+            <span className="kpi-lbl-ent">Canceladas</span>
+            <div className="kpi-icon-box" style={{ background: '#fff1f2', color: '#e11d48' }}>
+              <XCircle size={17} />
+            </div>
           </div>
-          <span className="kpi-value">{kpis.cancelled}</span>
+          <span className="kpi-val-ent">{kpis.cancelled.toLocaleString('pt-BR')}</span>
+          <div className="kpi-meta-row">
+            <span className="kpi-pill red">{cancelRate}% do volume</span>
+          </div>
         </div>
 
-        <div className="kpi-card primary">
-          <div className="kpi-header">
-            <span className="kpi-label">Volume de Vendas</span>
-            <TrendingUp size={18} className="kpi-icon text-primary" />
+        <div className="kpi-card-ent indigo">
+          <div className="kpi-top-row">
+            <span className="kpi-lbl-ent">Volume Transacionado</span>
+            <div className="kpi-icon-box" style={{ background: '#eff6ff', color: '#1d4ed8' }}>
+              <TrendingUp size={17} />
+            </div>
           </div>
-          <span className="kpi-value">{formatCurrency(kpis.revenue)}</span>
+          <span className="kpi-val-ent">{formatCurrency(kpis.revenue)}</span>
+          <div className="kpi-meta-row">
+            <span className="kpi-pill blue">Ticket médio: {formatCurrency(avgTicket)}</span>
+          </div>
         </div>
       </div>
 
-      <div className="table-controls">
-        <div className="search-bar">
-          <Search size={18} color="#9CA3AF" />
+      <div className="command-bar-ent">
+        <div className="search-box-ent">
+          <Search size={16} className="search-icon-left" />
           <input
             type="text"
             placeholder="Buscar por passageiro, motorista, placa ou ID..."
@@ -465,13 +536,13 @@ export function Rides() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           {searchTerm && (
-            <button className="btn-clear-search" onClick={() => setSearchTerm('')}>
-              <X size={14} />
+            <button type="button" className="btn-clear-ent" onClick={() => setSearchTerm('')}>
+              <X size={12} />
             </button>
           )}
         </div>
 
-        <div className="filter-tabs">
+        <div className="tabs-segmented-ent">
           {[
             { id: 'ALL', label: 'Todas' },
             { id: 'COMPLETED', label: 'Concluídas' },
@@ -481,7 +552,8 @@ export function Rides() {
           ].map((tab) => (
             <button
               key={tab.id}
-              className={statusFilter === tab.id ? 'active' : ''}
+              type="button"
+              className={`tab-btn-ent ${statusFilter === tab.id ? 'active' : ''}`}
               onClick={() => setStatusFilter(tab.id)}
             >
               {tab.label}
@@ -490,182 +562,232 @@ export function Rides() {
         </div>
       </div>
 
-      <div className="table-container">
+      <div className="table-card-ent">
         {loading && rides.length === 0 ? (
           <div className="loading-state">
-            <Loader2 className="animate-spin" size={28} />
-            <span>Buscando histórico de corridas...</span>
+            <Loader2 className="animate-spin" size={28} color="#059669" />
+            <span>Carregando histórico operacional...</span>
           </div>
         ) : error ? (
-          <div className="empty-state error-text">
-            <AlertCircle size={32} />
-            <p>{error}</p>
-            <button className="btn-retry" onClick={fetchRides}>Tentar Novamente</button>
+          <div className="empty-state">
+            <AlertCircle size={32} color="#e11d48" />
+            <p style={{ color: '#be123c', fontWeight: 600 }}>{error}</p>
+            <button type="button" className="btn-refresh-enterprise" onClick={fetchRides}>
+              Tentar Novamente
+            </button>
           </div>
         ) : (
           <>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Data / Hora</th>
-                  <th>Passageiro</th>
-                  <th>Motorista</th>
-                  <th>Trajeto</th>
-                  <th>Valor</th>
-                  <th>Status</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rides.length === 0 ? (
+            <div className="table-scroll-ent">
+              <table className="data-table-ent">
+                <thead>
                   <tr>
-                    <td colSpan={7} className="empty-state">
-                      Nenhuma corrida encontrada no histórico.
-                    </td>
+                    <th>Data / ID</th>
+                    <th>Passageiro</th>
+                    <th>Motorista & Veículo</th>
+                    <th>Trajeto</th>
+                    <th>Valor</th>
+                    <th>Status</th>
+                    <th>Ações</th>
                   </tr>
-                ) : (
-                  rides.map((ride) => {
-                    const hasLiveActivity =
-                      liveChats.some((c) => c.rideId === ride.id) ||
-                      liveCalls.some((c) => c.rideId === ride.id);
+                </thead>
+                <tbody>
+                  {rides.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="empty-state">
+                        Nenhuma corrida encontrada para os filtros selecionados.
+                      </td>
+                    </tr>
+                  ) : (
+                    rides.map((ride) => {
+                      const hasLiveActivity =
+                        liveChats.some((c) => c.rideId === ride.id) ||
+                        liveCalls.some((c) => c.rideId === ride.id);
+                      const isUnassigned = ride.driverName === 'Não atribuído';
 
-                    return (
-                      <tr key={ride.id} className={selectedRideId === ride.id ? 'row-selected' : ''}>
-                        <td>
-                          <div className="date-time">
-                            <strong>{formatDate(ride.createdAt)}</strong>
-                            <span className="time">{formatTime(ride.createdAt)}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="user-info-cell">
-                            <User size={14} className="text-gray" />
-                            <strong>{ride.passengerName}</strong>
-                          </div>
-                          {ride.rating != null && (
-                            <div className="rating-badge">
-                              <Star size={11} fill="#F59E0B" color="#F59E0B" />
-                              <span>{ride.rating.toFixed(1)}</span>
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <div className="user-info-cell">
-                            <Car size={14} className="text-gray" />
-                            <strong>{ride.driverName}</strong>
-                          </div>
-                          {ride.vehiclePlate && (
-                            <span className="text-smallplate">{ride.vehiclePlate}</span>
-                          )}
-                        </td>
-                        <td>
-                          <div 
-                            className="route-cell clickable" 
-                            title="Clique para ver no Mapa"
-                            onClick={() => setRouteModalRide(ride)}
-                          >
-                            <div className="route-point">
-                              <MapPin size={14} color="#10B981" />
-                              <span className="truncate-text">{ride.originAddress}</span>
-                            </div>
-                            <div className="route-point">
-                              <Navigation size={14} color="#EF4444" />
-                              <span className="truncate-text">{ride.destinationAddress}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="amount-cell">{formatCurrency(ride.amount)}</td>
-                        <td>{getStatusBadge(ride.status)}</td>
-                        <td>
-                          <div className="actions-group">
+                      return (
+                        <tr key={ride.id} className={selectedRideId === ride.id ? 'row-selected' : ''}>
+                          <td>
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>{formatDate(ride.createdAt)}</div>
+                            <div style={{ fontSize: 11.5, color: '#64748b' }}>{formatTime(ride.createdAt)}</div>
                             <button
-                              className="btn-action-icon"
-                              title="Reproduzir Replay Animado (GPS)"
-                              onClick={() => setSelectedReplayRideId(ride.id)}
+                              type="button"
+                              className="id-chip-btn"
+                              onClick={() => handleCopyId(ride.id)}
+                              title={`Copiar ID completo: ${ride.id}`}
                             >
-                              <PlayCircle size={16} color="#2563EB" />
+                              <span>#{ride.id.slice(0, 8)}</span>
+                              {copiedId === ride.id ? <Check size={10} color="#059669" /> : <Copy size={10} />}
                             </button>
+                          </td>
 
-                            <button
-                              className="btn-action-icon"
-                              title="Ver Mapa Estático"
+                          <td>
+                            <div className="person-cell-ent">
+                              <div className="avatar-circle-ent avatar-passenger">
+                                {getInitials(ride.passengerName)}
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: 700, color: '#0f172a' }}>{ride.passengerName}</div>
+                                {ride.passengerPhone && (
+                                  <div style={{ fontSize: 11.5, color: '#64748b' }}>{ride.passengerPhone}</div>
+                                )}
+                                {ride.rating != null && (
+                                  <span className="rating-pill-ent">
+                                    <Star size={10} fill="#f59e0b" color="#f59e0b" />
+                                    {ride.rating.toFixed(1)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            <div className="person-cell-ent">
+                              <div
+                                className={`avatar-circle-ent ${
+                                  isUnassigned ? 'avatar-unassigned' : 'avatar-driver'
+                                }`}
+                              >
+                                {isUnassigned ? '?' : getInitials(ride.driverName)}
+                              </div>
+                              <div>
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    color: isUnassigned ? '#b45309' : '#0f172a',
+                                  }}
+                                >
+                                  {ride.driverName}
+                                </div>
+                                {ride.vehiclePlate ? (
+                                  <span className="plate-badge-ent">{ride.vehiclePlate}</span>
+                                ) : (
+                                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Sem veículo</span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            <div
+                              className="route-timeline-ent"
+                              title="Clique para visualizar o trajeto no mapa"
                               onClick={() => setRouteModalRide(ride)}
                             >
-                              <MapIcon size={16} />
-                            </button>
+                              <div className="route-step-ent">
+                                <MapPin size={14} color="#10b981" style={{ flexShrink: 0 }} />
+                                <span className="route-truncate">{ride.originAddress}</span>
+                              </div>
+                              <div className="route-step-ent">
+                                <Navigation size={14} color="#ef4444" style={{ flexShrink: 0 }} />
+                                <span className="route-truncate">{ride.destinationAddress}</span>
+                              </div>
+                            </div>
+                          </td>
 
+                          <td>
+                            <span className="amount-val-ent">{formatCurrency(ride.amount)}</span>
+                          </td>
 
+                          <td>{getStatusBadge(ride.status)}</td>
 
-                            {!['COMPLETED', 'FINISHED', 'CANCELLED'].includes(String(ride.status).toUpperCase()) && (
-                              <>
-                                <button
-                                  className="btn-action-icon"
-                                  title="Atribuir ou Trocar Motorista"
-                                  onClick={() => handleOpenAssignModal(ride)}
-                                  style={{ color: '#1D4ED8', borderColor: '#93C5FD', backgroundColor: '#EFF6FF' }}
-                                >
-                                  <UserPlus size={15} />
-                                </button>
-                                <button
-                                  className="btn-action-icon"
-                                  title="Forçar Conclusão (Motorista sem sinal no destino)"
-                                  disabled={finishingRideId === ride.id}
-                                  onClick={() => handleForceFinishRide(ride)}
-                                  style={{ color: '#047857', borderColor: '#6EE7B7', backgroundColor: '#ECFDF5' }}
-                                >
-                                  <CheckCircle2 size={15} />
-                                </button>
-                              </>
-                            )}
-                            {!['COMPLETED', 'FINISHED', 'CANCELLED'].includes(String(ride.status).toUpperCase()) && (
+                          <td>
+                            <div className="actions-toolbar-ent">
                               <button
-                                className="btn-action-icon"
-                                title="Destravar / Forçar Cancelamento"
-                                disabled={cancellingRideId === ride.id}
-                                onClick={() => handleForceCancelRide(ride)}
-                                style={{ color: '#DC2626', borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}
+                                type="button"
+                                className="icon-btn-ent"
+                                title="Reproduzir Replay Animado (GPS)"
+                                onClick={() => setSelectedReplayRideId(ride.id)}
                               >
-                                <Ban size={15} />
+                                <PlayCircle size={15} color="#2563eb" />
                               </button>
-                            )}
 
-                            <button
-                              className={`btn-audit ${hasLiveActivity ? 'active-event' : ''}`}
-                              onClick={() => {
-                                setSelectedRideId(ride.id);
-                                setIsDrawerOpen(true);
-                              }}
-                            >
-                              <Eye size={14} />
-                              <span>Auditar</span>
-                              {hasLiveActivity && <span className="activity-dot" />}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                              <button
+                                type="button"
+                                className="icon-btn-ent"
+                                title="Ver Mapa do Trajeto"
+                                onClick={() => setRouteModalRide(ride)}
+                              >
+                                <MapIcon size={15} color="#475569" />
+                              </button>
+
+                              {!['COMPLETED', 'FINISHED', 'CANCELLED'].includes(
+                                String(ride.status).toUpperCase()
+                              ) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="icon-btn-ent"
+                                    title="Atribuir ou Trocar Motorista"
+                                    onClick={() => handleOpenAssignModal(ride)}
+                                    style={{ color: '#1d4ed8', borderColor: '#bfdbfe', background: '#eff6ff' }}
+                                  >
+                                    <UserPlus size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="icon-btn-ent"
+                                    title="Forçar Conclusão (Motorista sem sinal)"
+                                    disabled={finishingRideId === ride.id}
+                                    onClick={() => handleForceFinishRide(ride)}
+                                    style={{ color: '#047857', borderColor: '#a7f3d0', background: '#ecfdf5' }}
+                                  >
+                                    <CheckCircle2 size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="icon-btn-ent"
+                                    title="Destravar / Forçar Cancelamento"
+                                    disabled={cancellingRideId === ride.id}
+                                    onClick={() => handleForceCancelRide(ride)}
+                                    style={{ color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                                  >
+                                    <Ban size={14} />
+                                  </button>
+                                </>
+                              )}
+
+                              <button
+                                type="button"
+                                className={`btn-audit-ent ${hasLiveActivity ? 'live-pulse' : ''}`}
+                                onClick={() => {
+                                  setSelectedRideId(ride.id);
+                                  setIsDrawerOpen(true);
+                                }}
+                              >
+                                <Eye size={13} />
+                                <span>Auditar</span>
+                                {hasLiveActivity && <span className="live-dot-ent" />}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
 
             {totalPages > 1 && (
-              <div className="pagination-footer">
-                <span className="page-info">
-                  Página <strong>{page}</strong> de <strong>{totalPages}</strong>
+              <div className="pagination-bar-ent">
+                <span>
+                  Exibindo página <strong>{page}</strong> de <strong>{totalPages}</strong>
                 </span>
-                <div className="pagination-controls">
-                  <button 
-                    disabled={page === 1 || loading} 
-                    onClick={() => setPage(p => p - 1)}
-                    className="btn-page"
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    disabled={page === 1 || loading}
+                    onClick={() => setPage((p) => p - 1)}
+                    className="page-btn-ent"
                   >
                     <ChevronLeft size={16} />
                   </button>
-                  <button 
-                    disabled={page === totalPages || loading} 
-                    onClick={() => setPage(p => p + 1)}
-                    className="btn-page"
+                  <button
+                    type="button"
+                    disabled={page === totalPages || loading}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="page-btn-ent"
                   >
                     <ChevronRight size={16} />
                   </button>
@@ -677,87 +799,110 @@ export function Rides() {
       </div>
 
       {selectedReplayRideId && (
-        <RideReplayModal
-          rideId={selectedReplayRideId}
-          onClose={() => setSelectedReplayRideId(null)}
-        />
+        <RideReplayModal rideId={selectedReplayRideId} onClose={() => setSelectedReplayRideId(null)} />
       )}
 
       {routeModalRide && (
-        <div className="modal-overlay" onClick={() => setRouteModalRide(null)}>
-          <div className="modal-content-map" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
+        <div className="ent-modal-backdrop" onClick={() => setRouteModalRide(null)}>
+          <div className="ent-modal-card wide" onClick={(e) => e.stopPropagation()}>
+            <div className="ent-modal-head">
               <div>
-                <h2>Reprodução do Trajeto</h2>
-                <p className="modal-subtitle">ID da Corrida: {routeModalRide.id}</p>
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Reprodução do Trajeto</h2>
+                <span style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace' }}>
+                  ID: {routeModalRide.id}
+                </span>
               </div>
-              <button className="btn-close-modal" onClick={() => setRouteModalRide(null)}>
-                <X size={20} />
+              <button type="button" className="icon-btn-ent" onClick={() => setRouteModalRide(null)}>
+                <X size={18} />
               </button>
             </div>
 
-            <div className="modal-ride-info">
-              <div className="info-item">
-                <User size={16} color="#3B82F6" />
-                <span><strong>Passageiro:</strong> {routeModalRide.passengerName}</span>
-              </div>
-              <div className="info-item">
-                <Car size={16} color="#10B981" />
-                <span><strong>Motorista:</strong> {routeModalRide.driverName}</span>
-              </div>
-              <div className="info-item">
-                <TrendingUp size={16} color="#8B5CF6" />
-                <span><strong>Valor:</strong> {formatCurrency(routeModalRide.amount)}</span>
-              </div>
-            </div>
-
-            <div className="map-view-wrapper">
-              {routeModalRide.originLat && routeModalRide.originLng ? (
-                <MapContainer 
-                  center={[routeModalRide.originLat, routeModalRide.originLng]} 
-                  zoom={13} 
-                  style={{ height: '100%', width: '100%', borderRadius: '8px' }}
-                >
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  
-                  <Marker position={[routeModalRide.originLat, routeModalRide.originLng]} icon={originIcon}>
-                    <Popup>
-                      <strong>Origem:</strong><br />
-                      {routeModalRide.originAddress}
-                    </Popup>
-                  </Marker>
-
-                  {routeModalRide.destLat && routeModalRide.destLng && (
-                    <>
-                      <Marker position={[routeModalRide.destLat, routeModalRide.destLng]} icon={destIcon}>
-                        <Popup>
-                          <strong>Destino:</strong><br />
-                          {routeModalRide.destinationAddress}
-                        </Popup>
-                      </Marker>
-
-                      <Polyline 
-                        positions={[
-                          [routeModalRide.originLat, routeModalRide.originLng],
-                          [routeModalRide.destLat, routeModalRide.destLng]
-                        ]} 
-                        color="#2563EB" 
-                        weight={4}
-                        dashArray="8, 8"
-                      />
-                    </>
-                  )}
-                </MapContainer>
-              ) : (
-                <div className="map-fallback">
-                  <AlertCircle size={32} color="#F59E0B" />
-                  <p>Coordenadas geográficas indisponíveis para plotagem automática nesta corrida.</p>
-                  <div className="addresses-fallback">
-                    <p>📍 <strong>Origem:</strong> {routeModalRide.originAddress}</p>
-                    <p>🏁 <strong>Destino:</strong> {routeModalRide.destinationAddress}</p>
-                  </div>
+            <div className="ent-modal-body">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 10,
+                  marginBottom: 14,
+                  padding: 12,
+                  borderRadius: 12,
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <User size={15} color="#2563eb" />
+                  <span>
+                    <strong>Passageiro:</strong> {routeModalRide.passengerName}
+                  </span>
                 </div>
-              )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Car size={15} color="#059669" />
+                  <span>
+                    <strong>Motorista:</strong> {routeModalRide.driverName}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <TrendingUp size={15} color="#7c3aed" />
+                  <span>
+                    <strong>Valor:</strong> {formatCurrency(routeModalRide.amount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="map-view-wrapper">
+                {routeModalRide.originLat && routeModalRide.originLng ? (
+                  <MapContainer
+                    center={[routeModalRide.originLat, routeModalRide.originLng]}
+                    zoom={13}
+                    style={{ height: '100%', width: '100%' }}
+                  >
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <Marker position={[routeModalRide.originLat, routeModalRide.originLng]} icon={originIcon}>
+                      <Popup>
+                        <strong>Origem:</strong>
+                        <br />
+                        {routeModalRide.originAddress}
+                      </Popup>
+                    </Marker>
+
+                    {routeModalRide.destLat && routeModalRide.destLng && (
+                      <>
+                        <Marker position={[routeModalRide.destLat, routeModalRide.destLng]} icon={destIcon}>
+                          <Popup>
+                            <strong>Destino:</strong>
+                            <br />
+                            {routeModalRide.destinationAddress}
+                          </Popup>
+                        </Marker>
+                        <Polyline
+                          positions={[
+                            [routeModalRide.originLat, routeModalRide.originLng],
+                            [routeModalRide.destLat, routeModalRide.destLng],
+                          ]}
+                          color="#059669"
+                          weight={4}
+                          dashArray="8, 8"
+                        />
+                      </>
+                    )}
+                  </MapContainer>
+                ) : (
+                  <div className="map-fallback">
+                    <AlertCircle size={32} color="#f59e0b" />
+                    <p>Coordenadas geográficas indisponíveis para plotagem automática nesta corrida.</p>
+                    <div style={{ fontSize: 13, textAlign: 'left' }}>
+                      <p>
+                        <strong>Origem:</strong> {routeModalRide.originAddress}
+                      </p>
+                      <p>
+                        <strong>Destino:</strong> {routeModalRide.destinationAddress}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -772,174 +917,186 @@ export function Rides() {
         sharedTrips={sharedTrips}
       />
 
-      {/* MODAL DE ATRIBUIÇÃO / TROCA DE MOTORISTA */}
       {assignModalRide && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-          }}
-          onClick={() => setAssignModalRide(null)}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '22px',
-              maxWidth: '460px', width: '92%', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0F172A' }}>Atribuir / Trocar Motorista</h3>
-              <button onClick={() => setAssignModalRide(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                <X size={20} />
+        <div className="ent-modal-backdrop" onClick={() => setAssignModalRide(null)}>
+          <div className="ent-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="ent-modal-head">
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Atribuir / Trocar Motorista</h3>
+              <button type="button" className="icon-btn-ent" onClick={() => setAssignModalRide(null)}>
+                <X size={18} />
               </button>
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '14px' }}>
-              Passageiro: <strong>{assignModalRide.passengerName}</strong><br />
-              Trajeto: {assignModalRide.originAddress} → {assignModalRide.destinationAddress}
-            </p>
-            <form onSubmit={handleConfirmAssignDriver} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <select
-                required
-                value={selectedDriverId}
-                onChange={(e) => setSelectedDriverId(e.target.value)}
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-              >
-                <option value="">Selecione um motorista aprovado...</option>
-                {availableDrivers.map((d: any) => (
-                  <option key={d.id} value={d.id}>
-                    {d.fullName} • {d.vehiclePlate} ({d.vehicleType}) {d.isOnline ? '🟢 Online' : '⚪ Offline'}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                disabled={assigningDriver}
+            <div className="ent-modal-body">
+              <div
                 style={{
-                  padding: '10px', borderRadius: '8px', border: 'none', fontWeight: 700,
-                  backgroundColor: '#1D4ED8', color: '#FFFFFF', cursor: 'pointer'
+                  padding: 12,
+                  borderRadius: 10,
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  fontSize: 13,
+                  marginBottom: 14,
                 }}
               >
-                {assigningDriver ? 'Atribuindo...' : 'Confirmar Despacho para Motorista'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL DE DESPACHO MANUAL PELA CENTRAL (CALL-CENTER) */}
-      {isDispatchModalOpen && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-          }}
-          onClick={() => setIsDispatchModalOpen(false)}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '22px',
-              maxWidth: '520px', width: '94%', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <PhoneCall size={20} color="#059669" />
-                <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#0F172A' }}>Nova Corrida via Central (Call-Center)</h3>
+                <div>
+                  <strong>Passageiro:</strong> {assignModalRide.passengerName}
+                </div>
+                <div style={{ color: '#475569', marginTop: 4 }}>
+                  {assignModalRide.originAddress} → {assignModalRide.destinationAddress}
+                </div>
               </div>
-              <button onClick={() => setIsDispatchModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitManualDispatch} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input
-                  type="text"
-                  required
-                  placeholder="Telefone Passageiro (+245...)"
-                  value={dispatchForm.passengerPhone}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, passengerPhone: e.target.value })}
-                  style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Nome do Passageiro"
-                  value={dispatchForm.passengerName}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, passengerName: e.target.value })}
-                  style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-                />
-              </div>
-
-              <input
-                type="text"
-                required
-                placeholder="Ponto de Embarque / Origem (Ex: Bandim, Bissau)"
-                value={dispatchForm.originAddress}
-                onChange={(e) => setDispatchForm({ ...dispatchForm, originAddress: e.target.value })}
-                style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-              />
-
-              <input
-                type="text"
-                required
-                placeholder="Destino Final (Ex: Aeroporto Osvaldo Vieira)"
-                value={dispatchForm.destinationAddress}
-                onChange={(e) => setDispatchForm({ ...dispatchForm, destinationAddress: e.target.value })}
-                style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-              />
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <select
-                  value={dispatchForm.vehicleType}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, vehicleType: e.target.value })}
-                  style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+              <form onSubmit={handleConfirmAssignDriver} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div>
+                  <label className="ent-label">Selecionar Motorista Aprovado</label>
+                  <select
+                    required
+                    value={selectedDriverId}
+                    onChange={(e) => setSelectedDriverId(e.target.value)}
+                    className="ent-select"
+                  >
+                    <option value="">Escolha um motorista...</option>
+                    {availableDrivers.map((d: any) => (
+                      <option key={d.id} value={d.id}>
+                        {d.fullName} • {d.vehiclePlate} ({d.vehicleType}) {d.isOnline ? '• Online' : '• Offline'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  disabled={assigningDriver}
+                  className="btn-dispatch-primary"
+                  style={{ justifyContent: 'center', marginTop: 4 }}
                 >
-                  <option value="TAXI">TAXI</option>
-                  <option value="PARTICULAR">PARTICULAR</option>
-                  <option value="MOTO">MOTO</option>
-                </select>
-
-                <input
-                  type="number"
-                  min="300"
-                  required
-                  placeholder="Valor Combinado (XOF)"
-                  value={dispatchForm.priceXof}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, priceXof: e.target.value })}
-                  style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontWeight: 700 }}
-                />
-              </div>
-
-              <select
-                value={dispatchForm.driverId}
-                onChange={(e) => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}
-                style={{ padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-              >
-                <option value="">Atribuir motorista agora (opcional)...</option>
-                {availableDrivers.map((d: any) => (
-                  <option key={d.id} value={d.id}>
-                    {d.fullName} • {d.vehiclePlate} ({d.vehicleType}) {d.isOnline ? '🟢 Online' : '⚪ Offline'}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="submit"
-                disabled={dispatching}
-                style={{
-                  padding: '10px', borderRadius: '8px', border: 'none', fontWeight: 700,
-                  backgroundColor: '#059669', color: '#FFFFFF', cursor: 'pointer', marginTop: '4px'
-                }}
-              >
-                {dispatching ? 'Criando Corrida...' : 'Criar & Despachar Corrida'}
-              </button>
-            </form>
+                  {assigningDriver ? 'Atribuindo...' : 'Confirmar Atribuição'}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}
 
+      {isDispatchModalOpen && (
+        <div className="ent-modal-backdrop" onClick={() => setIsDispatchModalOpen(false)}>
+          <div className="ent-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="ent-modal-head">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PhoneCall size={18} color="#059669" />
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Despacho Manual (Call-Center)</h3>
+              </div>
+              <button type="button" className="icon-btn-ent" onClick={() => setIsDispatchModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="ent-modal-body">
+              <form onSubmit={handleSubmitManualDispatch} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div>
+                    <label className="ent-label">Telefone do Passageiro</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="+245 95..."
+                      value={dispatchForm.passengerPhone}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, passengerPhone: e.target.value })}
+                      className="ent-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="ent-label">Nome do Passageiro</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Mamadu Baldé"
+                      value={dispatchForm.passengerName}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, passengerName: e.target.value })}
+                      className="ent-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="ent-label">Ponto de Partida (Origem)</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Bairro ou ponto de referência"
+                    value={dispatchForm.originAddress}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, originAddress: e.target.value })}
+                    className="ent-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="ent-label">Destino</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Destino final da viagem"
+                    value={dispatchForm.destinationAddress}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, destinationAddress: e.target.value })}
+                    className="ent-input"
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div>
+                    <label className="ent-label">Categoria</label>
+                    <select
+                      value={dispatchForm.vehicleType}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, vehicleType: e.target.value })}
+                      className="ent-select"
+                    >
+                      <option value="TAXI">TAXI</option>
+                      <option value="PARTICULAR">PARTICULAR</option>
+                      <option value="MOTO">MOTO</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="ent-label">Valor Combinado (XOF)</label>
+                    <input
+                      type="number"
+                      min="300"
+                      required
+                      placeholder="1000"
+                      value={dispatchForm.priceXof}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, priceXof: e.target.value })}
+                      className="ent-input"
+                      style={{ fontWeight: 700 }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="ent-label">Atribuir Motorista (Opcional)</label>
+                  <select
+                    value={dispatchForm.driverId}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}
+                    className="ent-select"
+                  >
+                    <option value="">Enviar para fila aberta de motoristas...</option>
+                    {availableDrivers.map((d: any) => (
+                      <option key={d.id} value={d.id}>
+                        {d.fullName} • {d.vehiclePlate} ({d.vehicleType}) {d.isOnline ? '• Online' : '• Offline'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={dispatching}
+                  className="btn-dispatch-primary"
+                  style={{ justifyContent: 'center', marginTop: 4 }}
+                >
+                  {dispatching ? 'Criando Corrida...' : 'Criar & Despachar Corrida'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+export default Rides;

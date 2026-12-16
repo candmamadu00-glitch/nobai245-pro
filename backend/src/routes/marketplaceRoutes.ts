@@ -27,10 +27,33 @@ import {
   cancelMerchantStoreDeletion,
   adminProcessStoreDeletion,
   extractStoreDeletionRequest,
+  assertUniqueStoreName,
 } from '../services/marketplaceService';
 
 const marketplaceRoutes = Router();
 const getUserId = (req: Request): string => (req as any).user?.id || (req as any).user?.userId || '';
+const MARKETPLACE_ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE'];
+const isMarketplaceAdmin = (req: Request): boolean => {
+  const role = String((req as any).user?.role || (req as any).admin?.role || '').toUpperCase();
+  return MARKETPLACE_ADMIN_ROLES.includes(role);
+};
+
+function toPublicStoreDto(enriched: any) {
+  if (!enriched) return enriched;
+  const {
+    ownerPassengerId,
+    ownerPhone,
+    payoutProvider,
+    payoutPhone,
+    payoutAccountName,
+    walletBalanceXof,
+    totalSalesXof,
+    commissionRate,
+    deletionRequest,
+    ...publicSafe
+  } = enriched;
+  return publicSafe;
+}
 
 // Storage profissional para fotos de lojas, banners e produtos
 const marketplaceUploadDir = path.resolve(process.cwd(), 'uploads', 'marketplace');
@@ -83,7 +106,7 @@ marketplaceRoutes.get('/home', async (_req: Request, res: Response) => {
     const [brands, stores] = await Promise.all([
       prisma.storeBrand.findMany({ where: { isActive: true }, orderBy: { createdAt: 'desc' }, take: 12 }),
       prisma.store.findMany({
-        where: { isApproved: true },
+        where: { isApproved: true, NOT: { name: { startsWith: '[ENCERRADA]' } } },
         include: {
           brand: true,
           products: { where: { isAvailable: true }, orderBy: { salesCount: 'desc' }, take: 4 },
@@ -92,7 +115,7 @@ marketplaceRoutes.get('/home', async (_req: Request, res: Response) => {
         take: 40,
       }),
     ]);
-    res.json({ success: true, brands, stores: stores.map(enrichStoreWithMeta) });
+    res.json({ success: true, brands, stores: stores.map((s) => toPublicStoreDto(enrichStoreWithMeta(s))) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -101,7 +124,7 @@ marketplaceRoutes.get('/home', async (_req: Request, res: Response) => {
 marketplaceRoutes.get('/stores', async (req: Request, res: Response) => {
   try {
     const { vertical, search, brandId, openOnly } = req.query;
-    const where: any = { isApproved: true };
+    const where: any = { isApproved: true, NOT: { name: { startsWith: '[ENCERRADA]' } } };
     if (vertical && vertical !== 'ALL') where.vertical = String(vertical);
     if (brandId) where.brandId = String(brandId);
     if (openOnly === 'true') where.isOpen = true;
@@ -119,7 +142,7 @@ marketplaceRoutes.get('/stores', async (req: Request, res: Response) => {
       include: { brand: true, products: { where: { isAvailable: true }, take: 3 } },
       orderBy: [{ isOpen: 'desc' }, { ratingAvg: 'desc' }],
     });
-    res.json({ success: true, stores: stores.map(enrichStoreWithMeta) });
+    res.json({ success: true, stores: stores.map((s) => toPublicStoreDto(enrichStoreWithMeta(s))) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -130,7 +153,9 @@ marketplaceRoutes.get('/stores/:idOrSlug', async (req: Request, res: Response) =
     const p = String(req.params.idOrSlug);
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p);
     const store = await prisma.store.findFirst({
-      where: isUuid ? { id: p } : { slug: p },
+      where: isUuid
+        ? { id: p, isApproved: true, NOT: { name: { startsWith: '[ENCERRADA]' } } }
+        : { slug: p, isApproved: true, NOT: { name: { startsWith: '[ENCERRADA]' } } },
       include: {
         brand: true,
         categories: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
@@ -138,7 +163,7 @@ marketplaceRoutes.get('/stores/:idOrSlug', async (req: Request, res: Response) =
       },
     });
     if (!store) return res.status(404).json({ success: false, error: 'Loja não encontrada.' });
-    res.json({ success: true, store: enrichStoreWithMeta(store) });
+    res.json({ success: true, store: toPublicStoreDto(enrichStoreWithMeta(store)) });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message });
   }
@@ -166,7 +191,7 @@ marketplaceRoutes.post(
 
 marketplaceRoutes.post('/orders/quote', authenticate, async (req: Request, res: Response) => {
   try {
-    const q = await quoteStoreOrder(req.body);
+    const q = await quoteStoreOrder({ ...req.body, passengerId: getUserId(req) });
     res.json({
       success: true,
       subtotalXof: q.subtotalXof,
@@ -218,11 +243,17 @@ marketplaceRoutes.get('/orders/my', authenticate, async (req: Request, res: Resp
 
 marketplaceRoutes.get('/orders/:id', authenticate, async (req: Request, res: Response) => {
   try {
+    const requesterId = getUserId(req);
     const order = await prisma.storeOrder.findUnique({
       where: { id: String(req.params.id) },
       include: { store: true, items: true },
     });
     if (!order) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    const isAllowed =
+      order.passengerId === requesterId ||
+      order.store?.ownerPassengerId === requesterId ||
+      order.driverId === requesterId;
+    if (!isAllowed) return res.status(403).json({ success: false, error: 'Acesso negado a este pedido.' });
     const driver = order.driverId
       ? await prisma.driver.findUnique({
           where: { id: order.driverId },
@@ -275,10 +306,16 @@ marketplaceRoutes.post('/orders/:id/confirm-payment', authenticate, async (req: 
 
 marketplaceRoutes.post('/orders/:id/cancel', authenticate, async (req: Request, res: Response) => {
   try {
+    const orderId = String(req.params.id);
+    const existingOrder = await prisma.storeOrder.findUnique({ where: { id: orderId } });
+    if (!existingOrder) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    if (existingOrder.passengerId !== getUserId(req)) {
+      return res.status(403).json({ success: false, error: 'Apenas o comprador pode cancelar este pedido.' });
+    }
     res.json({
       success: true,
       ...(await cancelStoreOrderWithRules({
-        orderId: String(req.params.id),
+        orderId,
         actor: 'CUSTOMER',
         reason: req.body?.reason,
       })),
@@ -291,9 +328,19 @@ marketplaceRoutes.post('/orders/:id/cancel', authenticate, async (req: Request, 
 marketplaceRoutes.post('/orders/:id/rate', authenticate, async (req: Request, res: Response) => {
   try {
     const orderId = String(req.params.id);
+    const requesterId = getUserId(req);
     const stars = Math.max(1, Math.min(5, Math.round(Number(req.body?.stars) || 5)));
     const order = await prisma.storeOrder.findUnique({ where: { id: orderId }, include: { store: true } });
     if (!order) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    if (order.passengerId !== requesterId) {
+      return res.status(403).json({ success: false, error: 'Apenas o comprador do pedido pode avaliar a loja.' });
+    }
+    if (order.status !== 'DELIVERED') {
+      return res.status(400).json({ success: false, error: 'Avaliação permitida somente após a entrega.' });
+    }
+    if (order.ratingStars !== null && order.ratingStars !== undefined) {
+      return res.status(400).json({ success: false, error: 'Este pedido já foi avaliado.' });
+    }
     const newCount = order.store.ratingCount + 1;
     const newAvg = Number(((order.store.ratingAvg * order.store.ratingCount + stars) / newCount).toFixed(2));
     await prisma.$transaction([
@@ -331,8 +378,24 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
       prepTimeMinutes,
       acceptsCash,
       brandId,
+      acceptedTerms,
     } = req.body;
-    if (!name || !address) return res.status(400).json({ success: false, error: 'Informe nome e endereço da loja.' });
+    const cleanName = String(name || '').trim();
+    const cleanAddress = String(address || '').trim();
+    const phoneDigits = String(whatsappPhone || passenger.phone || '').replace(/\D/g, '');
+    if (cleanName.length < 3) return res.status(400).json({ success: false, error: 'Nome da loja deve ter pelo menos 3 caracteres.' });
+    if (cleanAddress.length < 5) return res.status(400).json({ success: false, error: 'Informe o endereço completo da loja.' });
+    if (phoneDigits.length < 7) return res.status(400).json({ success: false, error: 'Informe um número WhatsApp/SMS válido.' });
+    if (acceptedTerms === false) return res.status(400).json({ success: false, error: 'É obrigatório aceitar os Termos de Parceria.' });
+    const allowedVerticals = ['RESTAURANT', 'GROCERY', 'PHARMACY', 'ELECTRONICS', 'COSMETICS', 'FASHION', 'GENERAL'];
+    const safeVertical = allowedVerticals.includes(String(vertical)) ? (vertical as StoreVertical) : 'RESTAURANT';
+    const ownedCount = await prisma.store.count({
+      where: { ownerPassengerId, NOT: { name: { startsWith: '[ENCERRADA]' } } },
+    });
+    if (ownedCount >= 3) {
+      return res.status(400).json({ success: false, error: 'Limite máximo de 3 estabelecimentos ativos por conta atingido.' });
+    }
+    await assertUniqueStoreName(cleanName);
     const store = await prisma.store.create({
       data: {
         ownerPassengerId,
@@ -340,13 +403,13 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
         ownerPhone: passenger.phone,
         whatsappPhone: formatPhoneNumber(whatsappPhone || passenger.phone),
         brandId: brandId || null,
-        name: String(name).trim(),
-        slug: slugifyText(String(name)),
-        vertical: (vertical as StoreVertical) || 'RESTAURANT',
-        description: description || null,
+        name: cleanName,
+        slug: slugifyText(cleanName),
+        vertical: safeVertical,
+        description: description ? String(description).trim().slice(0, 500) : null,
         logoUrl: logoUrl || null,
         bannerUrl: bannerUrl || null,
-        address: String(address).trim(),
+        address: cleanAddress,
         neighborhood: neighborhood || 'Bissau',
         latitude: typeof latitude === 'number' ? latitude : 11.8636,
         longitude: typeof longitude === 'number' ? longitude : -15.5977,
@@ -384,7 +447,7 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
 marketplaceRoutes.get('/merchant/my-stores', authenticate, async (req: Request, res: Response) => {
   try {
     const stores = await prisma.store.findMany({
-      where: { ownerPassengerId: getUserId(req) },
+      where: { ownerPassengerId: getUserId(req), NOT: { name: { startsWith: '[ENCERRADA]' } } },
       include: {
         brand: true,
         categories: { orderBy: { sortOrder: 'asc' } },
@@ -404,6 +467,14 @@ marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: R
     const storeId = String(req.params.storeId);
     const existing = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
     if (!existing) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    if (req.body?.name !== undefined) {
+      const cleanNextName = String(req.body.name || '').trim();
+      if (cleanNextName.length < 3) {
+        return res.status(400).json({ success: false, error: 'Nome da loja deve ter pelo menos 3 caracteres.' });
+      }
+      await assertUniqueStoreName(cleanNextName, storeId);
+      req.body.name = cleanNextName;
+    }
     const {
       name,
       description,
@@ -430,7 +501,7 @@ marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: R
     const store = await prisma.store.update({
       where: { id: storeId },
       data: {
-        ...(name !== undefined ? { name } : {}),
+        ...(name !== undefined ? { name, slug: slugifyText(String(name)) } : {}),
         ...(description !== undefined ? { description } : {}),
         ...(logoUrl !== undefined ? { logoUrl } : {}),
         ...(bannerUrl !== undefined ? { bannerUrl } : {}),
@@ -742,8 +813,11 @@ marketplaceRoutes.post('/driver/orders/:orderId/deliver', authenticate, async (r
   }
 });
 
-marketplaceRoutes.get('/admin/overview', authenticate, async (_req: Request, res: Response) => {
+marketplaceRoutes.get('/admin/overview', authenticate, async (req: Request, res: Response) => {
   try {
+    if (!isMarketplaceAdmin(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso restrito à equipe administrativa.' });
+    }
     const [stores, brands, orders, payouts] = await Promise.all([
       prisma.store.findMany({
         include: {
@@ -757,20 +831,26 @@ marketplaceRoutes.get('/admin/overview', authenticate, async (_req: Request, res
       prisma.storeOrder.findMany({ include: { store: true, items: true }, orderBy: { createdAt: 'desc' }, take: 50 }),
       prisma.storePayout.findMany({ include: { store: true }, orderBy: { createdAt: 'desc' }, take: 30 }),
     ]);
+    const enrichedStores = stores.map((s) => enrichStoreWithMeta(s));
+    const activeStores = enrichedStores.filter((s) => !s.isDeleted);
+    const deletedStoresCount = enrichedStores.filter((s) => Boolean(s.isDeleted)).length;
     const delivered = orders.filter((o) => o.status === 'DELIVERED');
-    const pendingApproval = stores.filter((s) => !s.isApproved).length;
+    const pendingApproval = activeStores.filter((s) => !s.isApproved).length;
+    const pendingDeletionRequests = activeStores.filter((s) => Boolean(s.deletionRequest)).length;
     res.json({
       success: true,
       stats: {
-        totalStores: stores.length,
+        totalStores: activeStores.length,
+        deletedStores: deletedStoresCount,
         pendingApproval,
-        openStores: stores.filter((s) => s.isOpen && s.isApproved).length,
+        pendingDeletionRequests,
+        openStores: activeStores.filter((s) => s.isOpen && s.isApproved && !s.deletionRequest).length,
         totalBrands: brands.length,
         totalOrders: orders.length,
         gmvXof: delivered.reduce((a, o) => a + Number(o.totalXof), 0),
         platformCommissionXof: delivered.reduce((a, o) => a + Number(o.platformFeeXof), 0),
       },
-      stores,
+      stores: enrichedStores,
       brands,
       orders,
       payouts,
@@ -782,6 +862,14 @@ marketplaceRoutes.get('/admin/overview', authenticate, async (_req: Request, res
 
 marketplaceRoutes.patch('/admin/stores/:storeId/approve', authenticate, async (req: Request, res: Response) => {
   try {
+    if (!isMarketplaceAdmin(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso restrito à equipe administrativa.' });
+    }
+    const targetStore = await prisma.store.findUnique({ where: { id: String(req.params.storeId) } });
+    if (!targetStore) return res.status(404).json({ success: false, error: 'Loja não encontrada.' });
+    if (enrichStoreWithMeta(targetStore).isDeleted) {
+      return res.status(400).json({ success: false, error: 'Esta loja já foi excluída e está no histórico administrativo.' });
+    }
     const { isApproved, commissionRate, acceptsMtnMomo } = req.body;
     const store = await prisma.store.update({
       where: { id: String(req.params.storeId) },
@@ -799,6 +887,9 @@ marketplaceRoutes.patch('/admin/stores/:storeId/approve', authenticate, async (r
 
 marketplaceRoutes.post('/admin/brands', authenticate, async (req: Request, res: Response) => {
   try {
+    if (!isMarketplaceAdmin(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso restrito à equipe administrativa.' });
+    }
     const { name, vertical, description, logoUrl, bannerUrl } = req.body;
     if (!name) return res.status(400).json({ success: false, error: 'Informe o nome da marca.' });
     const brand = await prisma.storeBrand.create({
@@ -819,6 +910,9 @@ marketplaceRoutes.post('/admin/brands', authenticate, async (req: Request, res: 
 
 marketplaceRoutes.patch('/admin/payouts/:payoutId', authenticate, async (req: Request, res: Response) => {
   try {
+    if (!isMarketplaceAdmin(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso restrito à equipe administrativa.' });
+    }
     const payout = await prisma.storePayout.update({
       where: { id: String(req.params.payoutId) },
       data: {
@@ -833,16 +927,13 @@ marketplaceRoutes.patch('/admin/payouts/:payoutId', authenticate, async (req: Re
   }
 });
 
-export default marketplaceRoutes;
-
-
 // Chat auditável do pedido (Cliente <-> Loja <-> Entregador)
 marketplaceRoutes.get('/orders/:orderId/messages', authenticate, async (req, res) => {
   try {
     const data = await getOrderChatMessages(
       String(req.params.orderId),
       req.user!.id,
-      req.user?.role === 'ADMIN'
+      isMarketplaceAdmin(req)
     );
     res.json({ success: true, ...data });
   } catch (err: any) {
@@ -856,7 +947,7 @@ marketplaceRoutes.post('/orders/:orderId/messages', authenticate, async (req, re
       String(req.params.orderId),
       req.user!.id,
       req.body?.text,
-      req.user?.role === 'ADMIN'
+      isMarketplaceAdmin(req)
     );
     res.json({ success: true, ...data });
   } catch (err: any) {
@@ -871,7 +962,7 @@ marketplaceRoutes.post('/orders/:orderId/complete', authenticate, async (req, re
       String(req.params.orderId),
       req.user!.id,
       req.body?.deliveryPin,
-      req.user?.role === 'ADMIN'
+      isMarketplaceAdmin(req)
     );
     res.json({ success: true, order });
   } catch (err: any) {
@@ -882,7 +973,7 @@ marketplaceRoutes.post('/orders/:orderId/complete', authenticate, async (req, re
 // Auditoria administrativa completa de mensagens e logs SMS de qualquer pedido
 marketplaceRoutes.get('/admin/orders/:orderId/audit', authenticate, async (req, res) => {
   try {
-    if (req.user?.role !== 'ADMIN') {
+    if (!isMarketplaceAdmin(req)) {
       return res.status(403).json({ success: false, error: 'Acesso restrito ao administrador.' });
     }
     const data = await getOrderChatMessages(String(req.params.orderId), req.user!.id, true);
@@ -897,7 +988,7 @@ marketplaceRoutes.get('/admin/orders/:orderId/audit', authenticate, async (req, 
 marketplaceRoutes.post('/merchant/stores/:storeId/request-deletion', authenticate, async (req, res) => {
   try {
     const store = await requestMerchantStoreDeletion(
-      req.user!.id,
+      getUserId(req),
       String(req.params.storeId),
       req.body?.reason
     );
@@ -910,7 +1001,7 @@ marketplaceRoutes.post('/merchant/stores/:storeId/request-deletion', authenticat
 // Lojista cancela pedido de exclusão pendente
 marketplaceRoutes.post('/merchant/stores/:storeId/cancel-deletion', authenticate, async (req, res) => {
   try {
-    const store = await cancelMerchantStoreDeletion(req.user!.id, String(req.params.storeId));
+    const store = await cancelMerchantStoreDeletion(getUserId(req), String(req.params.storeId));
     res.json({ success: true, store });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Erro ao cancelar solicitação.' });
@@ -920,13 +1011,16 @@ marketplaceRoutes.post('/merchant/stores/:storeId/cancel-deletion', authenticate
 // Administrador processa a exclusão solicitada pelo lojista
 marketplaceRoutes.post('/admin/stores/:storeId/process-deletion', authenticate, async (req, res) => {
   try {
-    if (req.user?.role !== 'ADMIN') {
+    if (!isMarketplaceAdmin(req)) {
       return res.status(403).json({ success: false, error: 'Acesso restrito ao administrador.' });
     }
     const action = req.body?.action === 'REJECT_REQUEST' ? 'REJECT_REQUEST' : 'APPROVE_DELETE';
-    const result = await adminProcessStoreDeletion(String(req.params.storeId), action);
+    const adminActor = String((req as any).admin?.name || (req as any).admin?.email || (req as any).user?.email || 'Administrador');
+    const result = await adminProcessStoreDeletion(String(req.params.storeId), action, adminActor);
     res.json({ success: true, ...result });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Erro ao processar exclusão.' });
   }
 });
+
+export default marketplaceRoutes;

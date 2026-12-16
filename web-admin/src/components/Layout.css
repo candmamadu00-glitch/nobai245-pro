@@ -3,32 +3,36 @@
    ========================================================= */
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   width: 100%;
   background-color: #f1f5f9;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .mobile-header {
   display: none;
 }
 
-/* SIDEBAR DESKTOP */
+/* SIDEBAR DESKTOP TRAVADA */
 .sidebar-drawer {
   width: 274px;
   min-width: 274px;
+  max-width: 274px;
+  flex-shrink: 0;
   background-color: #0f172a;
   color: #f8fafc;
   display: flex;
   flex-direction: column;
   height: 100vh;
-  position: sticky;
-  top: 0;
+  height: 100dvh;
   z-index: 100;
   box-shadow: 2px 0 16px rgba(2, 6, 23, 0.16);
+  overflow: hidden;
 }
 
 .sidebar-brand-box {
+  flex-shrink: 0;
   padding: 18px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background: #020617;
@@ -82,7 +86,9 @@
 
 .sidebar-menu {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 12px;
 }
 
@@ -148,6 +154,7 @@
 .pill-warn { background: #d97706; }
 
 .pwa-drawer-box {
+  flex-shrink: 0;
   padding: 0 12px 12px;
 }
 
@@ -173,6 +180,7 @@
 }
 
 .sidebar-footer {
+  flex-shrink: 0;
   padding: 14px 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: #020617;
@@ -200,11 +208,16 @@
   color: #ef4444;
 }
 
+/* ÁREA DE CONTEÚDO COM ROLAGEM INDEPENDENTE */
 .main-content-wrapper {
   flex: 1;
   min-width: 0;
-  padding: 20px 26px 32px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 20px 26px 36px;
   overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
 }
 
 /* BARRA SUPERIOR DESKTOP EXECUTIVE */
@@ -303,6 +316,9 @@
 @media (max-width: 868px) {
   .app-layout {
     flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .desktop-topbar {
@@ -372,6 +388,8 @@
     left: 0;
     bottom: 0;
     width: 280px;
+    min-width: 280px;
+    max-width: 280px;
     height: 100vh;
     z-index: 9999;
     transform: translateX(-100%);
@@ -393,6 +411,8 @@
   }
 
   .main-content-wrapper {
+    height: auto;
+    overflow: visible;
     padding: 16px 12px !important;
   }
 }

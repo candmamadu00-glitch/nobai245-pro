@@ -35,7 +35,7 @@ const glassSubCard: React.CSSProperties = {
 
 export function MarketplaceAdmin() {
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'stores' | 'brands' | 'orders' | 'payouts'>('stores');
+  const [tab, setTab] = useState<'stores' | 'deleted' | 'brands' | 'orders' | 'payouts'>('stores');
   const [storeFilter, setStoreFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'DELETION'>('ALL');
   const [auditModal, setAuditModal] = useState<{
     orderCode: string;
@@ -186,9 +186,11 @@ export function MarketplaceAdmin() {
     }
   };
 
-  const deletionRequestedStores = stores.filter((s) => !!s.deletionRequest);
-  const pendingStores = stores.filter((s) => !s.isApproved);
-  const displayedStores = stores.filter((s) => {
+  const activeStores = stores.filter((s) => !s.isDeleted);
+  const deletedStores = stores.filter((s) => Boolean(s.isDeleted));
+  const deletionRequestedStores = activeStores.filter((s) => !!s.deletionRequest);
+  const pendingStores = activeStores.filter((s) => !s.isApproved);
+  const displayedStores = activeStores.filter((s) => {
     if (storeFilter === 'PENDING') return !s.isApproved;
     if (storeFilter === 'APPROVED') return !!s.isApproved;
     if (storeFilter === 'DELETION') return !!s.deletionRequest;
@@ -355,7 +357,7 @@ export function MarketplaceAdmin() {
         <div style={glassSubCard}>
           <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>Lojas Aprovadas / Abertas</span>
           <strong style={{ display: 'block', fontSize: 20, fontWeight: 800, marginTop: 4 }}>
-            {stores.filter((s) => s.isApproved).length} ({stats.openStores || 0} abertas)
+            {activeStores.filter((s) => s.isApproved).length} ({stats.openStores || 0} abertas)
           </strong>
         </div>
         <div style={glassSubCard}>
@@ -379,7 +381,8 @@ export function MarketplaceAdmin() {
       {/* Abas Principais */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap' }}>
         {[
-          { id: 'stores', label: `Estabelecimentos (${stores.length})` },
+          { id: 'stores', label: `Estabelecimentos (${activeStores.length})` },
+          { id: 'deleted', label: `Histórico de Excluídas (${deletedStores.length})` },
           { id: 'brands', label: `Grandes Marcas (${brands.length})` },
           { id: 'orders', label: `Pedidos Ao Vivo (${orders.length})` },
           { id: 'payouts', label: `Repasses Lojistas (${payouts.length})` },
@@ -410,9 +413,9 @@ export function MarketplaceAdmin() {
           {/* Filtro Rápido Aprovadas / Pendentes */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
             {[
-              { id: 'ALL', label: `Todas (${stores.length})` },
+              { id: 'ALL', label: `Todas Ativas (${activeStores.length})` },
               { id: 'PENDING', label: `Pendentes de Aprovação (${pendingStores.length})` },
-              { id: 'APPROVED', label: `Aprovadas no Ar (${stores.filter((s) => s.isApproved).length})` },
+              { id: 'APPROVED', label: `Aprovadas no Ar (${activeStores.filter((s) => s.isApproved).length})` },
               { id: 'DELETION', label: `Solicitações Exclusão (${deletionRequestedStores.length})` },
             ].map((f) => (
               <button
@@ -655,6 +658,75 @@ export function MarketplaceAdmin() {
                               <XCircle size={14} /> Suspender
                             </button>
                           )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : tab === 'deleted' ? (
+        <div style={{ ...glassPanel, padding: 18 }}>
+          <div style={{ marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#F8FAFC' }}>Histórico de Lojas Excluídas & Encerradas</h3>
+              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#94A3B8' }}>
+                Registro definitivo de estabelecimentos removidos da vitrine, preservando dados fiscais, pedidos e auditoria.
+              </p>
+            </div>
+            <span style={{ padding: '6px 12px', borderRadius: 99, background: 'rgba(239, 68, 68, 0.16)', border: '1px solid rgba(248, 113, 113, 0.35)', color: '#FCA5A5', fontSize: 12, fontWeight: 800 }}>
+              {deletedStores.length} {deletedStores.length === 1 ? 'loja no histórico' : 'lojas no histórico'}
+            </span>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', textAlign: 'left', color: '#94A3B8', fontSize: 12 }}>
+                  <th style={{ padding: '12px 14px' }}>Loja Excluída</th>
+                  <th style={{ padding: '12px 14px' }}>Proprietário & Contato</th>
+                  <th style={{ padding: '12px 14px' }}>Segmento</th>
+                  <th style={{ padding: '12px 14px' }}>Histórico Financeiro</th>
+                  <th style={{ padding: '12px 14px' }}>Motivo & Auditoria</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deletedStores.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ padding: 28, textAlign: 'center', color: '#94A3B8' }}>
+                      Nenhuma loja excluída registrada no histórico até o momento.
+                    </td>
+                  </tr>
+                ) : (
+                  deletedStores.map((s) => (
+                    <tr key={s.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.07)', fontSize: 13.5 }}>
+                      <td style={{ padding: '14px' }}>
+                        <strong style={{ color: '#FCA5A5', fontSize: 14.5 }}>{s.originalName || s.name}</strong>
+                        <div style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2 }}>
+                          {s.neighborhood} — {s.address}
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px', fontSize: 12.5 }}>
+                        <div style={{ color: '#E2E8F0', fontWeight: 700 }}>{s.ownerName}</div>
+                        <div style={{ color: '#94A3B8', marginTop: 2 }}>WhatsApp: {s.whatsappPhone}</div>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span style={{ padding: '4px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.08)', fontSize: 12, fontWeight: 700 }}>
+                          {s.vertical}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px', fontSize: 12.5 }}>
+                        <div style={{ color: '#E2E8F0' }}>{s._count?.orders || 0} pedido(s) concluídos</div>
+                        <div style={{ color: '#94A3B8', marginTop: 2 }}>Volume: {Number(s.totalSalesXof || 0).toLocaleString()} XOF</div>
+                      </td>
+                      <td style={{ padding: '14px', fontSize: 12.5 }}>
+                        <div style={{ color: '#FDE68A', fontWeight: 600 }}>
+                          {s.deletedRecord?.reason || s.description || 'Encerrada pela administração'}
+                        </div>
+                        <div style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 3 }}>
+                          Excluída em {s.deletedRecord?.deletedAt ? new Date(s.deletedRecord.deletedAt).toLocaleString('pt-PT') : '—'}
+                          {s.deletedRecord?.deletedBy ? ` • Por: ${s.deletedRecord.deletedBy}` : ''}
                         </div>
                       </td>
                     </tr>

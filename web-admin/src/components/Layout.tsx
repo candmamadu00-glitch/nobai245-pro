@@ -45,6 +45,8 @@ interface LiveNavBadges {
   pendingDrivers: number;
   openTickets: number;
   activeSos: number;
+  pendingStores: number;
+  storeDeletions: number;
 }
 
 export function Layout() {
@@ -58,6 +60,8 @@ export function Layout() {
     pendingDrivers: 0,
     openTickets: 0,
     activeSos: 0,
+    pendingStores: 0,
+    storeDeletions: 0,
   });
 
   const location = useLocation();
@@ -110,14 +114,22 @@ export function Layout() {
       }
 
       try {
-        const metricsRes = await api.get('/admin/dashboard/metrics');
-        if (mounted && metricsRes?.data) {
-          setNavBadges({
-            activeRides: Number(metricsRes.data.corridasEmAndamento || 0),
-            pendingDrivers: Number(metricsRes.data.motoristasPendentes || 0),
-            openTickets: Number(metricsRes.data.ticketsAbertos || 0),
-            activeSos: Number(metricsRes.data.alertasSosAtivos || 0),
-          });
+        const [metricsRes, mktRes] = await Promise.all([
+          api.get('/admin/dashboard/metrics').catch(() => null),
+          api.get('/marketplace/admin/overview').catch(() => null),
+        ]);
+        const mktStores = (Array.isArray(mktRes?.data?.stores) ? mktRes.data.stores : []).filter((s: any) => !s.isDeleted);
+        const storeDeletions = mktStores.filter((s: any) => Boolean(s.deletionRequest)).length;
+        const pendingStores = mktStores.filter((s: any) => !s.isApproved).length;
+        if (mounted) {
+          setNavBadges((prev) => ({
+            activeRides: metricsRes?.data ? Number(metricsRes.data.corridasEmAndamento || 0) : prev.activeRides,
+            pendingDrivers: metricsRes?.data ? Number(metricsRes.data.motoristasPendentes || 0) : prev.pendingDrivers,
+            openTickets: metricsRes?.data ? Number(metricsRes.data.ticketsAbertos || 0) : prev.openTickets,
+            activeSos: metricsRes?.data ? Number(metricsRes.data.alertasSosAtivos || 0) : prev.activeSos,
+            pendingStores: mktRes?.data ? pendingStores : prev.pendingStores,
+            storeDeletions: mktRes?.data ? storeDeletions : prev.storeDeletions,
+          }));
         }
       } catch {}
     };
@@ -309,7 +321,21 @@ export function Layout() {
             <NavLink to="/marketplace" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Store size={18} />
               <span>Lojas & Restaurantes</span>
-              <span className="pill-badge pill-live">SHOP</span>
+              {navBadges.storeDeletions > 0 ? (
+                <span
+                  className="pill-badge pill-warn"
+                  style={{ background: '#DC2626', color: '#FFFFFF' }}
+                  title="Solicitações de exclusão de loja"
+                >
+                  {navBadges.storeDeletions} EXCLUIR
+                </span>
+              ) : navBadges.pendingStores > 0 ? (
+                <span className="pill-badge pill-warn" title="Lojas aguardando aprovação">
+                  {navBadges.pendingStores}
+                </span>
+              ) : (
+                <span className="pill-badge pill-live">SHOP</span>
+              )}
             </NavLink>
             {canAccessFinance && (
               <NavLink to="/corporate" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>

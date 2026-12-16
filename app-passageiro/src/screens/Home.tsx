@@ -1275,7 +1275,7 @@ const handleFullCancelAndReset = useCallback(() => {
             name: 'bissau_city_map',
             styleURL: 'mapbox://styles/mapbox/streets-v12',
             minZoom: 11,
-            maxZoom: 16,
+            maxZoom: 13,
             bounds: [
               [-15.65, 11.80],
               [-15.50, 11.92],
@@ -1283,7 +1283,7 @@ const handleFullCancelAndReset = useCallback(() => {
           },
           (_, status) => {
             if (status.state === 'complete') {
-              console.log('✅ [OFFLINE_MAP] Mapa de Bissau gravado no armazenamento local.');
+              console.log('✅ [OFFLINE_MAP] Mapa base leve de Bissau gravado.');
             }
           }
         );
@@ -1416,7 +1416,7 @@ const handleOpenChat = () => {
       waypoints.push(`${destination.longitude},${destination.latitude}`);
 
       const coordinatesString = waypoints.join(';');
-      const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordinatesString}?geometries=geojson&overview=full&access_token=${MAPBOX_ACCESS_TOKEN}`;
+      const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordinatesString}?geometries=geojson&overview=simplified&access_token=${MAPBOX_ACCESS_TOKEN}`;
 
       const fallbackCoords = waypoints.map((pt) => {
         const [lngStr, latStr] = pt.split(',');
@@ -3295,9 +3295,12 @@ const handleOpenChat = () => {
         comment,
         blockUser: false
       };
-      rateDriver(ratingPayload);
-      api.post('/passengers/rides/rate', ratingPayload)
-        .catch(() => api.post('/rides/rate', ratingPayload).catch(() => {}));
+      if (socket && socket.connected) {
+        rateDriver(ratingPayload);
+      } else {
+        api.post('/passengers/rides/rate', ratingPayload)
+          .catch(() => api.post('/rides/rate', ratingPayload).catch(() => {}));
+      }
       AsyncStorage.setItem('@bai245:last_notified_terminal_ride', String(targetRideId)).catch(() => {});
     }
     setShowRatingModal(false);

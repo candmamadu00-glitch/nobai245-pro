@@ -1,4 +1,20 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  MapPin,
+  Crosshair,
+  Globe,
+  Sparkles,
+  Search,
+  Edit3,
+  Trash2,
+  Check,
+  X,
+  ExternalLink,
+  Compass,
+  Building2,
+  Tag,
+  FileText,
+} from 'lucide-react';
 import api from '../services/api';
 import './Landmarks.css';
 
@@ -77,7 +93,13 @@ export default function Landmarks() {
 
   const previewPlusCode = useMemo(() => computeShortPlusCode(latitude, longitude), [latitude, longitude]);
 
-  // 🔄 Busca lista atualizada da API
+  const hasValidCoords = useMemo(() => {
+    const lat = parseFloat(latitude);
+    const lng = parseFloat(longitude);
+    return !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }, [latitude, longitude]);
+
+  // Busca lista atualizada da API
   const fetchLandmarks = useCallback(async () => {
     try {
       setLoadingList(true);
@@ -98,7 +120,20 @@ export default function Landmarks() {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  // 📍 GPS do Navegador
+  // Suporte para colar par "lat, lng" diretamente do Google Maps
+  const handleLatitudeChange = (raw: string) => {
+    if (raw.includes(',')) {
+      const parts = raw.split(',').map((p) => p.trim());
+      if (parts.length >= 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+        setLatitude(parts[0]);
+        setLongitude(parts[1]);
+        return;
+      }
+    }
+    setLatitude(raw);
+  };
+
+  // GPS do Navegador
   const handleGetBrowserLocation = () => {
     if (!navigator.geolocation) {
       alert('Geolocalização não é suportada pelo seu navegador.');
@@ -108,8 +143,8 @@ export default function Landmarks() {
     setLoadingGps(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLatitude(position.coords.latitude.toString());
-        setLongitude(position.coords.longitude.toString());
+        setLatitude(position.coords.latitude.toFixed(6));
+        setLongitude(position.coords.longitude.toFixed(6));
         setLoadingGps(false);
       },
       (error) => {
@@ -120,7 +155,7 @@ export default function Landmarks() {
     );
   };
 
-  // 🌍 Importar Ruas, Bairros e Pontos de Referência de Bissau (OpenStreetMap)
+  // Importar Ruas, Bairros e Pontos de Referência de Bissau (OpenStreetMap)
   const handleSyncBissauOsm = async () => {
     if (
       !window.confirm(
@@ -150,7 +185,7 @@ export default function Landmarks() {
     }
   };
 
-  // 💡 Carregar Sugestões das Corridas Realizadas
+  // Carregar Sugestões das Corridas Realizadas
   const handleToggleSuggestions = async () => {
     const nextState = !showSuggestions;
     setShowSuggestions(nextState);
@@ -187,7 +222,7 @@ export default function Landmarks() {
         popularName: null,
         referenceNotes: sug.referenceNotes || `Plus Code ${sug.plusCode}`,
         latitude: sug.latitude,
-        longitude: sug.longitude
+        longitude: sug.longitude,
       });
       setSuggestions((prev) => prev.filter((item) => item.id !== sug.id));
       fetchLandmarks();
@@ -197,7 +232,7 @@ export default function Landmarks() {
     }
   };
 
-  // 💾 Salvar ou Atualizar Ponto
+  // Salvar ou Atualizar Ponto
   const handleSaveLandmark = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!neighborhoodName.trim() || !placeName.trim() || !latitude || !longitude) {
@@ -212,16 +247,16 @@ export default function Landmarks() {
       popularName: popularName.trim() || null,
       referenceNotes: referenceNotes.trim() || null,
       latitude: parseFloat(latitude),
-      longitude: parseFloat(longitude)
+      longitude: parseFloat(longitude),
     };
 
     try {
       if (editingId) {
         await api.put(`/landmarks/${editingId}`, payload);
-        alert(`Ponto "${placeName}" atualizado com sucesso! ✏️`);
+        alert(`Ponto "${placeName}" atualizado com sucesso!`);
       } else {
         await api.post('/landmarks', payload);
-        alert(`Sucesso! 📍 "${placeName}" cadastrado em ${neighborhoodName}.`);
+        alert(`Sucesso! "${placeName}" cadastrado em ${neighborhoodName}.`);
       }
 
       handleResetForm();
@@ -234,7 +269,7 @@ export default function Landmarks() {
     }
   };
 
-  // ✏️ Preenche o formulário para editar
+  // Preenche o formulário para editar
   const handleEdit = (landmark: Landmark) => {
     setEditingId(landmark.id);
     setNeighborhoodName(landmark.neighborhood);
@@ -247,7 +282,7 @@ export default function Landmarks() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 🗑️ Eliminar Ponto
+  // Eliminar Ponto
   const handleDelete = async (id: string, name: string) => {
     if (!window.confirm(`Tem certeza que deseja apagar o ponto "${name}"?`)) return;
 
@@ -261,7 +296,7 @@ export default function Landmarks() {
     }
   };
 
-  // ❌ Cancelar Edição / Limpar
+  // Cancelar Edição / Limpar
   const handleResetForm = () => {
     setEditingId(null);
     setNeighborhoodName('');
@@ -272,7 +307,7 @@ export default function Landmarks() {
     setLongitude('');
   };
 
-  // 🔍 Filtro em Tempo Real
+  // Filtro em Tempo Real
   const filteredLandmarks = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     if (!term) return landmarks;
@@ -295,37 +330,67 @@ export default function Landmarks() {
 
   return (
     <div className="landmarks-container">
-      {/* CARD DO FORMULÁRIO */}
+      {/* CARD DO FORMULÁRIO PRINCIPAL */}
       <div className="landmarks-card">
         <div className="card-header">
-          <h2>{editingId ? '✏️ Editar Ponto de Referência' : '📍 Cadastrar Ponto e Bairro 🇬🇼'}</h2>
-          <p className="subtitle">Mapeamento Oficial de Operações Nobai245</p>
+          <div className="card-header-title-row">
+            <div className="card-header-icon">
+              <MapPin size={22} />
+            </div>
+            <div>
+              <h2>
+                {editingId ? 'Editar Ponto de Referência' : 'Cadastrar Ponto e Bairro'}
+                <span className="gw-badge">GW</span>
+              </h2>
+              <p className="subtitle">
+                Mapeamento Oficial de Operações Nô Bai 245 • Endereçamento preciso por bairro, rua e Plus Code
+              </p>
+            </div>
+          </div>
+
+          {editingId && (
+            <span className="editing-pill">
+              <Edit3 size={13} /> Modo Edição Ativo
+            </span>
+          )}
         </div>
 
-        <form onSubmit={handleSaveLandmark}>
+        <form onSubmit={handleSaveLandmark} className="landmarks-form">
+          {/* BLOCO DE COORDENADAS GPS */}
           <div className="gps-box">
-            <button
-              type="button"
-              className="btn-gps"
-              onClick={handleGetBrowserLocation}
-              disabled={loadingGps}
-            >
-              {loadingGps ? 'Obtendo GPS...' : '📍 Capturar Posição GPS'}
-            </button>
+            <div className="gps-box-top">
+              <div className="gps-box-label">
+                <Compass size={16} className="gps-accent-icon" />
+                <div>
+                  <strong>Coordenadas Geográficas (GPS)</strong>
+                  <span>Capture sua posição atual ou cole Latitude, Longitude do Google Maps</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn-gps"
+                onClick={handleGetBrowserLocation}
+                disabled={loadingGps}
+              >
+                <Crosshair size={16} />
+                {loadingGps ? 'Obtendo GPS...' : 'Capturar Posição GPS'}
+              </button>
+            </div>
 
             <div className="coords-inputs">
-              <div>
+              <div className="form-group">
                 <label>Latitude *</label>
                 <input
-                  type="number"
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="Ex: 11.8561"
                   value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
+                  onChange={(e) => handleLatitudeChange(e.target.value)}
                   required
                 />
               </div>
-              <div>
+              <div className="form-group">
                 <label>Longitude *</label>
                 <input
                   type="number"
@@ -338,16 +403,34 @@ export default function Landmarks() {
               </div>
             </div>
 
-            {previewPlusCode && (
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#0f766e' }}>
-                🏠 Plus Code Exato (Casa/Portão): <span style={{ fontFamily: 'monospace' }}>{previewPlusCode}</span> (Bissau)
+            {(previewPlusCode || hasValidCoords) && (
+              <div className="gps-preview-bar">
+                {previewPlusCode && (
+                  <div className="pluscode-pill">
+                    <span>Plus Code Exato (Bissau):</span>
+                    <code>{previewPlusCode}</code>
+                  </div>
+                )}
+                {hasValidCoords && (
+                  <a
+                    href={`https://www.google.com/maps?q=${parseFloat(latitude)},${parseFloat(longitude)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="map-verify-link"
+                  >
+                    <ExternalLink size={13} /> Conferir no Google Maps
+                  </a>
+                )}
               </div>
             )}
           </div>
 
+          {/* DADOS DO BAIRRO E PONTO */}
           <div className="form-grid">
             <div className="form-group">
-              <label>Bairro *</label>
+              <label>
+                <Building2 size={14} /> Bairro *
+              </label>
               <input
                 type="text"
                 placeholder="Ex: Cuntum Madina, Belém, Bandim"
@@ -358,7 +441,9 @@ export default function Landmarks() {
             </div>
 
             <div className="form-group">
-              <label>Nome da Rua ou Ponto *</label>
+              <label>
+                <MapPin size={14} /> Nome da Rua ou Ponto *
+              </label>
               <input
                 type="text"
                 placeholder="Ex: Paragem di Cuntum, Bar Cabacera"
@@ -367,36 +452,41 @@ export default function Landmarks() {
                 required
               />
             </div>
-          </div>
 
-          <div className="form-group">
-            <label>Nome Popular / Crioulo (Opcional)</label>
-            <input
-              type="text"
-              placeholder="Ex: Cabacera"
-              value={popularName}
-              onChange={(e) => setPopularName(e.target.value)}
-            />
-          </div>
+            <div className="form-group">
+              <label>
+                <Tag size={14} /> Nome Popular / Crioulo (Opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Cabacera"
+                value={popularName}
+                onChange={(e) => setPopularName(e.target.value)}
+              />
+            </div>
 
-          <div className="form-group">
-            <label>Ponto de Referência (Opcional)</label>
-            <textarea
-              placeholder="Ex: Perto da bomba de água, ao lado da farmácia"
-              value={referenceNotes}
-              onChange={(e) => setReferenceNotes(e.target.value)}
-              rows={2}
-            />
+            <div className="form-group">
+              <label>
+                <FileText size={14} /> Ponto de Referência (Opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Perto da bomba de água, ao lado da farmácia"
+                value={referenceNotes}
+                onChange={(e) => setReferenceNotes(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="form-actions">
             <button type="submit" className="btn-submit" disabled={submitting}>
-              {submitting ? 'Guardando...' : editingId ? 'Atualizar Ponto' : 'Cadastrar Ponto Exato'}
+              <MapPin size={17} />
+              {submitting ? 'Guardando...' : editingId ? 'Salvar Alterações do Ponto' : 'Cadastrar Ponto Exato'}
             </button>
 
             {editingId && (
               <button type="button" className="btn-cancel" onClick={handleResetForm}>
-                Cancelar Edição
+                <X size={16} /> Cancelar Edição
               </button>
             )}
           </div>
@@ -404,36 +494,46 @@ export default function Landmarks() {
       </div>
 
       {/* BARRA DE FERRAMENTAS GEOGRÁFICAS DE BISSAU */}
-      <div className="landmarks-list-card" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <strong>Base Geográfica Inteligente de Bissau</strong>
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-              Importação automática de ruas e pontos públicos + endereçamento por Plus Code e sugestões das viagens.
+      <div className="landmarks-list-card">
+        <div className="geo-toolbar">
+          <div className="geo-toolbar-info">
+            <div className="geo-toolbar-icon">
+              <Globe size={20} />
+            </div>
+            <div>
+              <strong>Base Geográfica Inteligente de Bissau</strong>
+              <p>
+                Importação automática de ruas e pontos públicos + endereçamento por Plus Code e sugestões das viagens.
+              </p>
             </div>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+
+          <div className="geo-toolbar-actions">
             <button
               type="button"
-              className="btn-gps"
+              className="btn-osm"
               onClick={handleSyncBissauOsm}
               disabled={syncingOsm}
             >
-              {syncingOsm ? 'Sincronizando Bissau...' : '🌍 Importar Toda Guiné-Bissau (OSM + GeoNames)'}
+              <Globe size={16} />
+              {syncingOsm ? 'Sincronizando Bissau...' : 'Importar Toda Guiné-Bissau (OSM + GeoNames)'}
             </button>
             <button
               type="button"
-              className="btn-cancel"
+              className={`btn-suggestions ${showSuggestions ? 'active' : ''}`}
               onClick={handleToggleSuggestions}
             >
-              {showSuggestions ? 'Ocultar Sugestões' : '💡 Sugestões das Corridas'}
+              <Sparkles size={16} />
+              {showSuggestions ? 'Ocultar Sugestões' : 'Sugestões das Corridas'}
             </button>
           </div>
         </div>
 
         {showSuggestions && (
-          <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 12 }}>
-            <h4 style={{ margin: '0 0 8px 0' }}>Pontos Recorrentes nas Viagens ({suggestions.length})</h4>
+          <div className="suggestions-panel">
+            <div className="suggestions-header">
+              <h4>Pontos Recorrentes nas Viagens ({suggestions.length})</h4>
+            </div>
             {loadingSuggestions ? (
               <p className="loading-text">Analisando corridas concluídas...</p>
             ) : suggestions.length === 0 ? (
@@ -456,10 +556,16 @@ export default function Landmarks() {
                         <td><strong>{sug.neighborhoodName}</strong></td>
                         <td>
                           {sug.suggestedName}
-                          {sug.referenceNotes ? <div style={{ fontSize: 11, color: '#64748b' }}>{sug.referenceNotes}</div> : null}
+                          {sug.referenceNotes ? (
+                            <div className="sub-note">{sug.referenceNotes}</div>
+                          ) : null}
                         </td>
-                        <td className="coords-cell">{sug.plusCode}</td>
-                        <td>{sug.usageCount}x</td>
+                        <td className="coords-cell">
+                          <span className="code-badge">{sug.plusCode}</span>
+                        </td>
+                        <td>
+                          <span className="count-pill">{sug.usageCount}x</span>
+                        </td>
                         <td>
                           <div className="action-buttons">
                             <button
@@ -468,15 +574,15 @@ export default function Landmarks() {
                               onClick={() => handleUseSuggestionInForm(sug)}
                               title="Editar antes de salvar"
                             >
-                              ✏️
+                              <Edit3 size={15} />
                             </button>
                             <button
                               type="button"
-                              className="btn-action"
+                              className="btn-action approve"
                               onClick={() => handleApproveSuggestionDirect(sug)}
                               title="Aprovar e cadastrar direto"
                             >
-                              ✅
+                              <Check size={15} />
                             </button>
                           </div>
                         </td>
@@ -493,14 +599,21 @@ export default function Landmarks() {
       {/* TABELA DE PONTOS CADASTRADOS */}
       <div className="landmarks-list-card">
         <div className="list-header">
-          <h3>Mapeamento Existente ({filteredLandmarks.length})</h3>
-          <input
-            type="text"
-            className="search-input"
-            placeholder="🔍 Procurar por bairro, rua, ponto ou Plus Code..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <div className="list-title-group">
+            <h3>Mapeamento Existente</h3>
+            <span className="total-badge">{filteredLandmarks.length.toLocaleString()} registros</span>
+          </div>
+
+          <div className="search-box">
+            <Search size={16} className="search-icon" />
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Procurar por bairro, rua, ponto ou Plus Code..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         {loadingList ? (
@@ -524,29 +637,37 @@ export default function Landmarks() {
                 <tbody>
                   {paginatedLandmarks.map((item) => (
                     <tr key={item.id}>
-                      <td><strong>{item.neighborhood}</strong></td>
+                      <td><strong className="neighborhood-cell">{item.neighborhood}</strong></td>
                       <td>{item.name}</td>
-                      <td>{item.popularName || '-'}</td>
-                      <td>{item.referenceNotes || '-'}</td>
+                      <td>{item.popularName || <span className="muted-dash">—</span>}</td>
+                      <td className="ref-cell">{item.referenceNotes || <span className="muted-dash">—</span>}</td>
                       <td className="coords-cell">
-                        {item.plusCode ? <div><strong>{item.plusCode}</strong></div> : null}
-                        {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
+                        {item.plusCode ? (
+                          <div>
+                            <span className="code-badge">{item.plusCode}</span>
+                          </div>
+                        ) : null}
+                        <span className="gps-sub">
+                          {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
+                        </span>
                       </td>
                       <td>
                         <div className="action-buttons">
                           <button
+                            type="button"
                             className="btn-action edit"
                             onClick={() => handleEdit(item)}
                             title="Editar"
                           >
-                            ✏️
+                            <Edit3 size={15} />
                           </button>
                           <button
+                            type="button"
                             className="btn-action delete"
                             onClick={() => handleDelete(item.id, item.name)}
                             title="Apagar"
                           >
-                            🗑️
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </td>
@@ -557,14 +678,14 @@ export default function Landmarks() {
             </div>
 
             {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-                <span style={{ fontSize: 12, color: '#64748b' }}>
-                  Página {currentPage} de {totalPages}
+              <div className="pagination-bar">
+                <span className="pagination-info">
+                  Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
                 </span>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="pagination-controls">
                   <button
                     type="button"
-                    className="btn-cancel"
+                    className="btn-page"
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   >
@@ -572,7 +693,7 @@ export default function Landmarks() {
                   </button>
                   <button
                     type="button"
-                    className="btn-cancel"
+                    className="btn-page"
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   >
@@ -587,4 +708,3 @@ export default function Landmarks() {
     </div>
   );
 }
-

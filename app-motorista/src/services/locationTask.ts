@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -101,10 +102,10 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
       const payload = {
         driverId: cachedDriverId,
         rideId: cachedRideId,
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-        speed: location.coords.speed || 0,
-        heading: location.coords.heading || 0,
+        latitude: Number(location.coords.latitude.toFixed(6)),
+        longitude: Number(location.coords.longitude.toFixed(6)),
+        speed: Number(Math.max(0, location.coords.speed || 0).toFixed(1)),
+        heading: Math.round(location.coords.heading || 0),
         durationMinutes: bgDurationMinutes,
         distanceKm: bgDistanceKm,
         phase: bgPhase,
@@ -137,26 +138,29 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }: any) =>
         }
       };
 
+      if (AppState.currentState === 'active') return;
+
       const nowBg = Date.now();
       if (!socket.connected) {
         connectDriverSocket().catch(() => {});
       }
 
-      if (nowBg - lastBgLocationEmitAt >= 3000) {
+      const bgInterval = cachedRideId ? 5000 : 20000;
+      if (nowBg - lastBgLocationEmitAt >= bgInterval) {
         lastBgLocationEmitAt = nowBg;
         if (socket.connected) {
           socket.emit('driver:location_update', payload);
           const wantsOnline = await isDriverOnlineIntended();
-          if (wantsOnline && nowBg - lastBgOnlineHeartbeatAt >= 12000) {
+          if (wantsOnline && nowBg - lastBgOnlineHeartbeatAt >= 45000) {
             lastBgOnlineHeartbeatAt = nowBg;
             socket.emit('driver:online', {
               driverId: cachedDriverId,
-              latitude: location.coords.latitude,
-              longitude: location.coords.longitude,
-              lat: location.coords.latitude,
-              lng: location.coords.longitude,
-              heading: location.coords.heading || 0,
-              speed: location.coords.speed || 0,
+              latitude: payload.latitude,
+              longitude: payload.longitude,
+              lat: payload.latitude,
+              lng: payload.longitude,
+              heading: payload.heading,
+              speed: payload.speed,
             });
           }
         } else {

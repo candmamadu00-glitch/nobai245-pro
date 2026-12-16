@@ -216,3 +216,54 @@ export const executeAssistantAction = async (
   });
   return response.data;
 };
+// ==========================================
+// 🛡️ ESCUDO DE SEGURANÇA & MODO PÂNICO
+// ==========================================
+export interface SecurityBanItem {
+  key: string;
+  type: 'IP' | 'DEVICE' | 'USER';
+  reason: string;
+  expiresAt: number;
+  createdAt: number;
+}
+
+export interface SecurityIncidentItem {
+  id: string;
+  severity: 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  category: string;
+  ipAddress?: string | null;
+  deviceId?: string | null;
+  userId?: string | null;
+  path?: string | null;
+  details?: string | null;
+  blockedUntil?: string | null;
+  createdAt: string;
+}
+
+export interface SecurityStatusResponse {
+  success: boolean;
+  config: {
+    emergencyLockdown: boolean;
+    lockdownMessage: string;
+    minPassengerVersionCode: number;
+    minDriverVersionCode: number;
+    autoShieldEnabled: boolean;
+  };
+  activeBans: SecurityBanItem[];
+  recentIncidents: SecurityIncidentItem[];
+}
+
+export const getSecurityStatus = async (): Promise<SecurityStatusResponse> => {
+  const response = await api.get<SecurityStatusResponse>('/admin/security/status');
+  return response.data;
+};
+
+export const togglePanicMode = async (enabled: boolean, message?: string) => {
+  const response = await api.post('/admin/security/panic-mode', { enabled, message });
+  return response.data;
+};
+
+export const unbanSecurityEntity = async (target: string) => {
+  const response = await api.post('/admin/security/unban', { target });
+  return response.data;
+};

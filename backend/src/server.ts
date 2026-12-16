@@ -1,3 +1,4 @@
+import { securityShieldMiddleware, publicSystemStatusHandler } from './services/securityShieldService';
 import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from './services/promoLaunchService';
 import { getBlockedCounterpartIds, blockUserPairing, reportRideCheckIncident, recalculateAllRatings } from './services/safetyService';
 import { buildAndBroadcastSos } from './controllers/AdminSosController';
@@ -10,6 +11,7 @@ import path from 'path';
 import { Server, Socket } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import { createClient } from 'redis';
 import { prisma } from './config/prisma';
@@ -101,6 +103,7 @@ const server = http.createServer(app);
 // 2. MIDDLEWARES HTTP E SEGURANÇA
 // -----------------------------------------------------------------------------
 app.set('trust proxy', 1);
+app.use(compression({ threshold: 512 }));
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
 const rawOrigins = process.env.ALLOWED_ORIGINS || '';
@@ -174,6 +177,9 @@ app.use(express.json({
   }
 }));
 app.use(express.urlencoded({ extended: true }));
+
+// 🛡️ ESCUDO CIRÚRGICO + MODO PÂNICO COM ENCERRAMENTO SEGURO
+app.use(securityShieldMiddleware);
 
 // 🛡️ MIDDLEWARE DE BLINDAGEM: Intercepta payloads URL-Encoded enviados com Content-Type JSON incorreto pelo SMS Gateway
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
@@ -349,6 +355,7 @@ const deepHealthHandler = async (_req: Request, res: Response) => {
   });
 };
 
+app.get('/api/system/public-status', publicSystemStatusHandler);
 app.get('/health', deepHealthHandler);
 app.get('/api/health', deepHealthHandler);
 
@@ -1069,8 +1076,11 @@ const io = new (Server as any)(server, {
   maxHttpBufferSize: 15 * 1024 * 1024,
   cors: { origin: allowedOrigins, methods: ['GET', 'POST'] },
   transports: ['polling', 'websocket'],
-  pingTimeout: 30000,
-  pingInterval: 10000,
+  pingTimeout: 45000,
+  pingInterval: 25000,
+  perMessageDeflate: {
+    threshold: 512,
+  },
 });
 
 Promise.all([
@@ -1753,15 +1763,29 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       disconnectTimers.delete(driverId);
     }
 
+    const activeDriverRide = await prisma.ride.findFirst({
+      where: {
+        driverId,
+        status: { in: ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'] }
+      },
+      select: { id: true }
+    }).catch(() => null);
+    const hasActiveRide = Boolean(activeDriverRide?.id);
+
     const updatedDriver = await prisma.driver.update({
       where: { id: driverId },
       data: {
         isOnline: true,
-        isAvailable: true,
+        isAvailable: !hasActiveRide,
+        ...(hasActiveRide ? { currentRideId: activeDriverRide!.id } : {}),
         ...(isValidCoordinate(Number(lat), Number(lng)) ? { lastLat: Number(lat), lastLng: Number(lng) } : {})
       },
       select: { vehicleType: true, lastLat: true, lastLng: true }
     });
+
+    if (hasActiveRide) {
+      socket.leave('available_drivers');
+    }
 
     const currentLat = Number(lat) || Number(updatedDriver.lastLat);
     const currentLng = Number(lng) || Number(updatedDriver.lastLng);
@@ -1782,6 +1806,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       walletBalance: currentBalance
     });
 
+    if (hasActiveRide) return;
+
     const pendingRides = await prisma.ride.findMany({
       where: {
         status: 'SEARCHING',
@@ -1797,8 +1823,28 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
     console.log(`🔎 [ONLINE_DEBUG] Encontradas ${pendingRides.length} corridas aguardando motorista na categoria ${updatedDriver.vehicleType}`);
 
     const driverBlockedIds = await getBlockedCounterpartIds(driverId);
+    const hasDriverCoords = isValidCoordinate(currentLat, currentLng);
     for (const pendingRide of pendingRides) {
       if (driverBlockedIds.has(pendingRide.passengerId)) continue;
+      if (hasDriverCoords) {
+        const pLat = Number(pendingRide.originLat);
+        const pLng = Number(pendingRide.originLng);
+        if (isValidCoordinate(pLat, pLng)) {
+          const toRad = (v: number) => (v * Math.PI) / 180;
+          const dLat = toRad(pLat - currentLat);
+          const dLng = toRad(pLng - currentLng);
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(currentLat)) * Math.cos(toRad(pLat)) * Math.sin(dLng / 2) ** 2;
+          const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          if (distKm > 12.0) continue;
+        }
+      }
+      const offerExpiresAt = Date.now() + 20000;
+      await (prisma as any).rideOffer?.upsert({
+        where: { rideId_driverId: { rideId: pendingRide.id, driverId } },
+        update: { status: 'PENDING', expiresAt: new Date(offerExpiresAt) },
+        create: { rideId: pendingRide.id, driverId, status: 'PENDING', expiresAt: new Date(offerExpiresAt) }
+      }).catch(() => null);
+
       console.log(`📸 [FOTO_DEBUG] Enviando oferta de corrida para novo motorista online - Foto Passageiro: "${pendingRide.passenger?.profilePicture || 'SEM_FOTO'}"`);
       socket.emit('ride:new_request', {
         rideId: pendingRide.id,
@@ -1815,6 +1861,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         destinationLat: Number(pendingRide.destinationLat),
         destinationLng: Number(pendingRide.destinationLng),
         destinationAddress: pendingRide.destinationAddress,
+        stops: (pendingRide as any).stops || [],
         referencePoint: pendingRide.referencePoint || '',
         pickupReferencePoint: pendingRide.referencePoint || '',
         fareXOF: Math.round(Number(pendingRide.priceXof || 0)),
@@ -1824,7 +1871,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         durationMin: Number(pendingRide.durationMin || 0),
         vehicleType: pendingRide.requestedVehicleType,
         serviceType: pendingRide.serviceType,
-        paymentMethod: pendingRide.paymentMethod || 'CASH'
+        paymentMethod: pendingRide.paymentMethod || 'CASH',
+        expiresAt: offerExpiresAt
       });
     }
   });
@@ -2145,16 +2193,17 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           const activeRidesCount = Array.isArray(d.rides) ? d.rides.length : 0;
           const isQueuedOffer = activeRidesCount > 0;
 
+          const offerExpiresAt = Date.now() + 20000;
           await (prisma as any).rideOffer?.upsert({
             where: { rideId_driverId: { rideId, driverId: d.id } },
-            update: { status: 'PENDING', expiresAt: new Date(Date.now() + 20000) },
-            create: { rideId, driverId: d.id, status: 'PENDING', expiresAt: new Date(Date.now() + 20000) }
+            update: { status: 'PENDING', expiresAt: new Date(offerExpiresAt) },
+            create: { rideId, driverId: d.id, status: 'PENDING', expiresAt: new Date(offerExpiresAt) }
           }).catch(() => null);
 
           io.to(d.id)
             .to(`driver_${d.id}`)
             .to(`driver:${d.id}`)
-            .emit('ride:new_request', { ...requestPayload, isQueuedOffer });
+            .emit('ride:new_request', { ...requestPayload, isQueuedOffer, expiresAt: offerExpiresAt });
 
           if (d.deviceToken) {
             sendPushNotification(
@@ -2554,24 +2603,30 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
 
     console.log(`📍 [ARRIVED_DEBUG] Motorista ID: ${driverId} informou chegada no embarque da corrida ID: ${rideId}`);
 
-    const ride = await driverArrivedLogic(rideId, driverId);
-    if (typeof ackCallback === 'function') ackCallback({ success: true, rideId });
+    try {
+      const ride = await driverArrivedLogic(rideId, driverId);
+      if (typeof ackCallback === 'function') ackCallback({ success: true, rideId });
 
+      const arrivedPayload = { rideId, status: 'ARRIVED', startOtp: ride?.startOtp };
 
-    const arrivedPayload = { rideId, status: 'ARRIVED', startOtp: ride?.startOtp };
+      const targetRooms = Array.from(new Set([
+        rideId,
+        ride?.passengerId,
+        `passenger_${ride?.passengerId}`,
+        `passenger:${ride?.passengerId}`,
+        `user_${ride?.passengerId}`
+      ].filter(Boolean)));
 
-    const targetRooms = [
-      rideId,
-      ride?.passengerId,
-      `passenger_${ride?.passengerId}`,
-      `passenger:${ride?.passengerId}`,
-      `user_${ride?.passengerId}`
-    ].filter(Boolean);
-
-    targetRooms.forEach(room => {
-      io.to(room).emit('ride:driver_arrived', arrivedPayload);
-      io.to(room).emit('ride:arrived', arrivedPayload);
-    });
+      if (targetRooms.length > 0) {
+        io.to(targetRooms).emit('ride:driver_arrived', arrivedPayload);
+        io.to(targetRooms).emit('ride:arrived', arrivedPayload);
+      }
+    } catch (err: any) {
+      const errMsg = err?.message || 'Erro ao registrar chegada.';
+      console.error(`❌ [ARRIVED_ERROR] Driver ${driverId} -> Ride ${rideId}:`, errMsg);
+      socket.emit('error', { message: errMsg });
+      if (typeof ackCallback === 'function') ackCallback({ error: true, message: errMsg });
+    }
 
     // Push DRIVER_ARRIVED enviado de forma única por driverArrivedLogic em rideService.ts
   });
@@ -2654,12 +2709,14 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         rideId: string,
         finalLat: number,
         finalLng: number,
-        finishOtpInput?: string
+        finishOtpInput?: string,
+        expectedDriverId?: string
       ) => Promise<any>)(
         rideId,
         Number(dropoffLat),
         Number(dropoffLng),
-        finishOtp ? String(finishOtp) : undefined
+        finishOtp ? String(finishOtp) : undefined,
+        driverId
       );
 
 
@@ -2685,7 +2742,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         console.log(`📍 [REDIS_GEO] Motorista ${driverId} re-inserido em 'drivers:locations' no ponto final.`);
       }
 
-      if (!result?.hasQueuedRide) {
+      if (!result?.hasQueuedRide && !result?.forcedOffline) {
         socket.join('available_drivers');
       }
       socket.join(`driver_${driverId}`);
@@ -3090,6 +3147,7 @@ setInterval(async () => {
     console.error('⚠️ [WATCHDOG_ERR]:', err);
   }
 }, 60000);
+
 
 
 

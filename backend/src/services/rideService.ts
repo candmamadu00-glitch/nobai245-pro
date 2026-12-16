@@ -54,6 +54,7 @@ export interface FinalizeRideResult {
   paymentMethod: string;
   hasQueuedRide: boolean;
   nextRideId: string | null;
+  forcedOffline?: boolean;
 }
 
 export const FALLBACK_TARIFFS: Record<string, { baseFare: number; perKm: number; perMin: number; commissionRate: number }> = {
@@ -1249,7 +1250,8 @@ export async function finalizeRideAndCharge(
   rideId: string,
   finalLat: number,
   finalLng: number,
-  finishOtpInput?: string
+  finishOtpInput?: string,
+  expectedDriverId?: string
 ): Promise<FinalizeRideResult> {
   console.log(`🏁 [FINALIZE_DEBUG] Iniciando finalização da corrida ${rideId}. Destino final: (${finalLat}, ${finalLng})`);
 
@@ -1266,6 +1268,11 @@ export async function finalizeRideAndCharge(
   if (!ride || !ride.driver || !ride.passenger) {
     console.error(`❌ [FINALIZE_ERROR] Dados incompletos para a corrida ID ${rideId}`);
     throw new Error('NOT_FOUND: Dados completos da corrida não localizados.');
+  }
+
+  if (expectedDriverId && ride.driverId && ride.driverId !== expectedDriverId) {
+    console.warn(`🛑 [FINALIZE_AUTH_WARN] Motorista ${expectedDriverId} tentou finalizar corrida ${rideId} de ${ride.driverId}`);
+    throw new Error('UNAUTHORIZED_DRIVER: Esta corrida pertence a outro motorista.');
   }
 
   if (ride.status === RideStatus.COMPLETED) {
@@ -1680,7 +1687,8 @@ export async function finalizeRideAndCharge(
     transactionId: commissionTransactionId || `TRX-${ride.id.slice(0, 6).toUpperCase()}`,
     paymentMethod: ride.paymentMethod,
     hasQueuedRide: !!queuedRideToPromote,
-    nextRideId: queuedRideToPromote?.id || null
+    nextRideId: queuedRideToPromote?.id || null,
+    forcedOffline: wasForcedOfflineDueToBalance
   };
 }
 

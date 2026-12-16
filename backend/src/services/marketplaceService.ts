@@ -18,11 +18,47 @@ function emitRealtime(event: string, payload: any) {
   } catch {}
 }
 
+export interface StoreDeletedRecord {
+  deletedAt: string;
+  deletedBy?: string;
+  originalName: string;
+  reason: string;
+}
+
 export interface StoreOperationalConfig {
   pausedUntil?: string | null;
   freeDeliveryMinXof?: number | null;
   slaMinutes?: number;
   schedule?: Record<string, { open: string; close: string; enabled: boolean }>;
+  deletedRecord?: StoreDeletedRecord | null;
+}
+
+export function normalizeStoreName(name: string): string {
+  return String(name || '')
+    .replace(/^\[ENCERRADA\]\s*/i, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export async function assertUniqueStoreName(name: string, excludeStoreId?: string): Promise<void> {
+  const targetNorm = normalizeStoreName(name);
+  if (!targetNorm) {
+    throw new Error('Informe um nome válido para a loja.');
+  }
+  const targetSlug = slugifyText(name.replace(/^\[ENCERRADA\]\s*/i, '').trim());
+  const allStores = await prisma.store.findMany({
+    select: { id: true, name: true, slug: true },
+  });
+  const conflict = allStores.find((s) => {
+    if (excludeStoreId && s.id === excludeStoreId) return false;
+    return normalizeStoreName(s.name) === targetNorm || (targetSlug && s.slug === targetSlug);
+  });
+  if (conflict) {
+    throw new Error('Já existe uma loja cadastrada com este nome no Nô Bai 245. Escolha um nome diferente.');
+  }
 }
 
 export interface ProductRichMetadata {
@@ -151,18 +187,37 @@ export function enrichProductWithMeta(product: any) {
 export function enrichStoreWithMeta(store: any) {
   if (!store) return store;
   const cfg = parseStoreOperationalConfig(store);
+  const { cleanDescription, deletionRequest } = extractStoreDeletionRequest(store.description);
+  const rawName = String(store.name || '');
+  const isArchivedPrefix = /^\[ENCERRADA\]/i.test(rawName);
+  const isDeleted = Boolean(cfg.deletedRecord) || isArchivedPrefix;
+  const originalName = cfg.deletedRecord?.originalName || rawName.replace(/^\[ENCERRADA\]\s*/i, '').trim();
+  const deletedRecord: StoreDeletedRecord | null = isDeleted
+    ? {
+        deletedAt: cfg.deletedRecord?.deletedAt || (store.updatedAt ? new Date(store.updatedAt).toISOString() : new Date().toISOString()),
+        deletedBy: cfg.deletedRecord?.deletedBy || 'Administração',
+        originalName,
+        reason: cfg.deletedRecord?.reason || cleanDescription || 'Estabelecimento encerrado a pedido do proprietário.',
+      }
+    : null;
   const now = Date.now();
   const pausedUntilMs = cfg.pausedUntil ? new Date(cfg.pausedUntil).getTime() : 0;
   const isTemporarilyPaused = pausedUntilMs > now;
-  const effectiveIsOpen = Boolean(store.isOpen) && !isTemporarilyPaused;
-  const isFeatured = Boolean(store.isApproved) && Number(store.ratingAvg || 5) >= 4.7;
+  const effectiveIsOpen = !isDeleted && Boolean(store.isOpen) && !isTemporarilyPaused && !deletionRequest;
+  const isFeatured = !isDeleted && Boolean(store.isApproved) && Number(store.ratingAvg || 5) >= 4.7;
   const recommendedVehicle = ['GROCERY', 'ELECTRONICS'].includes(String(store.vertical)) ? 'MOTO_CARRO' : 'MOTO';
 
   return {
     ...store,
+    originalName,
+    isDeleted,
+    deletedRecord,
+    description: cleanDescription,
+    deletionRequest: isDeleted ? null : deletionRequest,
     ...(Array.isArray(store.products) ? { products: store.products.map(enrichProductWithMeta) } : {}),
     effectiveIsOpen,
     isTemporarilyPaused,
+    isPaused: isDeleted || isTemporarilyPaused || Boolean(deletionRequest) || !store.isOpen,
     pausedUntil: isTemporarilyPaused ? cfg.pausedUntil : null,
     freeDeliveryMinXof: cfg.freeDeliveryMinXof,
     slaMinutes: cfg.slaMinutes || 6,
@@ -315,6 +370,7 @@ export function buildStoreWhatsappNotification(order: any, store: any, items: an
 
 export async function quoteStoreOrder(params: {
   storeId: string;
+  passengerId?: string;
   items: Array<{ productId: string; quantity: number; selectedOptions?: string; addonsExtraXof?: number; notes?: string }>;
   deliveryLat?: number;
   deliveryLng?: number;
@@ -322,6 +378,9 @@ export async function quoteStoreOrder(params: {
 }) {
   const store = await prisma.store.findUnique({ where: { id: params.storeId }, include: { products: true } });
   if (!store) throw new Error('Loja ou restaurante não encontrado.');
+  if (params.passengerId && store.ownerPassengerId === params.passengerId) {
+    throw new Error('Você não pode realizar pedidos na sua própria loja.');
+  }
   if (!store.isApproved) throw new Error('Esta loja ainda está em validação.');
 
   const enriched = enrichStoreWithMeta(store);
@@ -1004,16 +1063,13 @@ export function extractStoreDeletionRequest(description?: string | null) {
   };
 }
 
-export async function requestMerchantStoreDeletion(ownerUserId: string, storeId: string, reason?: string) {
-  const store = await (prisma as any).marketplaceStore.findUnique({
-    where: { id: storeId },
-  });
-  if (!store || store.ownerUserId !== ownerUserId) {
+export async function requestMerchantStoreDeletion(ownerPassengerId: string, storeId: string, reason?: string) {
+  const store = await prisma.store.findUnique({ where: { id: storeId } });
+  if (!store || store.ownerPassengerId !== ownerPassengerId) {
     throw new Error('Estabelecimento não encontrado ou sem permissão.');
   }
 
-  // Verificar se há pedidos ativos em andamento
-  const activeOrdersCount = await (prisma as any).storeOrder.count({
+  const activeOrdersCount = await prisma.storeOrder.count({
     where: {
       storeId,
       status: {
@@ -1028,17 +1084,19 @@ export async function requestMerchantStoreDeletion(ownerUserId: string, storeId:
       },
     },
   });
-
   if (activeOrdersCount > 0) {
-    throw new Error(
-      `Você possui ${activeOrdersCount} pedido(s) em andamento. Conclua ou cancele antes de solicitar a exclusão.`
-    );
+    throw new Error(`Você possui ${activeOrdersCount} pedido(s) em andamento. Conclua ou cancele antes de solicitar a exclusão.`);
   }
 
   if (Number(store.walletBalanceXof || 0) > 0) {
-    throw new Error(
-      `Você possui ${Number(store.walletBalanceXof).toLocaleString()} XOF na carteira. Solicite o saque antes de encerrar a loja.`
-    );
+    throw new Error(`Você possui ${Number(store.walletBalanceXof).toLocaleString()} XOF na carteira. Solicite o saque antes de encerrar a loja.`);
+  }
+
+  const pendingPayoutsCount = await prisma.storePayout.count({
+    where: { storeId, status: 'PENDING' },
+  });
+  if (pendingPayoutsCount > 0) {
+    throw new Error('Você possui solicitação de saque pendente. Aguarde o repasse antes de encerrar a loja.');
   }
 
   const { cleanDescription } = extractStoreDeletionRequest(store.description);
@@ -1048,11 +1106,15 @@ export async function requestMerchantStoreDeletion(ownerUserId: string, storeId:
     .slice(0, 180);
   const tag = `[DELETION_REQUESTED:${new Date().toISOString()}|${safeReason}]`;
   const nextDescription = cleanDescription ? `${cleanDescription} ${tag}` : tag;
+  const nextOpenHours = serializeStoreOperationalConfig(store.openHoursJson, {
+    pausedUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  });
 
-  const updated = await (prisma as any).marketplaceStore.update({
+  const updated = await prisma.store.update({
     where: { id: storeId },
     data: {
-      isPaused: true,
+      isOpen: false,
+      openHoursJson: nextOpenHours,
       description: nextDescription,
     },
   });
@@ -1063,80 +1125,112 @@ export async function requestMerchantStoreDeletion(ownerUserId: string, storeId:
     'STORE_DELETION_REQUEST'
   ).catch(() => {});
 
-  return {
-    ...updated,
-    description: cleanDescription,
-    deletionRequest: {
-      requestedAt: new Date().toISOString(),
-      reason: safeReason,
-    },
-  };
+  return enrichStoreWithMeta(updated);
 }
 
-export async function cancelMerchantStoreDeletion(ownerUserId: string, storeId: string) {
-  const store = await (prisma as any).marketplaceStore.findUnique({
-    where: { id: storeId },
-  });
-  if (!store || store.ownerUserId !== ownerUserId) {
+export async function cancelMerchantStoreDeletion(ownerPassengerId: string, storeId: string) {
+  const store = await prisma.store.findUnique({ where: { id: storeId } });
+  if (!store || store.ownerPassengerId !== ownerPassengerId) {
     throw new Error('Estabelecimento não encontrado ou sem permissão.');
   }
   const { cleanDescription } = extractStoreDeletionRequest(store.description);
-  const updated = await (prisma as any).marketplaceStore.update({
+  const nextOpenHours = serializeStoreOperationalConfig(store.openHoursJson, { pausedUntil: null });
+  const updated = await prisma.store.update({
     where: { id: storeId },
     data: {
+      isOpen: true,
+      openHoursJson: nextOpenHours,
       description: cleanDescription || null,
     },
   });
-  return { ...updated, description: cleanDescription, deletionRequest: null };
+  return enrichStoreWithMeta(updated);
 }
 
 export async function adminProcessStoreDeletion(
   storeId: string,
-  action: 'APPROVE_DELETE' | 'REJECT_REQUEST'
+  action: 'APPROVE_DELETE' | 'REJECT_REQUEST',
+  adminName?: string
 ) {
-  const store = await (prisma as any).marketplaceStore.findUnique({
+  const store = await prisma.store.findUnique({
     where: { id: storeId },
-    include: { _count: { select: { orders: true } } },
+    include: { _count: { select: { orders: true, payouts: true } } },
   });
   if (!store) throw new Error('Loja não encontrada.');
 
-  const { cleanDescription } = extractStoreDeletionRequest(store.description);
+  const { cleanDescription, deletionRequest } = extractStoreDeletionRequest(store.description);
 
   if (action === 'REJECT_REQUEST') {
-    const restored = await (prisma as any).marketplaceStore.update({
+    const nextOpenHours = serializeStoreOperationalConfig(store.openHoursJson, { pausedUntil: null });
+    const restored = await prisma.store.update({
       where: { id: storeId },
       data: {
+        isOpen: true,
+        openHoursJson: nextOpenHours,
         description: cleanDescription || null,
       },
     });
-    return { action: 'REJECTED', store: restored };
+    await dispatchMarketplaceSms(
+      store.whatsappPhone,
+      `NO BAI 245: Sua solicitacao de encerramento da loja "${store.name}" foi analisada pela administracao e o estabelecimento permanece ativo.`,
+      'STORE_DELETION_REJECTED'
+    ).catch(() => {});
+    return { action: 'REJECTED', store: enrichStoreWithMeta(restored) };
   }
 
-  // APPROVE_DELETE: Se nunca teve pedidos, remove por completo do banco;
-  // Se já tem histórico financeiro/pedidos, remove produtos e arquiva definitivamente para manter integridade fiscal.
-  const orderCount = Number(store._count?.orders || 0);
-  await (prisma as any).marketplaceProduct.deleteMany({
-    where: { storeId },
+  const activeOrdersCount = await prisma.storeOrder.count({
+    where: {
+      storeId,
+      status: {
+        in: [
+          'PENDING_PAYMENT',
+          'AWAITING_STORE',
+          'PREPARING',
+          'READY_FOR_PICKUP',
+          'DRIVER_ASSIGNED',
+          'OUT_FOR_DELIVERY',
+        ],
+      },
+    },
+  });
+  if (activeOrdersCount > 0) {
+    throw new Error(`A loja ainda possui ${activeOrdersCount} pedido(s) em andamento.`);
+  }
+  if (Number(store.walletBalanceXof || 0) > 0) {
+    throw new Error(`A loja ainda possui ${Number(store.walletBalanceXof).toLocaleString()} XOF de saldo na carteira.`);
+  }
+
+  await prisma.storeCategory.deleteMany({ where: { storeId } });
+  await prisma.storeProduct.deleteMany({ where: { storeId } });
+
+  const originalName = store.name.replace(/^\[ENCERRADA\]\s*/i, '').trim();
+  const archivedName = `[ENCERRADA] ${originalName}`;
+  const finalReason = deletionRequest?.reason || cleanDescription || 'Encerramento aprovado pela administração.';
+  const nextOpenHours = serializeStoreOperationalConfig(store.openHoursJson, {
+    pausedUntil: null,
+    deletedRecord: {
+      deletedAt: new Date().toISOString(),
+      deletedBy: adminName || 'Administração',
+      originalName,
+      reason: finalReason,
+    },
   });
 
-  if (orderCount === 0) {
-    await (prisma as any).marketplaceStore.delete({
-      where: { id: storeId },
-    });
-    return { action: 'DELETED_PERMANENTLY', storeId };
-  } else {
-    const archivedName = store.name.startsWith('[ENCERRADA]')
-      ? store.name
-      : `[ENCERRADA] ${store.name}`;
-    const archived = await (prisma as any).marketplaceStore.update({
-      where: { id: storeId },
-      data: {
-        name: archivedName,
-        isApproved: false,
-        isPaused: true,
-        description: cleanDescription || 'Estabelecimento encerrado a pedido do proprietário.',
-      },
-    });
-    return { action: 'ARCHIVED_WITH_HISTORY', store: archived };
-  }
+  const archived = await prisma.store.update({
+    where: { id: storeId },
+    data: {
+      name: archivedName,
+      isApproved: false,
+      isOpen: false,
+      openHoursJson: nextOpenHours,
+      description: finalReason,
+    },
+  });
+
+  await dispatchMarketplaceSms(
+    store.whatsappPhone,
+    `NO BAI 245: A exclusao da loja "${originalName}" foi concluida e registrada no historico administrativo.`,
+    'STORE_ARCHIVED'
+  ).catch(() => {});
+
+  return { action: 'ARCHIVED_IN_HISTORY', store: enrichStoreWithMeta(archived) };
 }

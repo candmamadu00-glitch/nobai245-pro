@@ -1,3 +1,4 @@
+import { invalidateSecurityConfigCache } from '../services/securityShieldService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 
@@ -10,6 +11,7 @@ export class AdminSettingsControllerClass {
           data: {}
         });
       }
+      invalidateSecurityConfigCache();
       return res.status(200).json(config);
     } catch (error) {
       console.error('❌ Erro ao buscar configurações:', error);
@@ -36,6 +38,11 @@ export class AdminSettingsControllerClass {
       if (body.rideCheckStopMinutes !== undefined) cleanData.rideCheckStopMinutes = Math.max(1, Math.min(30, Number(body.rideCheckStopMinutes) || 3));
       if (body.rideCheckEscalationSec !== undefined) cleanData.rideCheckEscalationSec = Math.max(15, Math.min(180, Number(body.rideCheckEscalationSec) || 45));
       if (body.requirePinByDefault !== undefined) cleanData.requirePinByDefault = Boolean(body.requirePinByDefault);
+      if (body.emergencyLockdown !== undefined) cleanData.emergencyLockdown = Boolean(body.emergencyLockdown);
+      if (body.lockdownMessage !== undefined) cleanData.lockdownMessage = String(body.lockdownMessage).trim();
+      if (body.minPassengerVersionCode !== undefined) cleanData.minPassengerVersionCode = Math.max(1, Number(body.minPassengerVersionCode) || 1);
+      if (body.minDriverVersionCode !== undefined) cleanData.minDriverVersionCode = Math.max(1, Number(body.minDriverVersionCode) || 1);
+      if (body.autoShieldEnabled !== undefined) cleanData.autoShieldEnabled = Boolean(body.autoShieldEnabled);
 
       let config = await prisma.systemConfig.findFirst();
 
@@ -48,6 +55,7 @@ export class AdminSettingsControllerClass {
         config = await prisma.systemConfig.create({ data: cleanData });
       }
 
+      invalidateSecurityConfigCache();
       return res.status(200).json(config);
     } catch (error) {
       console.error('❌ Erro ao atualizar configurações:', error);
@@ -96,3 +104,4 @@ export class AdminSettingsControllerClass {
 
 export const AdminSettingsController = new AdminSettingsControllerClass();
 export default AdminSettingsController;
+

@@ -26,3 +26,8 @@ web-admin/dist/
 .backup*
 .backups*
 
+
+# Backups locais
+_backups/
+_backup*/
+

@@ -1,3 +1,4 @@
+import { getSecurityStatusReport, setEmergencyLockdown, unbanEntity } from '../services/securityShieldService';
 import { verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
 import { getAdminVapidPublicKey, saveAdminPushSubscription, removeAdminPushSubscription, sendAdminWebPush } from '../services/adminWebPushService';
 import { AdminAssistantController } from '../controllers/AdminAssistantController';
@@ -559,6 +560,52 @@ adminRoutes.post(
   '/assistant/execute',
   authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE']),
   (req, res) => AdminAssistantController.executeAction(req, res)
+);
+
+
+// ------------------------------------------
+// 🛡️ ESCUDO DE SEGURANÇA & MODO PÂNICO (KILL SWITCH INTELIGENTE)
+// ------------------------------------------
+adminRoutes.get(
+  '/security/status',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']),
+  async (_req, res) => {
+    try {
+      const report = await getSecurityStatusReport();
+      res.json({ success: true, ...report });
+    } catch (error) {
+      res.status(500).json({ error: 'Erro ao carregar status de segurança.' });
+    }
+  }
+);
+
+adminRoutes.post(
+  '/security/panic-mode',
+  authorizeRole(['SUPER_ADMIN']),
+  async (req, res) => {
+    try {
+      const enabled = Boolean(req.body?.enabled);
+      const message = typeof req.body?.message === 'string' ? req.body.message : undefined;
+      const adminId = (req as any).user?.id;
+      const config = await setEmergencyLockdown({ enabled, message, adminId });
+      res.json({ success: true, config });
+    } catch (error) {
+      res.status(500).json({ error: 'Erro ao acionar Modo Pânico.' });
+    }
+  }
+);
+
+adminRoutes.post(
+  '/security/unban',
+  authorizeRole(['SUPER_ADMIN']),
+  (req, res) => {
+    const target = String(req.body?.target || '').trim();
+    if (!target) {
+      return res.status(400).json({ error: 'Informe o IP, dispositivo ou chave para desbloquear.' });
+    }
+    const removed = unbanEntity(target);
+    return res.json({ success: true, removed });
+  }
 );
 
 export { adminRoutes };

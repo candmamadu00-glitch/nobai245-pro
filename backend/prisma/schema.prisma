@@ -608,6 +608,11 @@ model SystemConfig {
   rideCheckStopMinutes     Int      @default(3)
   rideCheckEscalationSec   Int      @default(45)
   requirePinByDefault      Boolean  @default(true)
+  emergencyLockdown        Boolean  @default(false)
+  lockdownMessage          String   @default("O Nô Bai 245 está em manutenção preventiva de segurança. Corridas em andamento continuam normalmente. Voltamos em instantes.") @db.Text
+  minPassengerVersionCode  Int      @default(1)
+  minDriverVersionCode     Int      @default(1)
+  autoShieldEnabled        Boolean  @default(true)
   updatedAt                DateTime @updatedAt
 }
 
@@ -1235,3 +1240,4 @@ model StorePayout {
 
   @@index([storeId, createdAt])
 }
+

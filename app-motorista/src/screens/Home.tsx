@@ -13,6 +13,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Haptics from 'expo-haptics';
 import * as Battery from 'expo-battery';
+import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import Mapbox from '@rnmapbox/maps';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -1162,17 +1163,19 @@ export function Home() {
       const packs = await Mapbox.offlineManager.getPacks();
       const exists = packs.some(p => p.name === 'bissau_city_map');
       if (!exists) {
+        const netState = await NetInfo.fetch().catch(() => null);
+        if (netState?.type !== 'wifi') return;
         await Mapbox.offlineManager.createPack(
           {
             name: 'bissau_city_map',
             styleURL: Mapbox.StyleURL.Street,
             minZoom: 11,
-            maxZoom: 16,
+            maxZoom: 15,
             bounds: [[-15.65, 11.80], [-15.50, 11.92]],
           },
           (pack, status) => {
             if (status?.state === 'complete') {
-              console.log('✅ [OFFLINE_MAP] Mapa de Bissau salvo offline.');
+              console.log('✅ [OFFLINE_MAP] Mapa de Bissau salvo offline (Wi-Fi).');
             }
           },
           (pack, error) => {
@@ -1325,7 +1328,7 @@ export function Home() {
         if (socket && socket.connected) {
           socket.timeout(5000).emit('driver:request_state', (err: any) => {});
         } else if (socket) socket.connect();
-      }, 10000);
+      }, 25000);
     }
     return () => clearInterval(syncInterval);
   }, [isRideActive, activeRideId]);
@@ -1388,15 +1391,15 @@ export function Home() {
       const waypointsString = validWaypoints.length > 0 ? `${validWaypoints.join(';')};` : '';
       const token = MAPBOX_TOKEN || process.env.EXPO_PUBLIC_MAPBOX_TOKEN || '';
       const coordsPath = `${startLng},${startLat};${waypointsString}${endLng},${endLat}`;
-      const primaryUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=full&steps=true&voice_instructions=true&banner_instructions=true&language=pt&access_token=${token}`;
-      const simpleMapboxUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=full&steps=true&access_token=${token}`;
-      const osrmFallbackUrl = `https://router.project-osrm.org/route/v1/driving/${coordsPath}?overview=full&geometries=geojson&steps=true`;
+      const primaryUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=simplified&steps=true&voice_instructions=true&banner_instructions=true&language=pt&access_token=${token}`;
+      const simpleMapboxUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${coordsPath}?geometries=geojson&overview=simplified&steps=true&access_token=${token}`;
+      const osrmFallbackUrl = `https://router.project-osrm.org/route/v1/driving/${coordsPath}?overview=simplified&geometries=geojson&steps=true`;
 
       let data: any = null;
       for (const candidateUrl of [primaryUrl, simpleMapboxUrl, osrmFallbackUrl]) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 8000);
+          const timer = setTimeout(() => controller.abort(), 10000);
           const response = await fetch(candidateUrl, { signal: controller.signal });
           clearTimeout(timer);
           if (!response.ok) continue;
@@ -2100,7 +2103,11 @@ export function Home() {
     }
 
     if (!offerExpiresAtRef.current) {
-      offerExpiresAtRef.current = Date.now() + 15000;
+      const serverExpiresAt = Number((currentOffer as any)?.expiresAt || 0);
+      const now = Date.now();
+      offerExpiresAtRef.current = (serverExpiresAt > now + 2000 && serverExpiresAt <= now + 30000)
+        ? serverExpiresAt
+        : now + 15000;
     }
 
     const tickOfferTimer = () => {
@@ -2163,12 +2170,12 @@ export function Home() {
 
     const isActive = ['accepted', 'arrived', 'in_progress'].includes(currentState);
 
-    let timeInterval = isActive ? 2000 : 6000;
-    let distanceInterval = isActive ? 3 : 10;
+    let timeInterval = isActive ? 3000 : 12000;
+    let distanceInterval = isActive ? 5 : 25;
 
     if (isLowBattery) {
-      timeInterval = isActive ? 5000 : 12000;
-      distanceInterval = isActive ? 8 : 20;
+      timeInterval = isActive ? 6000 : 20000;
+      distanceInterval = isActive ? 10 : 40;
     }
 
     try {
@@ -2298,23 +2305,31 @@ export function Home() {
 
           if (driver?.id && socket?.connected) {
             const nowGps = Date.now();
-            if (nowGps - lastSocketLocationEmitAt >= 3000) {
+            const hasRide = Boolean(activeRideIdRef.current);
+            const movedMeters = prevCoords
+              ? calculateDirectDistance(prevCoords.latitude, prevCoords.longitude, smoothLat, smoothLng) * 1000
+              : 999;
+            const minEmitInterval = hasRide
+              ? (movedMeters >= 12 ? 2800 : 5000)
+              : (movedMeters >= 20 ? 15000 : 35000);
+
+            if (nowGps - lastSocketLocationEmitAt >= minEmitInterval) {
               lastSocketLocationEmitAt = nowGps;
               const shouldIncludePolyline =
-                Boolean(activeRideIdRef.current) &&
+                hasRide &&
                 Array.isArray(routeCoordinatesRef.current) &&
                 routeCoordinatesRef.current.length >= 2 &&
-                nowGps - lastRoutePolylineBroadcastAtRef.current >= 12000;
+                nowGps - lastRoutePolylineBroadcastAtRef.current >= 30000;
               if (shouldIncludePolyline) {
                 lastRoutePolylineBroadcastAtRef.current = nowGps;
               }
               socket.emit('driver:location_update', {
                 driverId: driver.id,
                 rideId: activeRideIdRef.current || undefined,
-                latitude: smoothLat,
-                longitude: smoothLng,
-                speed: Math.max(0, newLocation.coords.speed || 0),
-                heading: smoothHeading,
+                latitude: Number(smoothLat.toFixed(6)),
+                longitude: Number(smoothLng.toFixed(6)),
+                speed: Number(Math.max(0, newLocation.coords.speed || 0).toFixed(1)),
+                heading: Math.round(smoothHeading),
                 durationMinutes: liveDurationMin ?? undefined,
                 distanceKm: liveDistanceKm ?? undefined,
                 tripDistanceKm: Number(incomingRideRef.current?.distanceKm || 0) > 0
@@ -2849,10 +2864,16 @@ export function Home() {
         blockUser: false
       };
       if (socket && socket.connected) {
-        socket.emit('ride:rate', ratingPayload);
+        socket.timeout(4000).emit('ride:rate', ratingPayload, (err: any, res: any) => {
+          if (err || res?.error) {
+            api.post('/drivers/rides/rate', ratingPayload)
+              .catch(() => api.post('/rides/rate', ratingPayload).catch(() => {}));
+          }
+        });
+      } else {
+        api.post('/drivers/rides/rate', ratingPayload)
+          .catch(() => api.post('/rides/rate', ratingPayload).catch(() => {}));
       }
-      api.post('/drivers/rides/rate', ratingPayload)
-        .catch(() => api.post('/rides/rate', ratingPayload).catch(() => {}));
     }
     setShowRatingModal(false);
     setFinishedRideId(null);
