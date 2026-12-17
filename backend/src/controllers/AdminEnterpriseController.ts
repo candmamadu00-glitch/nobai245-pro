@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { saveBroadcastRecord } from './NotificationInboxController';
 import { prisma } from '../lib/prisma';
 import { sendPushNotification, PUSH_CHANNELS } from '../services/pushNotifications';
 import { getIo } from '../server';
@@ -207,7 +208,7 @@ export class AdminEnterpriseController {
   // ==========================================
   static async sendBroadcastPush(req: Request, res: Response): Promise<Response> {
     try {
-      const { targetGroup, title, body } = req.body || {};
+      const { targetGroup, title, body, category } = req.body || {};
       const cleanTitle = String(title || '').trim();
       const cleanBody = String(body || '').trim();
 
@@ -217,6 +218,8 @@ export class AdminEnterpriseController {
 
       const group = String(targetGroup || 'ALL_DRIVERS');
       const tokens: string[] = [];
+      const driverIds: string[] = [];
+      const passengerIds: string[] = [];
       let audienceCount = 0;
 
       if (group === 'ALL_DRIVERS' || group === 'ONLINE_DRIVERS' || group === 'LOW_BALANCE_DRIVERS' || group === 'ALL_USERS') {
@@ -231,6 +234,7 @@ export class AdminEnterpriseController {
 
         audienceCount += drivers.length;
         for (const d of drivers) {
+          driverIds.push(d.id);
           if (d.deviceToken) tokens.push(d.deviceToken);
         }
       }
@@ -242,19 +246,37 @@ export class AdminEnterpriseController {
 
         audienceCount += passengers.length;
         for (const p of passengers as any[]) {
+          if (p.id) passengerIds.push(String(p.id));
           const tok = p.deviceToken || p.pushToken || p.fcmToken;
           if (tok) tokens.push(tok);
         }
       }
 
       const uniqueTokens = Array.from(new Set(tokens));
+      const actor = (req as any).admin || (req as any).user || {};
+      const saved = await saveBroadcastRecord({
+        title: cleanTitle,
+        body: cleanBody,
+        category,
+        targetGroup: group,
+        driverIds,
+        passengerIds,
+        pushDevices: uniqueTokens.length,
+        adminId: actor.id || null,
+        adminName: actor.name || actor.fullName || actor.email || null,
+      });
 
       if (uniqueTokens.length > 0) {
         const payloads = uniqueTokens.map((token) => ({
           to: token,
           title: cleanTitle,
           body: cleanBody,
-          data: { type: 'ADMIN_BROADCAST', targetGroup: group },
+          data: {
+            type: 'ADMIN_BROADCAST',
+            targetGroup: group,
+            notificationId: saved.id,
+            category: saved.category,
+          },
           channelId: PUSH_CHANNELS.RIDE_UPDATE
         }));
 
@@ -267,10 +289,12 @@ export class AdminEnterpriseController {
         const io = getIo();
         if (io) {
           io.emit('system:announcement', {
+            notificationId: saved.id,
+            category: saved.category,
             title: cleanTitle,
             body: cleanBody,
             targetGroup: group,
-            sentAt: new Date().toISOString()
+            sentAt: saved.createdAt.toISOString()
           });
         }
       } catch {}
@@ -278,7 +302,13 @@ export class AdminEnterpriseController {
       return res.status(200).json({
         success: true,
         message: `Comunicado enviado! Público alcançado: ${audienceCount} usuário(s) (${uniqueTokens.length} dispositivos com Push ativo).`,
-        stats: { audienceCount, pushDevices: uniqueTokens.length }
+        stats: { audienceCount, pushDevices: uniqueTokens.length },
+        broadcast: {
+          id: saved.id,
+          category: saved.category,
+          targetGroup: saved.targetGroup,
+          createdAt: saved.createdAt,
+        }
       });
     } catch (error) {
       console.error('❌ [BROADCAST PUSH ERROR]:', error);

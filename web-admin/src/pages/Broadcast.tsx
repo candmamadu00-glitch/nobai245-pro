@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import {
   Megaphone,
@@ -14,6 +14,8 @@ import {
   Clock,
   RotateCcw,
   ShieldCheck,
+  RefreshCw,
+  Eye,
 } from 'lucide-react';
 
 interface AudienceOption {
@@ -28,11 +30,32 @@ interface DispatchHistoryItem {
   id: string;
   targetLabel: string;
   targetGroup: string;
+  category: string;
   title: string;
   body: string;
   sentAt: string;
-  feedback: string;
+  audienceCount: number;
+  pushDevices: number;
+  readCount: number;
+  sentByName?: string | null;
 }
+
+const TARGET_LABELS: Record<string, string> = {
+  ALL_DRIVERS: 'Motoristas Aprovados',
+  ONLINE_DRIVERS: 'Online Agora',
+  LOW_BALANCE_DRIVERS: 'Saldo Baixo',
+  ALL_PASSENGERS: 'Passageiros Ativos',
+  ALL_USERS: 'Toda a Base',
+};
+
+const CATEGORY_META: Record<string, { label: string; color: string; bg: string }> = {
+  INCENTIVO: { label: 'Incentivo', color: '#059669', bg: '#ECFDF5' },
+  FINANCEIRO: { label: 'Financeiro', color: '#D97706', bg: '#FFFBEB' },
+  OPERACAO: { label: 'Operação', color: '#2563EB', bg: '#EFF6FF' },
+  PROMOCAO: { label: 'Promoção', color: '#7C3AED', bg: '#F5F3FF' },
+  ATUALIZACAO: { label: 'Novidade', color: '#0284C7', bg: '#F0F9FF' },
+  AVISO: { label: 'Comunicado', color: '#334155', bg: '#F1F5F9' },
+};
 
 const AUDIENCE_OPTIONS: AudienceOption[] = [
   {
@@ -109,6 +132,15 @@ const PRESET_TEMPLATES = [
     title: 'Viaje rápido e seguro em Bissau!',
     body: 'Táxis e motos disponíveis agora perto de você no Nô Bai 245. Peça sua corrida em segundos.',
   },
+  {
+    category: 'Aviso',
+    categoryColor: '#0F2537',
+    categoryBg: '#F1F5F9',
+    label: 'Boas-vindas & Paciência (Lançamento)',
+    target: 'ALL_PASSENGERS',
+    title: 'Obrigado por chegar cedo ao Nô Bai 245!',
+    body: 'Estamos verificando e ativando novos motoristas todos os dias em Bissau. Mantenha o app instalado — em breve ainda mais perto de você!',
+  },
 ];
 
 export function Broadcast() {
@@ -118,6 +150,44 @@ export function Broadcast() {
   const [sending, setSending] = useState(false);
   const [lastResult, setLastResult] = useState<string | null>(null);
   const [history, setHistory] = useState<DispatchHistoryItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      setLoadingHistory(true);
+      const res = await api.get('/admin/broadcast/history');
+      const rows = Array.isArray(res.data?.items) ? res.data.items : [];
+      const formatted: DispatchHistoryItem[] = rows.map((row: any) => ({
+        id: String(row.id),
+        targetGroup: String(row.targetGroup || 'ALL_USERS'),
+        targetLabel: TARGET_LABELS[String(row.targetGroup || '')] || String(row.targetGroup || 'Geral'),
+        category: String(row.category || 'AVISO').toUpperCase(),
+        title: String(row.title || ''),
+        body: String(row.body || ''),
+        sentAt: row.createdAt
+          ? new Date(row.createdAt).toLocaleString('pt-BR', {
+              day: '2-digit',
+              month: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : '--',
+        audienceCount: Number(row.audienceCount || 0),
+        pushDevices: Number(row.pushDevices || 0),
+        readCount: Number(row.readCount || 0),
+        sentByName: row.sentByName || null,
+      }));
+      setHistory(formatted);
+    } catch {
+      // Mantém lista atual caso haja falha temporária de rede
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
   const selectedAudience =
     AUDIENCE_OPTIONS.find((opt) => opt.value === targetGroup) || AUDIENCE_OPTIONS[0];
@@ -146,19 +216,7 @@ export function Broadcast() {
 
       const feedbackMsg = res.data?.message || 'Comunicado disparado com sucesso!';
       setLastResult(feedbackMsg);
-
-      setHistory((prev) => [
-        {
-          id: String(Date.now()),
-          targetLabel: selectedAudience.label,
-          targetGroup,
-          title: cleanTitle,
-          body: cleanBody,
-          sentAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          feedback: feedbackMsg,
-        },
-        ...prev,
-      ]);
+      await loadHistory();
 
       setTitle('');
       setBody('');
@@ -643,65 +701,148 @@ export function Broadcast() {
             </div>
           </div>
 
-          {/* Histórico de Disparos na Sessão */}
-          {history.length > 0 && (
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                borderRadius: 18,
-                padding: 20,
-              }}
-            >
-              <h3 style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 800, color: '#0F172A' }}>
-                Disparos Realizados Nesta Sessão ({history.length})
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {history.map((item) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 10,
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 10,
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0F172A' }}>{item.title}</div>
-                      <div style={{ fontSize: 11, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                        <Clock size={11} /> {item.sentAt} • <strong>{item.targetLabel}</strong>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTargetGroup(item.targetGroup);
-                        setTitle(item.title);
-                        setBody(item.body);
-                      }}
+          {/* Histórico Persistente de Comunicados */}
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 18,
+              padding: 20,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#0F172A' }}>
+                  Histórico de Comunicados ({history.length})
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: 11.5, color: '#64748B' }}>
+                  Todos os avisos ficam salvos no app com controle de leitura.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadHistory}
+                disabled={loadingHistory}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 10px',
+                  borderRadius: 9,
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: '#334155',
+                  cursor: loadingHistory ? 'wait' : 'pointer',
+                }}
+              >
+                <RefreshCw size={12} />
+                <span>{loadingHistory ? 'Atualizando' : 'Atualizar'}</span>
+              </button>
+            </div>
+
+            {history.length === 0 ? (
+              <div style={{ padding: '20px 12px', textAlign: 'center', color: '#64748B', fontSize: 12.5 }}>
+                {loadingHistory ? 'Carregando histórico...' : 'Nenhum comunicado salvo ainda.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto', paddingRight: 2 }}>
+                {history.map((item) => {
+                  const cat = CATEGORY_META[item.category] || CATEGORY_META.AVISO;
+                  const readRate =
+                    item.audienceCount > 0 ? Math.round((item.readCount / item.audienceCount) * 100) : 0;
+                  return (
+                    <div
+                      key={item.id}
                       style={{
-                        padding: '5px 10px',
-                        borderRadius: 8,
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        color: '#334155',
-                        cursor: 'pointer',
+                        padding: '12px 14px',
+                        borderRadius: 12,
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
                       }}
                     >
-                      Reutilizar
-                    </button>
-                  </div>
-                ))}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                color: cat.color,
+                                backgroundColor: cat.bg,
+                                padding: '2px 8px',
+                                borderRadius: 99,
+                              }}
+                            >
+                              {cat.label}
+                            </span>
+                            <span style={{ fontSize: 10.5, fontWeight: 700, color: '#475569' }}>
+                              {item.targetLabel}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A' }}>{item.title}</div>
+                          <div style={{ fontSize: 11.5, color: '#475569', marginTop: 3, lineHeight: 1.4 }}>
+                            {item.body}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTargetGroup(item.targetGroup);
+                            setTitle(item.title);
+                            setBody(item.body);
+                          }}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: 8,
+                            border: '1px solid #CBD5E1',
+                            backgroundColor: '#FFFFFF',
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            color: '#334155',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          Reutilizar
+                        </button>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: 10,
+                          fontSize: 11,
+                          color: '#64748B',
+                          borderTop: '1px solid #E2E8F0',
+                          paddingTop: 7,
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Clock size={11} /> {item.sentAt}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Users size={11} /> {item.audienceCount} no app
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Smartphone size={11} /> {item.pushDevices} push
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', fontWeight: 700 }}>
+                          <Eye size={11} /> Lidos: {item.readCount}/{item.audienceCount} ({readRate}%)
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

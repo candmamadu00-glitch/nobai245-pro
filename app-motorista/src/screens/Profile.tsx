@@ -1,4 +1,5 @@
 import { isLaunchPromoActive } from '../utils/promoLaunch';
+import { useUnreadNotificationsCount } from '../components/NotificationBellButton';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
@@ -89,6 +90,7 @@ const formatLocalPhone = (raw?: string | null): string => {
 };
 
 export function Profile() {
+  const { unreadCount: unreadNotifs } = useUnreadNotificationsCount();
   const { t, i18n } = useTranslation();
   const { driver, signOut, refreshDriverProfile } = useAuth();
   const insets = useSafeAreaInsets();
@@ -804,6 +806,24 @@ export function Profile() {
             <Text style={styles.sectionTitle}>{t('activity_and_settings', 'Atividade & Configurações')}</Text>
 
             <View style={styles.seriesContainer}>
+              <TouchableOpacity
+                style={styles.seriesBtn}
+                onPress={() => navigation.navigate('Notifications')}
+              >
+                <View style={[styles.seriesIconBox, { backgroundColor: '#FEF3C7' }]}>
+                  <Ionicons name="notifications" size={19} color="#D97706" />
+                </View>
+                <Text style={styles.seriesBtnText}>Comunicados e Avisos</Text>
+                {unreadNotifs > 0 && (
+                  <View style={{ backgroundColor: '#EF4444', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{unreadNotifs > 99 ? '99+' : unreadNotifs}</Text>
+                  </View>
+                )}
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <View style={styles.seriesDivider} />
+
               <TouchableOpacity
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('RideHistory')}

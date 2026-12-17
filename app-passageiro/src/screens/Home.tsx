@@ -1,4 +1,5 @@
 import { isLaunchPromoActive } from '../utils/promoLaunch';
+import { NotificationBellButton } from '../components/NotificationBellButton';
 import { getVehicle3DIconAsset as resolveVehicleIcon, getVehicleTopDownIconAsset, getVehicleColorHex, resolveVehicleColorKey, VEHICLE_COLOR_OPTIONS } from '../utils/vehicleAssets';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import {
@@ -3538,6 +3539,8 @@ const handleOpenChat = () => {
             >
               <Text style={styles.langHeaderBtnText}>{i18n.language?.toUpperCase() || 'PT'}</Text>
             </TouchableOpacity>
+
+            <NotificationBellButton onPress={() => navigation.navigate('Notifications')} style={{ width: 34, height: 34, borderRadius: 17, marginRight: 2 }} />
 
             <TouchableOpacity style={styles.menuIcon} activeOpacity={0.7} onPress={() => setIsMenuVisible(true)}>
               <Ionicons name="menu" size={22} color="#EAB308" />

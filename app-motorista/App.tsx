@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, ActivityIndicator, Platform, AppState } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, ActivityIndicator, Platform, AppState, DeviceEventEmitter } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +23,7 @@ import { VehicleSettings } from './src/screens/VehicleSettings';
 import { Wallet } from './src/screens/Wallet';
 import { SafetyCenter } from './src/screens/SafetyCenter';
 import { StoreDeliveries } from './src/screens/StoreDeliveries';
+import { Notifications as NotificationsScreen } from './src/screens/Notifications';
 import { ForgotPassword } from './src/screens/ForgotPassword';
 // 📍 IMPORTAÇÃO DA TELA DE MAPEAMENTO DE BAIRROS
 import CollectorScreen from './src/screens/CollectorScreen';
@@ -82,6 +83,7 @@ if (MAPBOX_TOKEN) {
 
 function AppContent() {
   const { driver, loading } = useAuth();
+  const handledNotifIdsRef = useRef<Set<string>>(new Set());
 
 
   useEffect(() => {
@@ -117,24 +119,77 @@ function AppContent() {
       } catch {}
     };
 
+    const openBroadcastScreen = (notificationId?: string | null) => {
+      const targetParams = {
+        notificationId: notificationId || undefined,
+        openedAt: Date.now(),
+      };
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('Notifications', targetParams);
+        return;
+      }
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        if (navigationRef.isReady()) {
+          clearInterval(timer);
+          navigationRef.navigate('Notifications', targetParams);
+        } else if (attempts >= 20) {
+          clearInterval(timer);
+        }
+      }, 150);
+    };
+
+    const handleNotificationTap = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const reqId = response.notification?.request?.identifier || '';
+      if (reqId && handledNotifIdsRef.current.has(reqId)) return;
+      if (reqId) handledNotifIdsRef.current.add(reqId);
+
+      const data: any = response.notification?.request?.content?.data || {};
+      if (data?.type === 'NEW_RIDE_REQUEST') {
+        wakeDriverForRideOffer();
+      } else if (data?.type === 'CHAT_MESSAGE' && data?.rideId) {
+        if (navigationRef.isReady()) {
+          navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
+        }
+      } else if (
+        data?.type === 'ADMIN_BROADCAST' ||
+        data?.type === 'BROADCAST_MESSAGE' ||
+        Boolean(data?.notificationId)
+      ) {
+        openBroadcastScreen(data?.notificationId ? String(data.notificationId) : null);
+      }
+    };
+
     const cleanupListeners = setupNotificationListeners(
       (notification) => {
-        const type = notification.request.content.data?.type;
-        if (type === 'NEW_RIDE_REQUEST') {
-          wakeDriverForRideOffer();
-        }
-      },
-      (response) => {
-        const data = response.notification.request.content.data;
+        const data: any = notification.request.content.data || {};
         if (data?.type === 'NEW_RIDE_REQUEST') {
           wakeDriverForRideOffer();
-        } else if (data?.type === 'CHAT_MESSAGE' && data?.rideId) {
-          if (navigationRef.isReady()) {
-            navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
-          }
+        } else if (
+          data?.type === 'ADMIN_BROADCAST' ||
+          data?.type === 'BROADCAST_MESSAGE' ||
+          Boolean(data?.notificationId)
+        ) {
+          DeviceEventEmitter.emit('nobai:notifications-incoming');
         }
-      }
+      },
+      (response) => handleNotificationTap(response)
     );
+
+    if (Platform.OS !== 'web' && typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((lastResponse) => {
+          if (lastResponse) {
+            handleNotificationTap(lastResponse);
+            if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
+              Notifications.clearLastNotificationResponseAsync().catch(() => {});
+            }
+          }
+        })
+        .catch(() => {});
+    }
 
     return () => {
       cleanupListeners();
@@ -162,6 +217,7 @@ function AppContent() {
           <Stack.Screen name="Wallet" component={Wallet} />
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="StoreDeliveries" component={StoreDeliveries} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
           {/* 📍 ROTA PARA CADASTRO DE BAIRROS E PONTOS EM CAMPO */}
           <Stack.Screen name="Collector" component={CollectorScreen} />
         </>

@@ -1,4 +1,5 @@
 import { getSafetySettings, blockUserPairing, unblockUserPairing, listMyBlockedUsers, reportRideCheckIncident } from '../services/safetyService';
+import { createNotificationHandlers } from '../controllers/NotificationInboxController';
 import { buildAndBroadcastSos } from '../controllers/AdminSosController';
 import { prisma } from '../config/prisma';
 import { verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
@@ -92,6 +93,14 @@ passengerRoutes.get('/emergency-contacts', (req, res) => authController.getEmerg
 passengerRoutes.post('/emergency-contacts', (req, res) => authController.addEmergencyContact(req, res));
 passengerRoutes.put('/payment-method', validate(updatePassengerPaymentSchema), (req, res) => authController.updatePaymentMethod(req, res));
 passengerRoutes.put('/device-token', validate(updateDeviceTokenSchema), (req, res) => authController.updateDeviceToken(req, res));
+
+// Histórico de Comunicados Push
+const passengerInbox = createNotificationHandlers('PASSENGER');
+passengerRoutes.get('/notifications', (req, res) => passengerInbox.list(req, res));
+passengerRoutes.get('/notifications/unread-count', (req, res) => passengerInbox.unreadCount(req, res));
+passengerRoutes.patch('/notifications/read-all', (req, res) => passengerInbox.markAllRead(req, res));
+passengerRoutes.get('/notifications/:messageId', (req, res) => passengerInbox.detail(req, res));
+passengerRoutes.patch('/notifications/:messageId/read', (req, res) => passengerInbox.markRead(req, res));
 passengerRoutes.post('/estimate', validate(estimateRideSchema), (req, res) => estimateRidePrice(req, res));
 passengerRoutes.post('/coupons/validate', (req, res) => mobileSyncController.validateCoupon(req, res));
 passengerRoutes.get('/rewards', (req, res) => authController.getRewards(req, res));

@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, ActivityIndicator, Text, StyleSheet, Platform, AppState } from 'react-native';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { View, ActivityIndicator, Text, StyleSheet, Platform, AppState, DeviceEventEmitter } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -35,6 +35,7 @@ import { Onboarding } from './src/components/Onboarding';
 import { HelpCenter } from './src/screens/HelpCenter';
 import { MapScreen } from './src/screens/MapScreen';
 import { MarketplaceHub } from './src/screens/MarketplaceHub';
+import { Notifications as NotificationsScreen } from './src/screens/Notifications';
 import { MerchantPortal } from './src/screens/MerchantPortal';
 import './src/services/i18n';
 
@@ -80,6 +81,7 @@ const AppTheme = {
 
 function Rotas() {
   const { user, loading } = useAuth();
+  const handledNotifIdsRef = useRef<Set<string>>(new Set());
   const isMerchantSubdomain = typeof window !== 'undefined' && (window.location?.hostname === 'lojas.nobai245.com' || window.location?.pathname?.startsWith('/lojas'));
   const { t } = useTranslation();
   const [isOnboarded, setIsOnboarded] = useState<boolean | null>(null);
@@ -106,24 +108,77 @@ function Rotas() {
 
     registerAndSendPushToken().catch(() => {});
 
+    const openBroadcastScreen = (notificationId?: string | null) => {
+      const targetParams = {
+        notificationId: notificationId || undefined,
+        openedAt: Date.now(),
+      };
+      if (navigationRef.isReady()) {
+        // @ts-ignore
+        navigationRef.navigate('Notifications', targetParams);
+        return;
+      }
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        if (navigationRef.isReady()) {
+          clearInterval(timer);
+          // @ts-ignore
+          navigationRef.navigate('Notifications', targetParams);
+        } else if (attempts >= 20) {
+          clearInterval(timer);
+        }
+      }, 150);
+    };
+
+    const handleNotificationTap = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const reqId = response.notification?.request?.identifier || '';
+      if (reqId && handledNotifIdsRef.current.has(reqId)) return;
+      if (reqId) handledNotifIdsRef.current.add(reqId);
+
+      const data: any = response.notification?.request?.content?.data || {};
+      if (data?.rideId && data?.type === 'CHAT_MESSAGE') {
+        if (navigationRef.isReady()) {
+          // @ts-ignore
+          navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
+        }
+      } else if (
+        data?.type === 'ADMIN_BROADCAST' ||
+        data?.type === 'BROADCAST_MESSAGE' ||
+        Boolean(data?.notificationId)
+      ) {
+        openBroadcastScreen(data?.notificationId ? String(data.notificationId) : null);
+      }
+    };
+
     const cleanupListeners = setupNotificationListeners(
       (notification) => {
         console.log('🔔 [PASSAGEIRO] Notificação recebida em 1º plano:', notification.request.content.title);
+        const data: any = notification.request.content.data || {};
+        if (
+          data?.type === 'ADMIN_BROADCAST' ||
+          data?.type === 'BROADCAST_MESSAGE' ||
+          Boolean(data?.notificationId)
+        ) {
+          DeviceEventEmitter.emit('nobai:notifications-incoming');
+        }
       },
-      (response) => {
-        const data = response.notification.request.content.data;
-        if (data?.rideId) {
-          console.log('👆 [PASSAGEIRO] Notificação clicada para corrida:', data.rideId);
+      (response) => handleNotificationTap(response)
+    );
 
-          if (data?.type === 'CHAT_MESSAGE') {
-            if (navigationRef.isReady()) {
-              // @ts-ignore
-              navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
+    if (Platform.OS !== 'web' && typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((lastResponse) => {
+          if (lastResponse) {
+            handleNotificationTap(lastResponse);
+            if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
+              Notifications.clearLastNotificationResponseAsync().catch(() => {});
             }
           }
-        }
-      }
-    );
+        })
+        .catch(() => {});
+    }
 
     return () => {
       cleanupListeners();
@@ -190,6 +245,7 @@ function Rotas() {
           <Stack.Screen name="EmergencyContacts" component={EmergencyContacts} />
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="MarketplaceHub" component={MarketplaceHub} />
           {!isMerchantSubdomain && <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: 'Nô Bai Lojas — Portal do Parceiro' }} />}
         </Stack.Group>

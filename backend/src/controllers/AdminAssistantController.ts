@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { saveBroadcastRecord } from './NotificationInboxController';
 import axios from 'axios';
 import { prisma } from '../lib/prisma';
 import { getGooglePlayTestingReport } from '../services/appTesterTracker';
@@ -618,28 +619,53 @@ export class AdminAssistantController {
         }
 
         const tokens: string[] = [];
+        const driverIds: string[] = [];
+        const passengerIds: string[] = [];
         if (targetAudience === 'DRIVERS' || targetAudience === 'ALL') {
           const drivers = await prisma.driver.findMany({
-            where: { deletedAt: null, deviceToken: { not: null } },
-            select: { deviceToken: true },
+            where: { deletedAt: null, status: 'APPROVED' },
+            select: { id: true, deviceToken: true },
           });
           drivers.forEach((d) => {
+            driverIds.push(d.id);
             if (d.deviceToken) tokens.push(d.deviceToken);
           });
         }
         if (targetAudience === 'PASSENGERS' || targetAudience === 'ALL') {
           const passengers = await prisma.passenger.findMany({
-            where: { deletedAt: null, deviceToken: { not: null } },
-            select: { deviceToken: true },
+            where: { deletedAt: null, status: 'ACTIVE' },
+            select: { id: true, deviceToken: true },
           });
           passengers.forEach((p) => {
+            passengerIds.push(p.id);
             if (p.deviceToken) tokens.push(p.deviceToken);
           });
         }
 
         const uniqueTokens = Array.from(new Set(tokens));
+        const actor = (req as any).admin || (req as any).user || {};
+        const groupMap: Record<string, string> = {
+          DRIVERS: 'ALL_DRIVERS',
+          PASSENGERS: 'ALL_PASSENGERS',
+          ALL: 'ALL_USERS',
+        };
+        const saved = await saveBroadcastRecord({
+          title,
+          body: msgBody,
+          targetGroup: groupMap[targetAudience] || 'ALL_USERS',
+          driverIds,
+          passengerIds,
+          pushDevices: uniqueTokens.length,
+          adminId: actor.id || null,
+          adminName: actor.name || actor.fullName || actor.email || 'Copiloto Admin',
+        });
+
         for (const to of uniqueTokens) {
-          await sendPushNotification(to, title, msgBody, { type: 'ADMIN_BROADCAST' });
+          await sendPushNotification(to, title, msgBody, {
+            type: 'ADMIN_BROADCAST',
+            notificationId: saved.id,
+            category: saved.category,
+          });
         }
 
         await AdminAssistantController.writeAudit(req, 'COPILOT_SEND_BROADCAST', 'Broadcast', null, {

@@ -1,4 +1,5 @@
 import { getSecurityStatusReport, setEmergencyLockdown, unbanEntity } from '../services/securityShieldService';
+import { listBroadcastHistory } from '../controllers/NotificationInboxController';
 import { verifyAndSettlePaymentIntent } from '../services/mobileMoneyService';
 import { getAdminVapidPublicKey, saveAdminPushSubscription, removeAdminPushSubscription, sendAdminWebPush } from '../services/adminWebPushService';
 import { AdminAssistantController } from '../controllers/AdminAssistantController';
@@ -487,6 +488,12 @@ adminRoutes.post(
   '/broadcast/push',
   authorizeRole(['SUPER_ADMIN', 'OPERATOR']),
   (req, res) => AdminEnterpriseController.sendBroadcastPush(req, res)
+);
+
+adminRoutes.get(
+  '/broadcast/history',
+  authorizeRole(['SUPER_ADMIN', 'OPERATOR']),
+  (req, res) => listBroadcastHistory(req, res)
 );
 
 adminRoutes.get(

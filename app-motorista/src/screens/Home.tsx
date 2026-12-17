@@ -1,4 +1,5 @@
 import { isLaunchPromoActive } from '../utils/promoLaunch';
+import { NotificationBellButton } from '../components/NotificationBellButton';
 import { getVehicle3DIconAsset, getVehicleTopDownIconAsset } from '../utils/vehicleAssets';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -3213,6 +3214,8 @@ export function Home() {
                 color={isVoiceAssistEnabled ? '#0F172A' : '#94A3B8'}
               />
             </TouchableOpacity>
+
+            <NotificationBellButton onPress={() => navigation.navigate('Notifications')} style={{ marginRight: 6 }} />
 
             <TouchableOpacity style={styles.filterPill} onPress={() => setShowFilterModal(true)} activeOpacity={0.85}>
               <Ionicons name="options-outline" size={18} color="#EAB308" />

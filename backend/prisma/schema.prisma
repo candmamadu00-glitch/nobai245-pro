@@ -1241,3 +1241,34 @@ model StorePayout {
   @@index([storeId, createdAt])
 }
 
+model BroadcastMessage {
+  id            String               @id @default(uuid()) @db.Uuid
+  title         String               @db.VarChar(120)
+  body          String               @db.Text
+  category      String               @default("AVISO") @db.VarChar(30)
+  targetGroup   String               @db.VarChar(40)
+  audienceCount Int                  @default(0)
+  pushDevices   Int                  @default(0)
+  sentByAdminId String?              @db.Uuid
+  sentByName    String?              @db.VarChar(120)
+  createdAt     DateTime             @default(now())
+
+  recipients    BroadcastRecipient[]
+
+  @@index([createdAt])
+}
+
+model BroadcastRecipient {
+  id        String           @id @default(uuid()) @db.Uuid
+  messageId String           @db.Uuid
+  userType  String           @db.VarChar(20)
+  userId    String           @db.Uuid
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  message   BroadcastMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userType, userId])
+  @@index([userType, userId, readAt])
+  @@index([userType, userId, createdAt])
+}

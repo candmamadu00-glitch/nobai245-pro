@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma';
+import { createNotificationHandlers } from '../controllers/NotificationInboxController';
 import { getSafetySettings, blockUserPairing, unblockUserPairing, listMyBlockedUsers, reportRideCheckIncident } from '../services/safetyService';
 import { Router } from 'express';
 import { DriverAuthController } from '../controllers/DriverAuthController';
@@ -105,6 +106,14 @@ driverRoutes.post('/test-ping', async (req, res) => {
 
 driverRoutes.put('/payment-info', validate(updateDriverPaymentSchema), (req, res) => authController.updatePaymentInfo(req, res));
 driverRoutes.put('/device-token', validate(updateDeviceTokenSchema), (req, res) => authController.updateDeviceToken(req, res));
+
+// Histórico de Comunicados Push
+const driverInbox = createNotificationHandlers('DRIVER');
+driverRoutes.get('/notifications', (req, res) => driverInbox.list(req, res));
+driverRoutes.get('/notifications/unread-count', (req, res) => driverInbox.unreadCount(req, res));
+driverRoutes.patch('/notifications/read-all', (req, res) => driverInbox.markAllRead(req, res));
+driverRoutes.get('/notifications/:messageId', (req, res) => driverInbox.detail(req, res));
+driverRoutes.patch('/notifications/:messageId/read', (req, res) => driverInbox.markRead(req, res));
 driverRoutes.post('/wallet/recharge', (req, res) => authController.rechargeWallet(req, res));
 driverRoutes.post('/wallet/claim', (req, res) => claimRechargeByTxId(req, res));
 

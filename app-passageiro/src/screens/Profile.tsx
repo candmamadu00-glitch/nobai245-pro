@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useUnreadNotificationsCount } from '../components/NotificationBellButton';
 import {
   View,
   Text,
@@ -78,6 +79,7 @@ const VOICE_LANGUAGES: { code: PassengerVoiceLang; labelKey: string; fallback: s
 ];
 
 export function Profile() {
+  const { unreadCount: unreadNotifs } = useUnreadNotificationsCount();
   const { user, signOut, updateUserContext, refreshPassengerProfile } = useAuth();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -681,6 +683,28 @@ export function Profile() {
                     <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>Contatos de confiança, PIN duplo e emergência 112</Text>
                   </View>
                 </View>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.menuRowCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('Notifications')}
+              >
+                <View style={styles.menuRowLeft}>
+                  <View style={[styles.iconBox, { backgroundColor: '#FEF3C7' }]}>
+                    <Ionicons name="notifications" size={20} color="#D97706" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuRowTitle}>Comunicados e Avisos</Text>
+                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>Histórico de mensagens e novidades</Text>
+                  </View>
+                </View>
+                {unreadNotifs > 0 && (
+                  <View style={{ backgroundColor: '#EF4444', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{unreadNotifs > 99 ? '99+' : unreadNotifs}</Text>
+                  </View>
+                )}
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
 
