@@ -160,6 +160,9 @@ export function Layout() {
     incomingSosAlert.id !== dismissedSosId &&
     !location.pathname.startsWith('/sos');
 
+  const isCoreOnline = health?.status === 'ok' || health?.status === 'online';
+  const isCoreDegraded = health?.status === 'degraded' || health?.status === 'offline';
+
   return (
     <div className="app-layout">
       {/* CABEÇALHO SUPERIOR FIXO (MOBILE) */}
@@ -234,7 +237,13 @@ export function Layout() {
             }}
           >
             <span
-              title="Status do Servidor, PostgreSQL e Redis"
+              title={
+                isCoreOnline
+                  ? `Servidor online • PostgreSQL: ${health?.checks?.database?.latencyMs ?? '-'}ms • Redis: ${health?.checks?.redis?.latencyMs ?? '-'}ms`
+                  : isCoreDegraded
+                    ? 'Falha ou lentidão detectada no servidor principal'
+                    : 'Verificando status do servidor, PostgreSQL e Redis...'
+              }
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -243,13 +252,23 @@ export function Layout() {
                 fontWeight: 700,
                 padding: '3px 7px',
                 borderRadius: '4px',
-                backgroundColor: health?.status === 'ok' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.18)',
-                color: health?.status === 'ok' ? '#34d399' : '#fbbf24',
-                border: `1px solid ${health?.status === 'ok' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.35)'}`
+                backgroundColor: isCoreOnline
+                  ? 'rgba(16, 185, 129, 0.15)'
+                  : isCoreDegraded
+                    ? 'rgba(239, 68, 68, 0.18)'
+                    : 'rgba(245, 158, 11, 0.18)',
+                color: isCoreOnline ? '#34d399' : isCoreDegraded ? '#f87171' : '#fbbf24',
+                border: `1px solid ${
+                  isCoreOnline
+                    ? 'rgba(16, 185, 129, 0.3)'
+                    : isCoreDegraded
+                      ? 'rgba(239, 68, 68, 0.35)'
+                      : 'rgba(245, 158, 11, 0.35)'
+                }`
               }}
             >
               <Activity size={11} />
-              {health?.status === 'ok' ? 'CORE: ONLINE' : 'CORE: VERIFICANDO'}
+              {isCoreOnline ? 'CORE: ONLINE' : isCoreDegraded ? 'CORE: INSTÁVEL' : 'CORE: VERIFICANDO'}
             </span>
 
             <span
@@ -432,7 +451,22 @@ export function Layout() {
         <header className="desktop-topbar">
           <div className="desktop-topbar-left">
             <span className="topbar-live-pill">
-              <span className="topbar-dot" /> Central Operacional Guiné-Bissau 🇬🇼
+              <span className="topbar-dot" /> Central Operacional Guiné-Bissau
+              <svg
+                width="18"
+                height="12"
+                viewBox="0 0 18 12"
+                aria-hidden="true"
+                style={{ display: 'inline-block', verticalAlign: 'middle', borderRadius: 2, marginLeft: 5, flexShrink: 0, boxShadow: '0 0 0 1px rgba(15,23,42,0.12)' }}
+              >
+                <rect x="0" y="0" width="6" height="12" fill="#CE1126" />
+                <rect x="6" y="0" width="12" height="6" fill="#FCD116" />
+                <rect x="6" y="6" width="12" height="6" fill="#009E49" />
+                <polygon
+                  points="3,4 3.46,5.37 4.9,5.38 3.74,6.24 4.18,7.62 3,6.78 1.82,7.62 2.26,6.24 1.1,5.38 2.54,5.37"
+                  fill="#000000"
+                />
+              </svg>
             </span>
             <GlobalCommandSearch />
           </div>

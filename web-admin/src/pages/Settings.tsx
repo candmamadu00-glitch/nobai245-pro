@@ -299,7 +299,9 @@ export function Settings() {
             {isPanicOn ? 'Modo Pânico' : 'Protegido'}
           </span>
           <span className="settings-kpi-sub">
-            {activeBans.length} bloqueio(s) cirúrgico(s) ativo(s)
+            {activeBans.length === 1
+              ? '1 bloqueio cirúrgico ativo'
+              : `${activeBans.length} bloqueios cirúrgicos ativos`}
           </span>
         </div>
 
@@ -314,7 +316,7 @@ export function Settings() {
               : 'Tarifa Normal'}
           </span>
           <span className="settings-kpi-sub">
-            {tariffs.length} modalidades ativas • Teto: {systemConfig.minDriverBalanceXof ?? 0} XOF
+            {tariffs.length} modalidades ativas • Saldo mín. motorista: {Number(systemConfig.minDriverBalanceXof ?? 0).toLocaleString('pt-PT')} XOF
           </span>
         </div>
 
@@ -891,35 +893,83 @@ export function Settings() {
                         <th>Data/Hora</th>
                         <th>Categoria</th>
                         <th>IP / Origem</th>
+                        <th>Status</th>
                         <th>Detalhes</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {recentIncidents.slice(0, 10).map((inc) => (
-                        <tr key={inc.id}>
-                          <td style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                            {new Date(inc.createdAt).toLocaleString()}
-                          </td>
-                          <td>
-                            <span
-                              style={{
-                                padding: '3px 8px',
-                                borderRadius: 6,
-                                fontSize: 11,
-                                fontWeight: 800,
-                                backgroundColor: inc.severity === 'CRITICAL' ? '#FEE2E2' : '#FEF3C7',
-                                color: inc.severity === 'CRITICAL' ? '#991B1B' : '#92400E',
-                              }}
-                            >
-                              {inc.category}
-                            </span>
-                          </td>
-                          <td style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                            {inc.ipAddress || inc.deviceId || '-'}
-                          </td>
-                          <td style={{ fontSize: 12.5 }}>{inc.details}</td>
-                        </tr>
-                      ))}
+                      {recentIncidents.slice(0, 10).map((inc) => {
+                        const rawBlockedUntil = (inc as any).blockedUntil as string | null | undefined;
+                        const blockedMs = rawBlockedUntil ? new Date(rawBlockedUntil).getTime() : 0;
+                        const isMatchedBan =
+                          inc.category === 'DEVICE_ABUSE'
+                            ? Boolean(inc.deviceId && activeBans.some((b) => b.key === `DEVICE:${inc.deviceId}`))
+                            : Boolean(
+                                (inc.ipAddress && activeBans.some((b) => b.key === `IP:${inc.ipAddress}`)) ||
+                                (inc.deviceId && activeBans.some((b) => b.key === `DEVICE:${inc.deviceId}`))
+                              );
+                        const isStillActive = Boolean(rawBlockedUntil && blockedMs > Date.now() && isMatchedBan);
+                        const isExpired = Boolean(rawBlockedUntil && blockedMs <= Date.now());
+                        const isPanicLog = String(inc.category || '').startsWith('PANIC_MODE');
+                        const statusLabel = isPanicLog
+                          ? 'Registro'
+                          : isStillActive
+                            ? `Ativo até ${new Date(blockedMs).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+                            : isExpired
+                              ? 'Expirado'
+                              : rawBlockedUntil
+                                ? 'Liberado'
+                                : 'Registrado';
+                        const statusBg = isStillActive
+                          ? '#FEE2E2'
+                          : statusLabel === 'Liberado'
+                            ? '#ECFDF5'
+                            : '#F1F5F9';
+                        const statusColor = isStillActive
+                          ? '#991B1B'
+                          : statusLabel === 'Liberado'
+                            ? '#065F46'
+                            : '#475569';
+                        return (
+                          <tr key={inc.id}>
+                            <td style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                              {new Date(inc.createdAt).toLocaleString()}
+                            </td>
+                            <td>
+                              <span
+                                style={{
+                                  padding: '3px 8px',
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  backgroundColor: inc.severity === 'CRITICAL' ? '#FEE2E2' : '#FEF3C7',
+                                  color: inc.severity === 'CRITICAL' ? '#991B1B' : '#92400E',
+                                }}
+                              >
+                                {inc.category}
+                              </span>
+                            </td>
+                            <td style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                              {inc.ipAddress || inc.deviceId || '-'}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <span
+                                style={{
+                                  padding: '3px 8px',
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  backgroundColor: statusBg,
+                                  color: statusColor,
+                                }}
+                              >
+                                {statusLabel}
+                              </span>
+                            </td>
+                            <td style={{ fontSize: 12.5 }}>{inc.details}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

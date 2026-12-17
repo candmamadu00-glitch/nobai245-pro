@@ -62,8 +62,9 @@ api.interceptors.response.use(
 );
 
 export interface SystemHealthResponse {
-  status: 'ok' | 'degraded';
+  status: 'ok' | 'online' | 'degraded' | 'offline';
   uptime?: number;
+  uptimeSec?: number;
   checks?: {
     database?: { status: string; latencyMs?: number };
     redis?: { status: string; latencyMs?: number };

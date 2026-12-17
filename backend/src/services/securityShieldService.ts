@@ -36,6 +36,76 @@ let cachedConfig: SecurityConfigState = {
 };
 
 let tableInitialized = false;
+let bansHydrated = false;
+let bansHydratingPromise: Promise<void> | null = null;
+
+async function hydrateActiveBansFromDb(): Promise<void> {
+  if (bansHydrated) return;
+  if (bansHydratingPromise) return bansHydratingPromise;
+
+  bansHydratingPromise = (async () => {
+    try {
+      await ensureSecurityTable();
+      const rows = await prisma.$queryRawUnsafe<Array<{
+        category: string;
+        ipAddress: string | null;
+        deviceId: string | null;
+        details: string | null;
+        blockedUntil: Date;
+        createdAt: Date;
+      }>>(
+        `SELECT "category", "ipAddress", "deviceId", "details", "blockedUntil", "createdAt"
+         FROM "SecurityIncident"
+         WHERE "blockedUntil" IS NOT NULL
+           AND "blockedUntil" > NOW()
+         ORDER BY "createdAt" DESC
+         LIMIT 200`
+      );
+      const now = Date.now();
+      for (const row of rows) {
+        const expMs = new Date(row.blockedUntil).getTime();
+        const createdMs = new Date(row.createdAt).getTime();
+        if (!Number.isFinite(expMs) || expMs <= now) continue;
+        const reason = (row.details || row.category || 'Bloqueio automático').slice(0, 160);
+
+        // Para DEVICE_ABUSE restaura apenas o dispositivo para nao penalizar outros clientes em CGNAT
+        if (row.category !== 'DEVICE_ABUSE' && row.ipAddress && row.ipAddress !== 'unknown') {
+          const ipKey = `IP:${row.ipAddress}`;
+          const prevIp = activeBans.get(ipKey);
+          if (!prevIp || expMs > prevIp.expiresAt) {
+            activeBans.set(ipKey, {
+              key: ipKey,
+              type: 'IP',
+              reason,
+              createdAt: Number.isFinite(createdMs) ? createdMs : now,
+              expiresAt: expMs,
+            });
+          }
+        }
+        if (row.deviceId) {
+          const devKey = `DEVICE:${row.deviceId}`;
+          const prevDev = activeBans.get(devKey);
+          if (!prevDev || expMs > prevDev.expiresAt) {
+            activeBans.set(devKey, {
+              key: devKey,
+              type: 'DEVICE',
+              reason,
+              createdAt: Number.isFinite(createdMs) ? createdMs : now,
+              expiresAt: expMs,
+            });
+          }
+        }
+      }
+      bansHydrated = true;
+    } catch {
+      // Tenta novamente em requisicao futura se o banco estiver subindo
+    } finally {
+      bansHydratingPromise = null;
+    }
+  })();
+
+  return bansHydratingPromise;
+}
 
 export function invalidateSecurityConfigCache(): void {
   cachedConfig.fetchedAt = 0;
@@ -283,6 +353,7 @@ export async function securityShieldMiddleware(
 
   // 1. Verifica se o IP, dispositivo ou usuário já está sob banimento cirúrgico
   if (config.autoShieldEnabled && !req.path.startsWith('/api/webhooks') && !req.path.startsWith('/api/payments')) {
+    await hydrateActiveBansFromDb();
     const existingBan = checkActiveBan(ip, deviceId, tokenUser?.id);
     if (existingBan) {
       res.status(403).json({
@@ -427,6 +498,7 @@ export async function getSecurityStatusReport(): Promise<{
   recentIncidents: any[];
 }> {
   const config = await getSecurityConfig();
+  await hydrateActiveBansFromDb();
   const now = Date.now();
   const validBans: BanRecord[] = [];
   for (const [k, v] of activeBans.entries()) {
@@ -489,11 +561,36 @@ export async function setEmergencyLockdown(params: {
 
 export function unbanEntity(keyOrIdentifier: string): number {
   let removed = 0;
+  const clearedIps: string[] = [];
+  const clearedDevices: string[] = [];
   for (const k of Array.from(activeBans.keys())) {
     if (k === keyOrIdentifier || k.endsWith(`:${keyOrIdentifier}`)) {
       activeBans.delete(k);
       removed += 1;
+      if (k.startsWith('IP:')) clearedIps.push(k.slice(3));
+      else if (k.startsWith('DEVICE:')) clearedDevices.push(k.slice(7));
     }
+  }
+  if (clearedIps.length > 0) {
+    const ipPlaceholders = clearedIps.map((_, idx) => `$${idx + 1}`).join(', ');
+    prisma.$executeRawUnsafe(
+      `UPDATE "SecurityIncident"
+       SET "blockedUntil" = NULL
+       WHERE "blockedUntil" > NOW()
+         AND "category" <> 'DEVICE_ABUSE'
+         AND "ipAddress" IN (${ipPlaceholders})`,
+      ...clearedIps
+    ).catch(() => {});
+  }
+  if (clearedDevices.length > 0) {
+    const devPlaceholders = clearedDevices.map((_, idx) => `$${idx + 1}`).join(', ');
+    prisma.$executeRawUnsafe(
+      `UPDATE "SecurityIncident"
+       SET "blockedUntil" = NULL
+       WHERE "blockedUntil" > NOW()
+         AND "deviceId" IN (${devPlaceholders})`,
+      ...clearedDevices
+    ).catch(() => {});
   }
   return removed;
 }
