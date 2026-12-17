@@ -211,7 +211,7 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
       radarRadiusKm: radiusKm,
     };
 
-    const offerExpiresAt = new Date(Date.now() + 18000);
+    const offerExpiresAt = new Date(Date.now() + 25000);
 
     for (const driver of qualifiedDrivers) {
       alreadyNotifiedIds.add(driver.id);
@@ -224,7 +224,8 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
 
       safeSocketEmit(`driver_${driver.id}`, 'ride:new_request', {
         ...ridePayload,
-        isQueuedOffer: false
+        isQueuedOffer: false,
+        expiresAt: offerExpiresAt.getTime()
       });
 
       if (driver.deviceToken) {

@@ -261,16 +261,58 @@ router.get('/landmarks/search', async (req: Request, res: Response) => {
   }
 });
 
-// 🟢 4. IMPORTAÇÃO OFICIAL NACIONAL (OSM + GEONAMES + WIKIDATA)
+// 🟢 4. IMPORTAÇÃO OFICIAL NACIONAL EM SEGUNDO PLANO (SEM TIMEOUT HTTP)
+const geoSyncJob: {
+  running: boolean;
+  startedAt: string | null;
+  finishedAt: string | null;
+  stage: string;
+  summary: any | null;
+  error: string | null;
+} = {
+  running: false,
+  startedAt: null,
+  finishedAt: null,
+  stage: '',
+  summary: null,
+  error: null
+};
+
+router.get('/landmarks/import-osm/status', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'ADMIN']), (_req: Request, res: Response) => {
+  return res.json(geoSyncJob);
+});
+
 router.post('/landmarks/import-osm', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'ADMIN']), async (_req: Request, res: Response) => {
-  try {
-    const summary = await importBissauFromOsm();
-    landmarksCache.expiresAt = 0;
-    return res.json(summary);
-  } catch (error: any) {
-    console.error('❌ Erro ao sincronizar base geográfica:', error);
-    return res.status(500).json({ error: error?.message || 'Erro ao importar dados geográficos.' });
+  if (geoSyncJob.running) {
+    return res.status(202).json({ accepted: true, alreadyRunning: true, job: geoSyncJob });
   }
+
+  geoSyncJob.running = true;
+  geoSyncJob.startedAt = new Date().toISOString();
+  geoSyncJob.finishedAt = null;
+  geoSyncJob.stage = 'Iniciando sincronização...';
+  geoSyncJob.summary = null;
+  geoSyncJob.error = null;
+
+  void (async () => {
+    try {
+      const summary = await importBissauFromOsm((stage) => {
+        geoSyncJob.stage = stage;
+      });
+      landmarksCache.expiresAt = 0;
+      geoSyncJob.summary = summary;
+      geoSyncJob.stage = 'Concluído';
+    } catch (error: any) {
+      console.error('❌ Erro ao sincronizar base geográfica:', error);
+      geoSyncJob.error = error?.message || 'Erro ao importar dados geográficos.';
+      geoSyncJob.stage = 'Erro';
+    } finally {
+      geoSyncJob.running = false;
+      geoSyncJob.finishedAt = new Date().toISOString();
+    }
+  })();
+
+  return res.status(202).json({ accepted: true, started: true, job: geoSyncJob });
 });
 
 // 🟢 5. SUGESTÕES INTELIGENTES A PARTIR DE CORRIDAS REALIZADAS (CROWDSOURCING)

@@ -12,7 +12,17 @@ export interface OsmImportSummary {
   importedWikidata: number;
   skippedExisting: number;
   totalProcessed: number;
+  succeededBlocks?: string[];
+  failedBlocks?: string[];
+  warnings?: string[];
 }
+
+let activeGeoStageCallback: ((stage: string) => void) | null = null;
+let lastGeoSyncMeta: { succeededBlocks: string[]; failedBlocks: string[]; warnings: string[] } = {
+  succeededBlocks: [],
+  failedBlocks: [],
+  warnings: []
+};
 
 // 4 blocos regionais cobrindo 100% da Guiné-Bissau sem sobrecarregar o Overpass API
 const REGIONAL_OSM_BLOCKS: Array<{ name: string; bbox: string }> = [
@@ -111,6 +121,8 @@ function httpRequestBuffer(
         method: options.method || 'GET',
         headers: {
           'User-Agent': 'Nobai245-GeoImporter/2.1 (https://nobai245.com; Bissau Mobility)',
+          'Accept': 'application/json, text/plain, */*',
+          'Accept-Language': 'pt,en;q=0.8',
           ...(bodyBuf ? { 'Content-Length': bodyBuf.length } : {}),
           ...(options.headers || {})
         },
@@ -227,7 +239,7 @@ function mapPoiCategoryPt(tags: Record<string, string>): string {
 
 function buildRegionalOverpassQuery(bbox: string): string {
   return `
-[out:json][timeout:45];
+[out:json][timeout:30];
 (
   node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling)$"]["name"](${bbox});
   way["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|locality)$"]["name"](${bbox});
@@ -257,17 +269,20 @@ async function fetchAllOsmRegionalElements(): Promise<any[]> {
     const query = buildRegionalOverpassQuery(block.bbox);
     let blockElements: any[] | null = null;
 
+    activeGeoStageCallback?.(`OSM ${i + 1}/${REGIONAL_OSM_BLOCKS.length}: ${block.name}...`);
+
     for (const endpoint of OVERPASS_ENDPOINTS) {
       try {
         const buf = await httpRequestBuffer(endpoint, {
           method: 'POST',
           body: `data=${encodeURIComponent(query)}`,
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          timeoutMs: 55000
+          timeoutMs: 38000
         });
         const text = buf.toString('utf8').trim();
         if (!text.startsWith('{')) {
-          throw new Error('Resposta não-JSON do servidor Overpass');
+          const snippet = text.replace(/\s+/g, ' ').slice(0, 120);
+          throw new Error(`Resposta não-JSON do servidor Overpass: ${snippet}`);
         }
         const parsed = JSON.parse(text);
         if (parsed && Array.isArray(parsed.elements)) {
@@ -281,23 +296,30 @@ async function fetchAllOsmRegionalElements(): Promise<any[]> {
     }
 
     if (blockElements) {
+      lastGeoSyncMeta.succeededBlocks.push(block.name);
       for (const el of blockElements) {
         const uid = `${el.type || 'el'}_${el.id || Math.random()}`;
         if (!uniqueElements.has(uid)) {
           uniqueElements.set(uid, el);
         }
       }
+    } else {
+      lastGeoSyncMeta.failedBlocks.push(block.name);
+      lastGeoSyncMeta.warnings.push(`Sem resposta Overpass para ${block.name}`);
     }
 
     if (i < REGIONAL_OSM_BLOCKS.length - 1) {
-      await sleep(1800);
+      await sleep(1200);
     }
   }
 
   return Array.from(uniqueElements.values());
 }
 
-export async function importBissauFromOsm(): Promise<OsmImportSummary> {
+export async function importBissauFromOsm(onStage?: (stage: string) => void): Promise<OsmImportSummary> {
+  activeGeoStageCallback = onStage || null;
+  lastGeoSyncMeta = { succeededBlocks: [], failedBlocks: [], warnings: [] };
+  onStage?.('Carregando base local...');
   // 1. Carrega bairros/localidades e pontos já existentes (100% idempotente)
   const existingNeighborhoods = await prisma.neighborhood.findMany();
   const neighborhoodByNorm = new Map<string, { id: string; name: string; city: string; centerLat: number | null; centerLng: number | null }>();
@@ -654,9 +676,11 @@ SELECT DISTINCT ?item ?itemLabel ?itemDescription ?coord WHERE {
       importedWikidata++;
     }
   } catch (wdErr: any) {
+    lastGeoSyncMeta.warnings.push(`Wikidata: ${wdErr?.message || wdErr}`);
     console.warn(`⚠️ [WIKIDATA_WARN] Não foi possível sincronizar Wikidata: ${wdErr?.message || wdErr}`);
   }
 
+  activeGeoStageCallback = null;
   return {
     success: true,
     importedNeighborhoods,
@@ -665,7 +689,10 @@ SELECT DISTINCT ?item ?itemLabel ?itemDescription ?coord WHERE {
     importedGeoNames,
     importedWikidata,
     skippedExisting,
-    totalProcessed
+    totalProcessed,
+    succeededBlocks: [...lastGeoSyncMeta.succeededBlocks],
+    failedBlocks: [...lastGeoSyncMeta.failedBlocks],
+    warnings: [...lastGeoSyncMeta.warnings]
   };
 }
 

@@ -81,9 +81,9 @@ export function IncomingRideModal({
   if (!visible || !ride) return null;
 
   const safeTime = Math.max(0, Number(timeLeft || 0));
-  const progressPct = Math.max(4, Math.min(100, (safeTime / 15) * 100));
-  const timerColor = safeTime > 8 ? '#059669' : safeTime > 4 ? '#D97706' : '#DC2626';
-  const timerBg = safeTime > 8 ? '#ECFDF5' : safeTime > 4 ? '#FEF3C7' : '#FEE2E2';
+  const progressPct = Math.max(4, Math.min(100, (safeTime / 25) * 100));
+  const timerColor = safeTime > 12 ? '#059669' : safeTime > 6 ? '#D97706' : '#DC2626';
+  const timerBg = safeTime > 12 ? '#ECFDF5' : safeTime > 6 ? '#FEF3C7' : '#FEE2E2';
 
   const serviceLabel = ride.serviceType === 'DELIVERY'
     ? 'ENTREGA / ENCOMENDA'

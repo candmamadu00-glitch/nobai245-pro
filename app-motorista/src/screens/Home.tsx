@@ -470,7 +470,33 @@ export function Home() {
 
   const [routeSteps, setRouteSteps] = useState<any[]>([]);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
-  const [timeLeft, setTimeLeft] = useState(15);
+  const OFFER_DURATION_SEC = 25;
+  const OFFER_DURATION_MS = OFFER_DURATION_SEC * 1000;
+  const [timeLeft, setTimeLeft] = useState(OFFER_DURATION_SEC);
+  const offerExpiresAtRef = useRef<number | null>(null);
+  const activeOfferRideIdRef = useRef<string | null>(null);
+  const dismissedOfferIdsRef = useRef({} as { [rideId: string]: number });
+  const markOfferDismissed = (rideId?: string | null) => {
+    if (!rideId) return;
+    const now = Date.now();
+    const map = dismissedOfferIdsRef.current;
+    Object.keys(map).forEach((id) => {
+      if (now - map[id] > 180000) delete map[id];
+    });
+    map[String(rideId)] = now;
+  };
+  const isOfferDismissed = (rideId?: string | null): boolean => {
+    if (!rideId) return false;
+    const key = String(rideId);
+    const map = dismissedOfferIdsRef.current;
+    const ts = map[key];
+    if (!ts) return false;
+    if (Date.now() - ts > 180000) {
+      delete map[key];
+      return false;
+    }
+    return true;
+  };
 
   const rideStateRef = useRef(rideState);
   const incomingRideRef = useRef(incomingRide);
@@ -1827,7 +1853,15 @@ export function Home() {
 
     const isCurrentlyInRide = ['accepted', 'arrived', 'in_progress'].includes(currentRideState) || !!currentRideId;
     if (isCurrentlyInRide) return;
-    if (incomingRideRef.current?.rideId === newRideId && currentRideState !== 'idle') return;
+    if (!newRideId) return;
+    if (isOfferDismissed(newRideId)) return;
+    if (activeOfferRideIdRef.current === String(newRideId) && offerExpiresAtRef.current && offerExpiresAtRef.current > Date.now()) {
+      return;
+    }
+    if (incomingRideRef.current?.rideId === newRideId) {
+      if (currentRideState !== 'idle') return;
+      if (offerExpiresAtRef.current && offerExpiresAtRef.current > Date.now()) return;
+    }
 
     setShowReceiptModal(false);
     setShowRatingModal(false);
@@ -1881,8 +1915,15 @@ export function Home() {
       stops: stopsArray,
     };
 
-    offerExpiresAtRef.current = Date.now() + 15000;
-    setTimeLeft(15);
+    const serverExpiresAt = Number((data as any)?.expiresAt || 0);
+    const nowOffer = Date.now();
+    const resolvedExpiresAt = (serverExpiresAt > nowOffer + 2000 && serverExpiresAt <= nowOffer + OFFER_DURATION_MS + 2000)
+      ? Math.min(serverExpiresAt, nowOffer + OFFER_DURATION_MS)
+      : nowOffer + OFFER_DURATION_MS;
+    activeOfferRideIdRef.current = String(newRideId);
+    offerExpiresAtRef.current = resolvedExpiresAt;
+    incomingRideRef.current = formattedOffer;
+    setTimeLeft(Math.max(1, Math.min(OFFER_DURATION_SEC, Math.ceil((resolvedExpiresAt - nowOffer) / 1000))));
     setQueuedOfferData(null);
     setIncomingRide(formattedOffer);
 
@@ -2093,34 +2134,55 @@ export function Home() {
     };
   }, [driver?.id, resetDriverState, snapToState, syncActiveRideWithServer, handleRideCancelled]);
 
-  const offerExpiresAtRef = useRef<number | null>(null);
-
   useEffect(() => {
     const currentOffer = queuedOfferData || (rideState === 'idle' ? incomingRide : null);
     if (!currentOffer) {
       offerExpiresAtRef.current = null;
+      activeOfferRideIdRef.current = null;
       return;
+    }
+
+    const currentOfferId = String((currentOffer as any)?.rideId || (currentOffer as any)?.id || '');
+    if (currentOfferId && isOfferDismissed(currentOfferId)) {
+      offerExpiresAtRef.current = null;
+      activeOfferRideIdRef.current = null;
+      setQueuedOfferData(null);
+      if (rideStateRef.current === 'idle') {
+        incomingRideRef.current = null;
+        setIncomingRide(null);
+      }
+      return;
+    }
+
+    if (currentOfferId && activeOfferRideIdRef.current !== currentOfferId) {
+      activeOfferRideIdRef.current = currentOfferId;
+      offerExpiresAtRef.current = null;
     }
 
     if (!offerExpiresAtRef.current) {
       const serverExpiresAt = Number((currentOffer as any)?.expiresAt || 0);
       const now = Date.now();
-      offerExpiresAtRef.current = (serverExpiresAt > now + 2000 && serverExpiresAt <= now + 30000)
-        ? serverExpiresAt
-        : now + 15000;
+      offerExpiresAtRef.current = (serverExpiresAt > now + 2000 && serverExpiresAt <= now + OFFER_DURATION_MS + 2000)
+        ? Math.min(serverExpiresAt, now + OFFER_DURATION_MS)
+        : now + OFFER_DURATION_MS;
     }
 
     const tickOfferTimer = () => {
       if (!isMountedRef.current || !offerExpiresAtRef.current) return;
       const remaining = Math.ceil((offerExpiresAtRef.current - Date.now()) / 1000);
       if (remaining <= 0) {
+        markOfferDismissed(activeOfferRideIdRef.current || currentOfferId);
         offerExpiresAtRef.current = null;
+        activeOfferRideIdRef.current = null;
         Vibration.cancel();
         setQueuedOfferData(null);
-        if (rideStateRef.current === 'idle') setIncomingRide(null);
-        setTimeLeft(15);
+        if (rideStateRef.current === 'idle') {
+          incomingRideRef.current = null;
+          setIncomingRide(null);
+        }
+        setTimeLeft(OFFER_DURATION_SEC);
       } else {
-        setTimeLeft(remaining);
+        setTimeLeft(Math.min(OFFER_DURATION_SEC, remaining));
       }
     };
 
@@ -3904,7 +3966,7 @@ export function Home() {
             </View>
 
             <View style={styles.progressBarContainer}>
-              <View style={[styles.progressBarFill, { width: `${Math.max(0, (timeLeft / 15) * 100)}%` }]} />
+              <View style={[styles.progressBarFill, { width: `${Math.max(0, Math.min(100, (timeLeft / OFFER_DURATION_SEC) * 100))}%` }]} />
             </View>
             <Text style={styles.timerText}>Tempo restante: {timeLeft}s</Text>
 
@@ -4073,8 +4135,15 @@ export function Home() {
                 style={styles.rejectBtn}
                 onPress={() => {
                   Vibration.cancel();
+                  markOfferDismissed(activeOffer?.rideId || activeOfferRideIdRef.current);
+                  offerExpiresAtRef.current = null;
+                  activeOfferRideIdRef.current = null;
                   setQueuedOfferData(null);
-                  if (rideState === 'idle') setIncomingRide(null);
+                  if (rideStateRef.current === 'idle') {
+                    incomingRideRef.current = null;
+                    setIncomingRide(null);
+                  }
+                  setTimeLeft(OFFER_DURATION_SEC);
                 }}
                 disabled={isLoading}
                 activeOpacity={0.8}

@@ -351,7 +351,8 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
         durationMin: Number(result.ride.durationMin || 0),
         vehicleType: result.ride.requestedVehicleType,
         serviceType: result.ride.serviceType,
-        paymentMethod: result.ride.paymentMethod
+        paymentMethod: result.ride.paymentMethod,
+        expiresAt: Date.now() + 25000
       };
 
       try {

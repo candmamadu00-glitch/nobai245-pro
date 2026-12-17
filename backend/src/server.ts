@@ -1838,12 +1838,26 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           if (distKm > 12.0) continue;
         }
       }
-      const offerExpiresAt = Date.now() + 20000;
-      await (prisma as any).rideOffer?.upsert({
+      const existingOffer = await (prisma as any).rideOffer?.findUnique({
         where: { rideId_driverId: { rideId: pendingRide.id, driverId } },
-        update: { status: 'PENDING', expiresAt: new Date(offerExpiresAt) },
-        create: { rideId: pendingRide.id, driverId, status: 'PENDING', expiresAt: new Date(offerExpiresAt) }
+        select: { status: true, expiresAt: true }
       }).catch(() => null);
+
+      let offerExpiresAt: number;
+      if (existingOffer) {
+        const existingStatus = String(existingOffer.status || '').toUpperCase();
+        const existingExpMs = existingOffer.expiresAt ? new Date(existingOffer.expiresAt).getTime() : 0;
+        if (existingStatus && existingStatus !== 'PENDING') continue;
+        if (existingExpMs <= Date.now()) continue;
+        offerExpiresAt = existingExpMs;
+      } else {
+        offerExpiresAt = Date.now() + 25000;
+        await (prisma as any).rideOffer?.upsert({
+          where: { rideId_driverId: { rideId: pendingRide.id, driverId } },
+          update: { status: 'PENDING', expiresAt: new Date(offerExpiresAt) },
+          create: { rideId: pendingRide.id, driverId, status: 'PENDING', expiresAt: new Date(offerExpiresAt) }
+        }).catch(() => null);
+      }
 
       console.log(`📸 [FOTO_DEBUG] Enviando oferta de corrida para novo motorista online - Foto Passageiro: "${pendingRide.passenger?.profilePicture || 'SEM_FOTO'}"`);
       socket.emit('ride:new_request', {
@@ -2193,7 +2207,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           const activeRidesCount = Array.isArray(d.rides) ? d.rides.length : 0;
           const isQueuedOffer = activeRidesCount > 0;
 
-          const offerExpiresAt = Date.now() + 20000;
+          const offerExpiresAt = Date.now() + 25000;
           await (prisma as any).rideOffer?.upsert({
             where: { rideId_driverId: { rideId, driverId: d.id } },
             update: { status: 'PENDING', expiresAt: new Date(offerExpiresAt) },
@@ -2227,7 +2241,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           stageSubtitle: wave.subtitle,
           notifiedCount: notifiedDriverIds.size,
           elapsedSeconds: waveIndex * 15,
-          totalSeconds: 60
+          totalSeconds: 75
         });
       };
 
@@ -2247,7 +2261,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
             select: { status: true, driverId: true }
           });
           if (checkFinal && checkFinal.status === 'SEARCHING' && !checkFinal.driverId) {
-            console.log(`⏱️ [RADAR_TIMEOUT_60S] Nenhum motorista aceitou a corrida ${rideId} após 4 ondas (até 12km).`);
+            console.log(`⏱️ [RADAR_TIMEOUT_75S] Nenhum motorista aceitou a corrida ${rideId} após 4 ondas (até 12km).`);
             const timeoutMsg = notifiedDriverIds.size > 0
               ? 'Os motoristas próximos estão ocupados no momento. Tente solicitar novamente em instantes.'
               : `Nenhum motorista disponível na categoria ${normalizedVehicleType} num raio de 12 km no momento.`;
@@ -2257,12 +2271,12 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
               message: timeoutMsg
             });
             io.to(rideId).to(`passenger_${passengerId}`).emit('error', { message: timeoutMsg });
-            await cancelRideLogic(rideId, passengerId, 'PASSENGER', 'Sem motoristas disponíveis após varredura progressiva (60s)');
+            await cancelRideLogic(rideId, passengerId, 'PASSENGER', 'Sem motoristas disponíveis após varredura progressiva (75s)');
           }
         } catch (timeoutErr) {
           console.error('❌ [RADAR_TIMEOUT_ERR]', timeoutErr);
         }
-      }, 60000);
+      }, 75000);
     } catch (err: any) {
       console.error('❌ Erro na solicitação da corrida:', err);
       socket.emit('error', { message: 'Erro ao processar sua solicitação de corrida.' });

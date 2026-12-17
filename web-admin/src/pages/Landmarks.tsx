@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   MapPin,
   Crosshair,
@@ -68,6 +68,12 @@ export default function Landmarks() {
   // Lista de Pontos e Busca
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [syncStatusText, setSyncStatusText] = useState('');
+  const isUnmountedRef = useRef(false);
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    return () => { isUnmountedRef.current = true; };
+  }, []);
   const [loadingList, setLoadingList] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 50;
@@ -167,21 +173,67 @@ export default function Landmarks() {
 
     try {
       setSyncingOsm(true);
-      const res = await api.post('/landmarks/import-osm');
-      const d = res.data || {};
+      setSyncStatusText('Iniciando...');
+      const startRes = await api.post('/landmarks/import-osm', {}, { timeout: 30000 });
+      let job = startRes.data?.job;
+
+      if (!job && (startRes.data?.importedNeighborhoods !== undefined || startRes.data?.success)) {
+        const d = startRes.data || {};
+        alert(
+          `Sincronização concluída com sucesso!\n\n` +
+            `• Novos Bairros: ${d.importedNeighborhoods ?? 0}\n` +
+            `• Novas Ruas/Avenidas: ${d.importedStreets ?? 0}\n` +
+            `• Novos Pontos de Referência: ${d.importedPois ?? 0}\n` +
+            `• GeoNames: ${d.importedGeoNames ?? 0} | Wikidata: ${d.importedWikidata ?? 0}\n` +
+            `• Já existentes preservados: ${d.skippedExisting ?? 0}`
+        );
+        fetchLandmarks();
+        return;
+      }
+
+      const maxWaitMs = 8 * 60 * 1000;
+      const pollStartedAt = Date.now();
+      while (job?.running && !isUnmountedRef.current && Date.now() - pollStartedAt < maxWaitMs) {
+        if (job.stage) setSyncStatusText(job.stage);
+        await new Promise((r) => setTimeout(r, 3000));
+        if (isUnmountedRef.current) return;
+        const stRes = await api.get('/landmarks/import-osm/status', { timeout: 20000 });
+        job = stRes.data;
+      }
+
+      if (job?.running) {
+        alert('A sincronização continua em segundo plano no servidor. Aguarde alguns minutos e atualize a página.');
+        return;
+      }
+
+      if (job?.error) {
+        alert(`Erro ao sincronizar base geográfica:\n${job.error}`);
+        return;
+      }
+
+      const d = job?.summary || {};
+      const failed: string[] = Array.isArray(d.failedBlocks) ? d.failedBlocks : [];
+      const partialNote = failed.length > 0
+        ? `\n\n⚠️ Regiões com instabilidade no Overpass (tente novamente mais tarde):\n- ${failed.join('\n- ')}`
+        : '';
+
       alert(
-        `Sincronização concluída com sucesso!\n\n` +
+        `Sincronização concluída!\n\n` +
           `• Novos Bairros: ${d.importedNeighborhoods ?? 0}\n` +
           `• Novas Ruas/Avenidas: ${d.importedStreets ?? 0}\n` +
           `• Novos Pontos de Referência: ${d.importedPois ?? 0}\n` +
-          `• Já existentes preservados: ${d.skippedExisting ?? 0}`
+          `• GeoNames: ${d.importedGeoNames ?? 0} | Wikidata: ${d.importedWikidata ?? 0}\n` +
+          `• Já existentes preservados: ${d.skippedExisting ?? 0}` +
+          partialNote
       );
       fetchLandmarks();
     } catch (err: any) {
       console.error('Erro ao importar OSM:', err);
-      alert(err?.response?.data?.error || 'Erro ao sincronizar base geográfica de Bissau.');
+      const detail = err?.response?.data?.error || err?.message || 'Erro desconhecido';
+      alert(`Erro ao sincronizar base geográfica:\n${detail}`);
     } finally {
       setSyncingOsm(false);
+      setSyncStatusText('');
     }
   };
 
@@ -516,7 +568,7 @@ export default function Landmarks() {
               disabled={syncingOsm}
             >
               <Globe size={16} />
-              {syncingOsm ? 'Sincronizando Bissau...' : 'Importar Toda Guiné-Bissau (OSM + GeoNames)'}
+              {syncingOsm ? (syncStatusText || 'Sincronizando...') : 'Importar Toda Guiné-Bissau (OSM + GeoNames)'}
             </button>
             <button
               type="button"
