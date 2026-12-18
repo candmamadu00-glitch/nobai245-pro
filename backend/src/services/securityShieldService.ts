@@ -349,6 +349,7 @@ export async function securityShieldMiddleware(
   const ip = getClientIp(req);
   const deviceId = getDeviceId(req);
   const tokenUser = extractUserFromToken(req);
+  const requestPath = (String(req.originalUrl || req.path || '').split('?')[0] || '').replace(/\/+$/, '') || '/';
   const config = await getSecurityConfig();
 
   // 1. Verifica se o IP, dispositivo ou usuário já está sob banimento cirúrgico
@@ -416,13 +417,24 @@ export async function securityShieldMiddleware(
     return;
   }
 
-  // 5. Monitoramento pós-resposta (força bruta no Admin e abuso por dispositivo)
+  // 5. Monitoramento pós-resposta (força bruta no Admin e abuso apenas em rotas de autenticação/OTP)
   if (config.autoShieldEnabled) {
+    const authBruteForcePaths = new Set([
+      '/api/passengers/login',
+      '/api/passengers/verify-otp',
+      '/api/passengers/request-otp',
+      '/api/passengers/forgot-password',
+      '/api/drivers/login',
+      '/api/drivers/forgot-password',
+      '/api/drivers/reset-password',
+      '/api/b2b/login',
+    ]);
+
     res.on('finish', () => {
       const status = res.statusCode;
 
       // Força bruta no login administrativo -> bane IP por 2 horas após 5 falhas
-      if (req.path === '/api/admin/login' && (status === 401 || status === 403)) {
+      if (requestPath === '/api/admin/login' && (status === 401 || status === 403)) {
         const key = `admin-fail:${ip}`;
         const now = Date.now();
         const entry = adminLoginFailures.get(key);
@@ -439,7 +451,7 @@ export async function securityShieldMiddleware(
               category: 'ADMIN_BRUTE_FORCE',
               ipAddress: ip,
               deviceId,
-              path: req.path,
+              path: requestPath,
               details: `IP ${ip} banido por 2h após 5 tentativas inválidas no login Admin.`,
               blockedUntil: new Date(Date.now() + banMs),
               notifyAdmin: true,
@@ -448,18 +460,18 @@ export async function securityShieldMiddleware(
         }
       }
 
-      // Abuso repetido por dispositivo específico (não afeta outros usuários na mesma rede móvel)
-      if (deviceId && (status === 401 || status === 403 || status === 429)) {
+      // Abuso por dispositivo SOMENTE em falhas de login/OTP (nunca por polling, token expirado ou rate limit)
+      if (deviceId && authBruteForcePaths.has(requestPath) && (status === 401 || status === 403)) {
         const dKey = `dev-abuse:${deviceId}`;
         const now = Date.now();
         const dEntry = deviceAbuseCounter.get(dKey);
-        if (!dEntry || now - dEntry.firstAt > 2 * 60 * 1000) {
+        if (!dEntry || now - dEntry.firstAt > 5 * 60 * 1000) {
           deviceAbuseCounter.set(dKey, { count: 1, firstAt: now });
         } else {
           dEntry.count += 1;
-          if (dEntry.count >= 25) {
-            const banMs = 30 * 60 * 1000;
-            banEntity('DEVICE', deviceId, banMs, 'Rajada anômala de requisições bloqueadas');
+          if (dEntry.count >= 15) {
+            const banMs = 10 * 60 * 1000;
+            banEntity('DEVICE', deviceId, banMs, 'Tentativas excessivas de autenticação/OTP');
             deviceAbuseCounter.delete(dKey);
             recordIncident({
               severity: 'HIGH',
@@ -467,8 +479,8 @@ export async function securityShieldMiddleware(
               ipAddress: ip,
               deviceId,
               userId: tokenUser?.id,
-              path: req.path,
-              details: `Dispositivo ${deviceId} isolado por 30 min por excesso de tentativas inválidas.`,
+              path: requestPath,
+              details: `Dispositivo ${deviceId} isolado por 10 min após 15+ falhas de autenticação/OTP.`,
               blockedUntil: new Date(Date.now() + banMs),
               notifyAdmin: true,
             }).catch(() => {});
