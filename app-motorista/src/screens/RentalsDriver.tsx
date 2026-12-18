@@ -233,7 +233,7 @@ export function RentalsDriver() {
   }
 
   async function handleDeleteVehicle(v: any) {
-    Alert.alert('Remover veículo', `Remover ${v.brand} ${v.model} (${v.plate}) da vitrine?`, [
+    Alert.alert('Remover veículo', `Remover ${v.brand} ${v.model} (${v.plate}) do aluguel?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Remover',
@@ -300,7 +300,7 @@ export function RentalsDriver() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={st.headerKicker}>NÔ BAI 245 • PARCEIRO</Text>
-            <Text style={st.headerTitle}>Aluguéis & Garagem 3D</Text>
+            <Text style={st.headerTitle}>Aluguéis & Frota</Text>
           </View>
           <TouchableOpacity onPress={() => setAddOpen(true)} style={st.addHeaderBtn}>
             <Ionicons name="add" size={20} color="#0F2537" />
@@ -526,7 +526,7 @@ export function RentalsDriver() {
                 <View style={st.emptyCard}>
                   <Vehicle3DPreview bodyStyle="VAN" color="Branco" width={190} height={100} />
                   <Text style={st.emptyTitle}>Sua garagem de aluguel está vazia</Text>
-                  <Text style={st.emptySub}>Adicione seu primeiro veículo com visual 3D para aparecer para clientes em Bissau e no interior.</Text>
+                  <Text style={st.emptySub}>Adicione seu primeiro veículo para aparecer para clientes em Bissau e no interior.</Text>
                 </View>
               ) : (
                 vehicles.map((v) => (
@@ -569,7 +569,7 @@ export function RentalsDriver() {
                           trackColor={{ false: '#CBD5E1', true: '#10B981' }}
                           thumbColor="#FFFFFF"
                         />
-                        <Text style={st.switchLbl}>{v.isAvailable ? 'Visível na vitrine' : 'Pausado'}</Text>
+                        <Text style={st.switchLbl}>{v.isAvailable ? 'Visível para clientes' : 'Pausado'}</Text>
                       </View>
                       <TouchableOpacity onPress={() => handleDeleteVehicle(v)} style={st.delBtn}>
                         <Ionicons name="trash-outline" size={18} color="#DC2626" />
@@ -671,7 +671,7 @@ export function RentalsDriver() {
         <View style={st.modalBackdrop}>
           <View style={[st.modalSheet, { maxHeight: '90%' }]}>
             <View style={st.modalHeader}>
-              <Text style={st.modalTitle}>Novo Veículo na Vitrine 3D</Text>
+              <Text style={st.modalTitle}>Cadastrar Veículo para Aluguel</Text>
               <TouchableOpacity onPress={() => setAddOpen(false)}>
                 <Ionicons name="close" size={24} color="#0F2537" />
               </TouchableOpacity>
@@ -794,7 +794,7 @@ export function RentalsDriver() {
               </View>
 
               <TouchableOpacity onPress={handleCreateVehicle} disabled={submitting} style={st.submitBtn}>
-                <Text style={st.submitBtnText}>{submitting ? 'Salvando...' : 'Cadastrar na Vitrine 3D'}</Text>
+                <Text style={st.submitBtnText}>{submitting ? 'Salvando...' : 'Cadastrar Veículo'}</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

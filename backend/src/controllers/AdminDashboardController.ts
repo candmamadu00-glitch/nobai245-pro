@@ -62,7 +62,7 @@ export class AdminDashboardController {
           where: { status: { notIn: ['CLOSED', 'RESOLVED'] as any } }
         }).catch(() => 0),
         prisma.sosAlert.count({
-          where: { status: { notIn: ['RESOLVED', 'CLOSED', 'FALSE_ALARM'] as any } }
+          where: { status: { notIn: ['RESOLVED', 'FALSE_ALARM'] } }
         }).catch(() => 0)
       ]);
 

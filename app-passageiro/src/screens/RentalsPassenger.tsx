@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -99,7 +99,7 @@ export function RentalsPassenger() {
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
 
-  // Filtros da vitrine 3D
+  // Filtros da frota
   const [scopeFilter, setScopeFilter] = useState<'BISSAU' | 'REGIONS'>('BISSAU');
   const [bodyFilter, setBodyFilter] = useState<'ALL' | BodyStyleKey>('ALL');
   const [minSeatsFilter, setMinSeatsFilter] = useState<number>(1);
@@ -127,17 +127,26 @@ export function RentalsPassenger() {
   const [counterFuel, setCounterFuel] = useState<'CLIENT' | 'INCLUDED'>('CLIENT');
   const [counterNote, setCounterNote] = useState('');
 
+  const filtersRef = useRef({ scope: scopeFilter, body: bodyFilter, seats: minSeatsFilter, ac: acOnlyFilter });
+  filtersRef.current = { scope: scopeFilter, body: bodyFilter, seats: minSeatsFilter, ac: acOnlyFilter };
+  const firstFilterRunRef = useRef(true);
+
   const loadVehicles = useCallback(
-    async (scopeVal = scopeFilter, bodyVal = bodyFilter, seatsVal = minSeatsFilter, acVal = acOnlyFilter) => {
-      const qs: string[] = [`scope=${scopeVal}`];
-      if (bodyVal !== 'ALL') qs.push(`bodyStyle=${bodyVal}`);
-      if (seatsVal > 1) qs.push(`minSeats=${seatsVal}`);
-      if (acVal) qs.push('acOnly=true');
+    async (scopeVal?: string, bodyVal?: string, seatsVal?: number, acVal?: boolean) => {
+      const f = filtersRef.current;
+      const s = scopeVal ?? f.scope;
+      const b = bodyVal ?? f.body;
+      const m = seatsVal ?? f.seats;
+      const a = acVal ?? f.ac;
+      const qs: string[] = [`scope=${s}`];
+      if (b !== 'ALL') qs.push(`bodyStyle=${b}`);
+      if (m > 1) qs.push(`minSeats=${m}`);
+      if (a) qs.push('acOnly=true');
       const res = await api.get(`/rentals/vehicles?${qs.join('&')}`);
       setVehicles(Array.isArray(res.data?.items) ? res.data.items : []);
       if (res.data?.config) setConfig(res.data.config);
     },
-    [scopeFilter, bodyFilter, minSeatsFilter, acOnlyFilter]
+    []
   );
 
   const loadAll = useCallback(
@@ -173,6 +182,10 @@ export function RentalsPassenger() {
   );
 
   useEffect(() => {
+    if (firstFilterRunRef.current) {
+      firstFilterRunRef.current = false;
+      return;
+    }
     loadVehicles(scopeFilter, bodyFilter, minSeatsFilter, acOnlyFilter).catch(() => {});
   }, [scopeFilter, bodyFilter, minSeatsFilter, acOnlyFilter, loadVehicles]);
 
@@ -418,7 +431,7 @@ export function RentalsPassenger() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={st.headerKicker}>NÔ BAI 245 • ALUGUEL & FRETE</Text>
-            <Text style={st.headerTitle}>Vitrine 3D & Negociação</Text>
+            <Text style={st.headerTitle}>Aluguel de Veículos</Text>
           </View>
           <TouchableOpacity onPress={() => loadAll()} style={st.iconBtn}>
             <Ionicons name="refresh" size={19} color="#EAB308" />
@@ -427,7 +440,7 @@ export function RentalsPassenger() {
 
         <View style={st.tabBar}>
           {[
-            { id: 'explore', label: 'Vitrine 3D' },
+            { id: 'explore', label: 'Frota' },
             { id: 'negotiations', label: `Negociações (${activeRequests.length})` },
             { id: 'confirmed', label: `Confirmados (${confirmedRequests.length})` },
           ].map((t) => {
@@ -448,7 +461,7 @@ export function RentalsPassenger() {
       {loading ? (
         <View style={st.center}>
           <ActivityIndicator size="large" color="#0F2537" />
-          <Text style={st.loadingText}>Carregando vitrine 3D...</Text>
+          <Text style={st.loadingText}>Carregando veículos...</Text>
         </View>
       ) : (
         <ScrollView
@@ -464,7 +477,7 @@ export function RentalsPassenger() {
             />
           }
         >
-          {/* ================= ABA 1: VITRINE 3D ================= */}
+          {/* ================= ABA 1: FROTA DISPONÍVEL ================= */}
           {tab === 'explore' && (
             <View>
               {/* Seletor Bissau vs Regiões com preços de referência */}
@@ -495,7 +508,7 @@ export function RentalsPassenger() {
                 })}
               </View>
 
-              {/* Carrossel 3D de carrocerias */}
+              {/* Carrossel de tipos de veículo */}
               <Text style={st.sectionLabel}>Escolha o tipo de veículo</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 <TouchableOpacity
@@ -504,7 +517,7 @@ export function RentalsPassenger() {
                 >
                   <Ionicons name="apps" size={26} color={bodyFilter === 'ALL' ? '#0F2537' : '#64748B'} />
                   <Text style={[st.bodyChipText, bodyFilter === 'ALL' && st.bodyChipTextActive]}>Todos</Text>
-                  <Text style={st.bodyChipSub}>Vitrine</Text>
+                  <Text style={st.bodyChipSub}>Frota</Text>
                 </TouchableOpacity>
 
                 {BODY_STYLES.map((b) => {
@@ -656,9 +669,9 @@ export function RentalsPassenger() {
               <View style={st.emptyCard}>
                 <Vehicle3DPreview bodyStyle="SEDAN" color="Branco" width={190} height={98} />
                 <Text style={st.emptyTitle}>Nenhuma negociação ativa</Text>
-                <Text style={st.emptySub}>Escolha um veículo na Vitrine 3D ou publique um pedido aberto para negociar o preço.</Text>
+                <Text style={st.emptySub}>Escolha um veículo na Frota ou publique um pedido aberto para negociar o preço.</Text>
                 <TouchableOpacity onPress={() => setTab('explore')} style={st.emptyBtn}>
-                  <Text style={st.emptyBtnText}>Explorar Vitrine 3D</Text>
+                  <Text style={st.emptyBtnText}>Ver Frota Disponível</Text>
                 </TouchableOpacity>
               </View>
             ) : (

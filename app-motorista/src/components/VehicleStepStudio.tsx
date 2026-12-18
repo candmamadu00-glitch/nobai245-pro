@@ -153,7 +153,7 @@ export function VehicleStepStudio(props: VehicleStepStudioProps) {
         <View style={s.stageTopRow}>
           <View style={s.stagePill}>
             <View style={s.liveDot} />
-            <Text style={s.stagePillText}>PRÉVIA 3D AO VIVO</Text>
+            <Text style={s.stagePillText}>PRÉVIA DO VEÍCULO</Text>
           </View>
           {availableForRental && (
             <View style={s.rentalLiveBadge}>
@@ -197,7 +197,7 @@ export function VehicleStepStudio(props: VehicleStepStudioProps) {
       </View>
 
       {/* Seletor visual de carroceria */}
-      <Text style={s.label}>Tipo de Veículo (Carroceria 3D)</Text>
+      <Text style={s.label}>Tipo de Veículo</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.hScroll} contentContainerStyle={s.hScrollContent}>
         {BODY_STYLES.map((item) => {
           const active = currentMeta.key === item.key;
@@ -310,7 +310,7 @@ export function VehicleStepStudio(props: VehicleStepStudioProps) {
       </View>
 
       {/* Cor com pintura em tempo real */}
-      <Text style={s.label}>Cor do Veículo (pinta o 3D ao vivo)</Text>
+      <Text style={s.label}>Cor do Veículo</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.hScroll} contentContainerStyle={s.hScrollContent}>
         {VEHICLE_COLOR_OPTIONS.map((opt) => {
           const active = resolveVehicleColorKey(vehicleColor) === opt.key;
@@ -444,7 +444,7 @@ export function VehicleStepStudio(props: VehicleStepStudioProps) {
               })}
             </View>
             <Text style={s.rentalHint}>
-              Após aprovação da conta, seu veículo entra na vitrine 3D e você poderá negociar direto no app ou adicionar outros carros.
+              Após aprovação da conta, seu veículo ficará disponível para aluguel e você poderá negociar direto no app ou adicionar outros carros.
             </Text>
           </View>
         )}
@@ -506,7 +506,7 @@ export function VehicleStepStudio(props: VehicleStepStudioProps) {
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={s.modelRowTitle}>Outro modelo (digitar manualmente)</Text>
-                  <Text style={s.modelRowSub}>Mantém o visual 3D {currentMeta.shortLabel}</Text>
+                  <Text style={s.modelRowSub}>Categoria: {currentMeta.shortLabel}</Text>
                 </View>
               </TouchableOpacity>
             </ScrollView>

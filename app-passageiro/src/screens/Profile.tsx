@@ -728,14 +728,11 @@ export function Profile() {
                     <Ionicons name="key" size={18} color="#0F2537" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F2537' }}>Aluguéis & Vitrine 3D</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F2537' }}>Aluguel de Veículos</Text>
                     <Text style={{ fontSize: 11.5, color: '#64748B' }}>Escolha o carro, negocie e reserve</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ backgroundColor: '#0F2537', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
-                    <Text style={{ fontSize: 9.5, fontWeight: '900', color: '#EAB308' }}>3D</Text>
-                  </View>
                   <Ionicons name="chevron-forward" size={18} color="#0F2537" />
                 </View>
               </TouchableOpacity>

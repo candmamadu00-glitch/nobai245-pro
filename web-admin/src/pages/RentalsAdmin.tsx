@@ -122,7 +122,7 @@ export function RentalsAdmin() {
   const handleVehicleStatus = async (id: string, approvalStatus: 'APPROVED' | 'REJECTED') => {
     try {
       await api.patch(`/rentals/admin/vehicles/${id}/status`, { approvalStatus });
-      setFeedback(approvalStatus === 'APPROVED' ? 'Veículo aprovado na vitrine 3D!' : 'Veículo recusado.');
+      setFeedback(approvalStatus === 'APPROVED' ? 'Veículo aprovado para aluguel!' : 'Veículo recusado.');
       await loadAll();
     } catch {
       setFeedback('Falha ao atualizar veículo.');
@@ -173,7 +173,7 @@ export function RentalsAdmin() {
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#EAB308', letterSpacing: 1, textTransform: 'uppercase' }}>
             Aluguel & Frete com Negociação
           </div>
-          <h1 style={{ margin: '4px 0 4px', fontSize: 24, fontWeight: 900 }}>Central de Aluguéis & Catálogo 3D</h1>
+          <h1 style={{ margin: '4px 0 4px', fontSize: 24, fontWeight: 900 }}>Central de Aluguéis & Frota</h1>
           <p style={{ margin: 0, fontSize: 13, color: '#CBD5E1' }}>
             Bissau Capital: <strong>{fmtXof(config.bissauDailyPriceXof)}</strong>/dia • Outras Regiões:{' '}
             <strong>{fmtXof(config.regionsDailyPriceXof)}</strong>/dia • Comissão: <strong>{config.commissionPercent}%</strong>
@@ -242,7 +242,7 @@ export function RentalsAdmin() {
         {[
           { id: 'requests', label: `Pedidos & Negociações (${requests.length})` },
           { id: 'vehicles', label: `Frota & Aprovações (${vehicles.length})` },
-          { id: 'catalog', label: `Catálogo 3D (${catalog.length})` },
+          { id: 'catalog', label: `Catálogo (${catalog.length})` },
           { id: 'config', label: 'Preços Fixos & Regras' },
         ].map((item) => (
           <button
@@ -377,7 +377,7 @@ export function RentalsAdmin() {
               <input value={newModel.model} onChange={(e) => setNewModel((p) => ({ ...p, model: e.target.value }))} placeholder="Ex: Land Cruiser" style={{ width: '100%', padding: '9px 10px', borderRadius: 10, border: '1px solid #CBD5E1', marginTop: 4 }} />
             </div>
             <div>
-              <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Estrutura 3D</label>
+              <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Tipo de Carroceria</label>
               <select value={newModel.bodyStyle} onChange={(e) => setNewModel((p) => ({ ...p, bodyStyle: e.target.value }))} style={{ width: '100%', padding: '9px 10px', borderRadius: 10, border: '1px solid #CBD5E1', marginTop: 4 }}>
                 {Object.entries(BODY_LABELS).map(([k, lbl]) => <option key={k} value={k}>{lbl}</option>)}
               </select>
