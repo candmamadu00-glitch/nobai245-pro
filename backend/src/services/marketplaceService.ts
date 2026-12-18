@@ -26,6 +26,7 @@ export interface StoreDeletedRecord {
 }
 
 export interface StoreOperationalConfig {
+  weeklyHours?: StoreWeeklyHours;
   pausedUntil?: string | null;
   freeDeliveryMinXof?: number | null;
   slaMinutes?: number;
@@ -147,6 +148,138 @@ export function parseProductRichMetadata(optionsJson: any): ProductRichMetadata 
   }
 }
 
+export interface StoreDayHours {
+  closed?: boolean;
+  open: string;
+  close: string;
+}
+
+export interface StoreWeeklyHours {
+  enabled: boolean;
+  days: Record<string, StoreDayHours>;
+}
+
+const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const WEEKDAY_SHORT_PT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const WEEKDAY_MAP_EN: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+function hhmmToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export function normalizeWeeklyHours(raw: any): StoreWeeklyHours | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const srcDays = raw.days && typeof raw.days === 'object' ? raw.days : {};
+  const days: Record<string, StoreDayHours> = {};
+  for (let i = 0; i < 7; i++) {
+    const key = String(i);
+    const d = srcDays[key];
+    const open = typeof d?.open === 'string' && HHMM_REGEX.test(d.open.trim()) ? d.open.trim() : '08:00';
+    const close = typeof d?.close === 'string' && HHMM_REGEX.test(d.close.trim()) ? d.close.trim() : '22:00';
+    days[key] = {
+      closed: Boolean(d?.closed),
+      open,
+      close,
+    };
+  }
+  return {
+    enabled: Boolean(raw.enabled),
+    days,
+  };
+}
+
+export function computeStoreScheduleStatus(weeklyHours?: StoreWeeklyHours): {
+  hasSchedule: boolean;
+  isWithinSchedule: boolean;
+  todayHoursLabel: string;
+  nextOpenLabel: string | null;
+} {
+  if (!weeklyHours || !weeklyHours.enabled) {
+    return {
+      hasSchedule: false,
+      isWithinSchedule: true,
+      todayHoursLabel: 'Horário flexível',
+      nextOpenLabel: null,
+    };
+  }
+
+  let dayIdx = new Date().getUTCDay();
+  let nowMin = new Date().getUTCHours() * 60 + new Date().getUTCMinutes();
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Bissau',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const wd = parts.find((p) => p.type === 'weekday')?.value || '';
+    const hh = Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24;
+    const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+    if (wd in WEEKDAY_MAP_EN) dayIdx = WEEKDAY_MAP_EN[wd];
+    nowMin = hh * 60 + mm;
+  } catch {
+    // Fallback UTC (Guiné-Bissau é GMT+0 o ano inteiro)
+  }
+
+  const today = weeklyHours.days[String(dayIdx)];
+  const prev = weeklyHours.days[String((dayIdx + 6) % 7)];
+  const todayHoursLabel = !today || today.closed ? 'Fechado hoje' : `Hoje ${today.open}–${today.close}`;
+
+  let isOpenNow = false;
+  if (prev && !prev.closed) {
+    const prevOpen = hhmmToMinutes(prev.open);
+    const prevClose = hhmmToMinutes(prev.close);
+    if (prevClose <= prevOpen && nowMin < prevClose) {
+      isOpenNow = true;
+    }
+  }
+  if (!isOpenNow && today && !today.closed) {
+    const tOpen = hhmmToMinutes(today.open);
+    const tClose = hhmmToMinutes(today.close);
+    if (tClose > tOpen) {
+      isOpenNow = nowMin >= tOpen && nowMin < tClose;
+    } else {
+      isOpenNow = nowMin >= tOpen;
+    }
+  }
+
+  let nextOpenLabel: string | null = null;
+  if (!isOpenNow) {
+    for (let offset = 0; offset < 7; offset++) {
+      const checkIdx = (dayIdx + offset) % 7;
+      const d = weeklyHours.days[String(checkIdx)];
+      if (!d || d.closed) continue;
+      if (offset === 0) {
+        if (hhmmToMinutes(d.open) > nowMin) {
+          nextOpenLabel = `Abre hoje às ${d.open}`;
+          break;
+        }
+      } else {
+        const label = offset === 1 ? 'amanhã' : WEEKDAY_SHORT_PT[checkIdx];
+        nextOpenLabel = `Abre ${label} às ${d.open}`;
+        break;
+      }
+    }
+  }
+
+  return {
+    hasSchedule: true,
+    isWithinSchedule: isOpenNow,
+    todayHoursLabel,
+    nextOpenLabel,
+  };
+}
+
 export function parseStoreOperationalConfig(store: any): StoreOperationalConfig {
   if (!store?.openHoursJson) {
     return { pausedUntil: null, freeDeliveryMinXof: null, slaMinutes: 6 };
@@ -161,6 +294,8 @@ export function parseStoreOperationalConfig(store: any): StoreOperationalConfig 
           : null,
       slaMinutes: Math.max(3, Math.min(20, Number(parsed?.slaMinutes) || 6)),
       schedule: parsed?.schedule || undefined,
+      weeklyHours: normalizeWeeklyHours(parsed?.weeklyHours),
+      deletedRecord: parsed?.deletedRecord || undefined,
     };
   } catch {
     return { pausedUntil: null, freeDeliveryMinXof: null, slaMinutes: 6 };
@@ -203,7 +338,14 @@ export function enrichStoreWithMeta(store: any) {
   const now = Date.now();
   const pausedUntilMs = cfg.pausedUntil ? new Date(cfg.pausedUntil).getTime() : 0;
   const isTemporarilyPaused = pausedUntilMs > now;
-  const effectiveIsOpen = !isDeleted && Boolean(store.isOpen) && !isTemporarilyPaused && !deletionRequest;
+  const scheduleStatus = computeStoreScheduleStatus(cfg.weeklyHours);
+  const closedBySchedule = scheduleStatus.hasSchedule && !scheduleStatus.isWithinSchedule;
+  const effectiveIsOpen =
+    !isDeleted &&
+    Boolean(store.isOpen) &&
+    !isTemporarilyPaused &&
+    !deletionRequest &&
+    scheduleStatus.isWithinSchedule;
   const isFeatured = !isDeleted && Boolean(store.isApproved) && Number(store.ratingAvg || 5) >= 4.7;
   const recommendedVehicle = ['GROCERY', 'ELECTRONICS'].includes(String(store.vertical)) ? 'MOTO_CARRO' : 'MOTO';
 
@@ -221,6 +363,11 @@ export function enrichStoreWithMeta(store: any) {
     pausedUntil: isTemporarilyPaused ? cfg.pausedUntil : null,
     freeDeliveryMinXof: cfg.freeDeliveryMinXof,
     slaMinutes: cfg.slaMinutes || 6,
+    weeklyHours: cfg.weeklyHours || null,
+    isWithinSchedule: scheduleStatus.isWithinSchedule,
+    closedBySchedule,
+    todayHoursLabel: scheduleStatus.todayHoursLabel,
+    nextOpenLabel: scheduleStatus.nextOpenLabel,
     isFeatured,
     recommendedVehicle,
   };
@@ -388,7 +535,9 @@ export async function quoteStoreOrder(params: {
     throw new Error(
       enriched.isTemporarilyPaused
         ? 'Esta loja pausou os pedidos temporariamente por alguns minutos.'
-        : 'Esta loja está fechada no momento.'
+        : enriched.closedBySchedule
+          ? `Esta loja está fora do horário de funcionamento${enriched.nextOpenLabel ? ` (${enriched.nextOpenLabel})` : ''}.`
+          : 'Esta loja está fechada no momento.'
     );
   }
   if (!Array.isArray(params.items) || params.items.length === 0) throw new Error('Adicione pelo menos 1 item.');

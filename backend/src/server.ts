@@ -205,11 +205,15 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 
 const staticUploadsMiddleware = express.static(path.join(process.cwd(), 'uploads'));
 app.use('/uploads', (req, res, next) => {
-  console.log(`📸 [FOTO_DEBUG] Acessando arquivo estático: /uploads${req.url}`);
+  if (process.env.DEBUG_LOGS === 'true') {
+    console.log(`📸 [FOTO_DEBUG] Acessando arquivo estático: /uploads${req.url}`);
+  }
   next();
 }, staticUploadsMiddleware);
 app.use('/api/uploads', (req, res, next) => {
-  console.log(`📸 [FOTO_DEBUG] Acessando arquivo estático via /api: /api/uploads${req.url}`);
+  if (process.env.DEBUG_LOGS === 'true') {
+    console.log(`📸 [FOTO_DEBUG] Acessando arquivo estático via /api: /api/uploads${req.url}`);
+  }
   next();
 }, staticUploadsMiddleware);
 
@@ -283,7 +287,9 @@ app.use('/api/', userAccountLimiter);
 app.use('/api/', trackAuthenticatedTesterMiddleware);
 
 app.use((req, _res, next) => {
-  console.log(`📡 [API_DEBUG] [${req.method}] ${req.url} | IP: ${req.ip}`);
+  if (req.url !== '/health' && (process.env.DEBUG_LOGS === 'true' || process.env.NODE_ENV !== 'production')) {
+    console.log(`📡 [API_DEBUG] [${req.method}] ${req.url} | IP: ${req.ip}`);
+  }
   next();
 });
 
@@ -417,7 +423,9 @@ app.get('/api/passengers/drivers/nearby', async (req: Request, res: Response) =>
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
 
-    console.log(`📡 [API_DEBUG] Busca de motoristas próximos em Lat: ${lat}, Lng: ${lng}`);
+    if (process.env.DEBUG_LOGS === 'true' || process.env.NODE_ENV !== 'production') {
+      console.log(`📡 [API_DEBUG] Busca de motoristas próximos em Lat: ${lat}, Lng: ${lng}`);
+    }
 
     if (!isValidCoordinate(lat, lng)) {
       return res.status(400).json({ error: 'Coordenadas geográficas inválidas' });
@@ -1861,7 +1869,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         }).catch(() => null);
       }
 
-      console.log(`📸 [FOTO_DEBUG] Enviando oferta de corrida para novo motorista online - Foto Passageiro: "${pendingRide.passenger?.profilePicture || 'SEM_FOTO'}"`);
+      if (process.env.DEBUG_LOGS === 'true') {
+        console.log(`📸 [FOTO_DEBUG] Enviando oferta de corrida para novo motorista online - Foto Passageiro: "${pendingRide.passenger?.profilePicture || 'SEM_FOTO'}"`);
+      }
       socket.emit('ride:new_request', {
         rideId: pendingRide.id,
         passengerId: pendingRide.passengerId,
@@ -2396,7 +2406,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       const passengerUser = updatedRide.passenger || ride.passenger;
       const driverUser = updatedRide.driver || await prisma.driver.findUnique({ where: { id: driverId } });
 
-      console.log(`📸 [FOTO_DEBUG] AcceptRide - Foto do Motorista: "${driverUser?.profilePicture || 'SEM_FOTO'}" | Passageiro: "${passengerUser?.profilePicture || 'SEM_FOTO'}"`);
+      if (process.env.DEBUG_LOGS === 'true') {
+        console.log(`📸 [FOTO_DEBUG] AcceptRide - Foto do Motorista: "${driverUser?.profilePicture || 'SEM_FOTO'}" | Passageiro: "${passengerUser?.profilePicture || 'SEM_FOTO'}"`);
+      }
        const syncedPrice = Math.round(Number(updatedRide.priceXof || ride.priceXof || 0));
       const syncedDistance = Number(Number(updatedRide.distanceKm || ride.distanceKm || 0).toFixed(2));
       const syncedDuration = Number(updatedRide.durationMin || ride.durationMin || 0);

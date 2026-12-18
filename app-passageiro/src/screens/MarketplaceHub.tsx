@@ -207,6 +207,73 @@ function parseProductOptions(raw: any): Record<string, any> {
   }
 }
 
+function isStoreEffectivelyOpen(st: any): boolean {
+  if (!st) return false;
+  if (st.isDeleted || st.deletionRequest) return false;
+  if (typeof st.effectiveIsOpen === 'boolean') return st.effectiveIsOpen;
+  return st.isOpen !== false && !st.isPaused && !st.isTemporarilyPaused && !st.closedBySchedule;
+}
+
+function getStoreOpenStatusMeta(st: any): {
+  label: string;
+  shortLabel: string;
+  bg: string;
+  border: string;
+  fg: string;
+  hint: string | null;
+} {
+  if (!st || st.isDeleted) {
+    return {
+      label: 'Encerrada',
+      shortLabel: 'Encerrada',
+      bg: '#FEE2E2',
+      border: '#FECACA',
+      fg: '#991B1B',
+      hint: null,
+    };
+  }
+  if (st.isTemporarilyPaused) {
+    return {
+      label: 'Pausada temporariamente',
+      shortLabel: 'Pausada',
+      bg: '#FEF3C7',
+      border: '#FDE68A',
+      fg: '#B45309',
+      hint: 'Esta loja pausou os pedidos por alguns minutos.',
+    };
+  }
+  if (st.closedBySchedule) {
+    return {
+      label: st.nextOpenLabel ? `Fora do horário • ${st.nextOpenLabel}` : 'Fora do horário',
+      shortLabel: 'Fora do horário',
+      bg: '#E0E7FF',
+      border: '#C7D2FE',
+      fg: '#3730A3',
+      hint: st.nextOpenLabel
+        ? `Esta loja está fora do horário de funcionamento (${st.nextOpenLabel}).`
+        : 'Esta loja está fora do horário de funcionamento no momento.',
+    };
+  }
+  if (!isStoreEffectivelyOpen(st)) {
+    return {
+      label: 'Fechada no momento',
+      shortLabel: 'Fechada',
+      bg: '#FEE2E2',
+      border: '#FECACA',
+      fg: '#991B1B',
+      hint: 'Esta loja está fechada no momento e não está aceitando pedidos.',
+    };
+  }
+  return {
+    label: 'Aberta Agora',
+    shortLabel: 'Aberta',
+    bg: '#DCFCE7',
+    border: '#BBF7D0',
+    fg: '#166534',
+    hint: null,
+  };
+}
+
 export function MarketplaceHub() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -680,13 +747,15 @@ export function MarketplaceHub() {
     } else if (quickFilter === 'FAVORITES') {
       list = list.filter((s) => isStoreFavorite(s.id));
     }
-    return list;
+    return [...list].sort(
+      (a, b) => Number(isStoreEffectivelyOpen(b)) - Number(isStoreEffectivelyOpen(a))
+    );
   }, [stores, myOwnedStores, selectedDept, quickFilter, isStoreFavorite]);
 
   const promoDeals = useMemo(() => {
     const deals: Array<{ product: any; store: any; discountPct: number }> = [];
     displayStores.forEach((st: any) => {
-      if (st.isOpen === false || st.isPaused) return;
+      if (!isStoreEffectivelyOpen(st)) return;
       (st.products || []).forEach((p: any) => {
         if (p.isAvailable === false) return;
         const orig = Number(p.priceXof || 0);
@@ -714,10 +783,18 @@ export function MarketplaceHub() {
 
   const storeCategories = useMemo(() => {
     if (!activeStore?.products) return [];
+    const catNameById = new Map<string, string>();
+    if (Array.isArray(activeStore.categories)) {
+      activeStore.categories.forEach((c: any) => {
+        if (c?.id && c?.name) catNameById.set(String(c.id), String(c.name));
+      });
+    }
     const cats = new Set<string>();
     activeStore.products.forEach((p: any) => {
       const opts = parseProductOptions(p.optionsJson);
-      if (opts.category) cats.add(String(opts.category));
+      const linked = p?.categoryId ? catNameById.get(String(p.categoryId)) : undefined;
+      const label = linked || (opts.category ? String(opts.category) : '');
+      if (label) cats.add(label);
     });
     return Array.from(cats);
   }, [activeStore]);
@@ -725,9 +802,17 @@ export function MarketplaceHub() {
   const filteredProducts = useMemo(() => {
     let prods = Array.isArray(activeStore?.products) ? activeStore.products : [];
     if (storeCategoryFilter !== 'ALL') {
+      const catNameById = new Map<string, string>();
+      if (Array.isArray(activeStore?.categories)) {
+        activeStore.categories.forEach((c: any) => {
+          if (c?.id && c?.name) catNameById.set(String(c.id), String(c.name));
+        });
+      }
       prods = prods.filter((p: any) => {
         const opts = parseProductOptions(p.optionsJson);
-        return String(opts.category || '') === storeCategoryFilter;
+        const linked = p?.categoryId ? catNameById.get(String(p.categoryId)) : undefined;
+        const label = linked || String(opts.category || '');
+        return label === storeCategoryFilter;
       });
     }
     if (storeProductSearch.trim()) {
@@ -1465,7 +1550,7 @@ export function MarketplaceHub() {
             {(activeStore.bannerUrl || activeStore.coverUrl) ? (
               <Image
                 source={{ uri: activeStore.bannerUrl || activeStore.coverUrl }}
-                style={{ width: '100%', height: 128, borderRadius: 14, marginBottom: 14 }}
+                style={{ width: '100%', height: 156, borderRadius: 14, marginBottom: 14 }}
                 resizeMode="cover"
               />
             ) : (
@@ -1499,24 +1584,29 @@ export function MarketplaceHub() {
                     <Ionicons name="shield-checkmark" size={12} color="#0038A8" />
                     <Text style={styles.verifiedBadgeText}>Verificada</Text>
                   </View>
-                  <View
-                    style={[
-                      styles.verifiedBadge,
-                      {
-                        backgroundColor: activeStore.isOpen === false || activeStore.isPaused ? '#FEE2E2' : '#DCFCE7',
-                        borderColor: activeStore.isOpen === false || activeStore.isPaused ? '#FECACA' : '#BBF7D0',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.verifiedBadgeText,
-                        { color: activeStore.isOpen === false || activeStore.isPaused ? '#991B1B' : '#166534' },
-                      ]}
-                    >
-                      {activeStore.isOpen === false || activeStore.isPaused ? 'Fechada / Pausada' : 'Aberta Agora'}
-                    </Text>
-                  </View>
+                  {(() => {
+                    const openMeta = getStoreOpenStatusMeta(activeStore);
+                    return (
+                      <View
+                        style={[
+                          styles.verifiedBadge,
+                          {
+                            backgroundColor: openMeta.bg,
+                            borderColor: openMeta.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.verifiedBadgeText,
+                            { color: openMeta.fg },
+                          ]}
+                        >
+                          {openMeta.label}
+                        </Text>
+                      </View>
+                    );
+                  })()}
                 </View>
                 <Text style={styles.storeHeroDesc}>
                   {activeStore.description || 'Atendimento rápido com entrega moto rastreada Nô Bai 245.'}
@@ -1527,7 +1617,59 @@ export function MarketplaceHub() {
                   <Text style={styles.storeMetaPill}>
                     Mín. {Number(activeStore.minOrderXof || 0).toLocaleString()} XOF
                   </Text>
+                  {activeStore.todayHoursLabel && activeStore.todayHoursLabel !== 'Horário flexível' ? (
+                    <Text style={styles.storeMetaPill}>🕒 {activeStore.todayHoursLabel}</Text>
+                  ) : null}
+                  {Number(activeStore.freeDeliveryMinXof || 0) > 0 ? (
+                    <Text style={[styles.storeMetaPill, { backgroundColor: '#FEFCE8', color: '#A16207' }]}>
+                      🛵 Grátis +{Number(activeStore.freeDeliveryMinXof).toLocaleString()} XOF
+                    </Text>
+                  ) : null}
                 </View>
+                {(activeStore.acceptsCash !== false || activeStore.acceptsOrangeMoney !== false || activeStore.acceptsMtnMomo) && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    {activeStore.acceptsCash !== false && (
+                      <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#047857' }}>Dinheiro</Text>
+                      </View>
+                    )}
+                    {activeStore.acceptsOrangeMoney !== false && (
+                      <View style={{ backgroundColor: '#FFF7ED', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#C2410C' }}>Orange Money</Text>
+                      </View>
+                    )}
+                    {Boolean(activeStore.acceptsMtnMomo) && (
+                      <View style={{ backgroundColor: '#FEFCE8', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#A16207' }}>MTN MoMo</Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+                {(() => {
+                  const openMeta = getStoreOpenStatusMeta(activeStore);
+                  if (!openMeta.hint) return null;
+                  return (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginTop: 8,
+                        backgroundColor: openMeta.bg,
+                        borderColor: openMeta.border,
+                        borderWidth: 1,
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Ionicons name="time-outline" size={14} color={openMeta.fg} />
+                      <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: openMeta.fg }}>
+                        {openMeta.hint}
+                      </Text>
+                    </View>
+                  );
+                })()}
               </View>
 
               <TouchableOpacity
@@ -2028,12 +2170,22 @@ export function MarketplaceHub() {
               {displayStores.map((st: any) => {
                 const deptInfo = DEPARTMENTS.find((d) => d.id === st.vertical) || DEPARTMENTS[0];
                 const fav = isStoreFavorite(st.id);
+                const openMeta = getStoreOpenStatusMeta(st);
+                const isOpenNow = isStoreEffectivelyOpen(st);
+                const hasBanner = Boolean(st.bannerUrl || st.coverUrl);
                 return (
                   <TouchableOpacity
                     key={st.id}
-                    style={styles.storeCard}
+                    style={[styles.storeCard, !isOpenNow && { opacity: 0.88 }]}
                     onPress={() => openStore(st)}
                   >
+                    {hasBanner && (
+                      <Image
+                        source={{ uri: st.bannerUrl || st.coverUrl }}
+                        style={{ width: '100%', height: 92, borderRadius: 12, marginBottom: 10 }}
+                        resizeMode="cover"
+                      />
+                    )}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       {st.logoUrl ? (
                         <Image source={{ uri: st.logoUrl }} style={styles.storeLogo} />
@@ -2050,21 +2202,18 @@ export function MarketplaceHub() {
                               {deptInfo.label}
                             </Text>
                           </View>
-                          <View
-                            style={[
-                              styles.deptTag,
-                              { backgroundColor: st.isOpen === false || st.isPaused ? '#FEE2E2' : '#DCFCE7' },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.deptTagText,
-                                { color: st.isOpen === false || st.isPaused ? '#991B1B' : '#166534' },
-                              ]}
-                            >
-                              {st.isOpen === false || st.isPaused ? 'Fechada' : 'Aberta'}
+                          <View style={[styles.deptTag, { backgroundColor: openMeta.bg }]}>
+                            <Text style={[styles.deptTagText, { color: openMeta.fg }]}>
+                              {openMeta.shortLabel}
                             </Text>
                           </View>
+                          {Number(st.freeDeliveryMinXof || 0) > 0 && (
+                            <View style={[styles.deptTag, { backgroundColor: '#FEFCE8' }]}>
+                              <Text style={[styles.deptTagText, { color: '#A16207' }]}>
+                                Frete grátis +{Number(st.freeDeliveryMinXof).toLocaleString()} XOF
+                              </Text>
+                            </View>
+                          )}
                           {st.isApproved === false && (
                             <View style={styles.pendingTag}>
                               <Text style={styles.pendingTagText}>Sua Loja (Em Aprovação)</Text>
@@ -2080,6 +2229,11 @@ export function MarketplaceHub() {
                           <Text style={styles.storeStat}>
                             • Mín. {Number(st.minOrderXof || 0).toLocaleString()} XOF
                           </Text>
+                          {st.closedBySchedule && st.nextOpenLabel ? (
+                            <Text style={[styles.storeStat, { color: '#3730A3', fontWeight: '700' }]}>
+                              • {st.nextOpenLabel}
+                            </Text>
+                          ) : null}
                         </View>
                       </View>
 

@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import { Router, Request, Response } from 'express';
 import { Prisma, StoreVertical, MobileMoneyProvider } from '@prisma/client';
 import multer from 'multer';
@@ -14,7 +15,9 @@ import {
   cancelStoreOrderWithRules,
   completeStoreOrderDeliveryWithPin,
   buildStoreWhatsappNotification,
+  enrichProductWithMeta,
   enrichStoreWithMeta,
+  normalizeWeeklyHours,
   serializeStoreOperationalConfig,
   enforceStoreOrderSlaTimeouts,
   attachOrdersMetadata,
@@ -64,7 +67,7 @@ const storage = multer.diskStorage({
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '.jpg').toLowerCase() || '.jpg';
     const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-    cb(null, `mkt_${Date.now()}_${Math.round(Math.random() * 1e6)}${safeExt}`);
+    cb(null, `mkt_${Date.now()}_${crypto.randomBytes(12).toString('hex')}${safeExt}`);
   },
 });
 
@@ -377,6 +380,11 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
       deliveryRadiusKm,
       prepTimeMinutes,
       acceptsCash,
+      acceptsOrangeMoney,
+      acceptsMtnMomo,
+      weeklyHours,
+      freeDeliveryMinXof,
+      slaMinutes,
       brandId,
       acceptedTerms,
     } = req.body;
@@ -396,6 +404,26 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
       return res.status(400).json({ success: false, error: 'Limite máximo de 3 estabelecimentos ativos por conta atingido.' });
     }
     await assertUniqueStoreName(cleanName);
+    const parsedLat = latitude !== undefined && latitude !== null && latitude !== '' ? Number(latitude) : NaN;
+    const parsedLng = longitude !== undefined && longitude !== null && longitude !== '' ? Number(longitude) : NaN;
+    const safeLat = Number.isFinite(parsedLat) && parsedLat >= -90 && parsedLat <= 90 ? parsedLat : 11.8636;
+    const safeLng = Number.isFinite(parsedLng) && parsedLng >= -180 && parsedLng <= 180 ? parsedLng : -15.5977;
+    let finalCash = acceptsCash !== false;
+    const finalOrange = acceptsOrangeMoney !== false;
+    const finalMtn = Boolean(acceptsMtnMomo);
+    if (!finalCash && !finalOrange && !finalMtn) finalCash = true;
+    const safePayoutProvider: MobileMoneyProvider = payoutProvider === 'MTN_MOMO' ? 'MTN_MOMO' : 'ORANGE_MONEY';
+    const normalizedHours = normalizeWeeklyHours(weeklyHours);
+    const initialOpenHoursJson =
+      normalizedHours || freeDeliveryMinXof !== undefined || slaMinutes !== undefined
+        ? serializeStoreOperationalConfig(null, {
+            ...(normalizedHours ? { weeklyHours: normalizedHours } : {}),
+            ...(freeDeliveryMinXof !== undefined
+              ? { freeDeliveryMinXof: Number(freeDeliveryMinXof) > 0 ? Number(freeDeliveryMinXof) : null }
+              : {}),
+            ...(slaMinutes !== undefined ? { slaMinutes: Math.max(3, Math.min(20, Number(slaMinutes) || 6)) } : {}),
+          })
+        : null;
     const store = await prisma.store.create({
       data: {
         ownerPassengerId,
@@ -411,19 +439,20 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
         bannerUrl: bannerUrl || null,
         address: cleanAddress,
         neighborhood: neighborhood || 'Bissau',
-        latitude: typeof latitude === 'number' ? latitude : 11.8636,
-        longitude: typeof longitude === 'number' ? longitude : -15.5977,
+        latitude: safeLat,
+        longitude: safeLng,
         isApproved: false,
         isOpen: true,
-        acceptsCash: acceptsCash !== false,
-        acceptsOrangeMoney: true,
-        acceptsMtnMomo: false,
-        payoutProvider: (payoutProvider as MobileMoneyProvider) || 'ORANGE_MONEY',
+        acceptsCash: finalCash,
+        acceptsOrangeMoney: finalOrange,
+        acceptsMtnMomo: finalMtn,
+        payoutProvider: safePayoutProvider,
         payoutPhone: formatPhoneNumber(payoutPhone || whatsappPhone || passenger.phone),
-        payoutAccountName: payoutAccountName || passenger.fullName,
-        minOrderXof: new Prisma.Decimal(Number(minOrderXof) || 1000),
-        deliveryRadiusKm: Number(deliveryRadiusKm) || 12,
-        prepTimeMinutes: Number(prepTimeMinutes) || 25,
+        payoutAccountName: payoutAccountName ? String(payoutAccountName).trim().slice(0, 120) : passenger.fullName,
+        minOrderXof: new Prisma.Decimal(Math.max(0, Number(minOrderXof) || 1000)),
+        deliveryRadiusKm: Math.max(1, Math.min(50, Number(deliveryRadiusKm) || 12)),
+        prepTimeMinutes: Math.max(5, Math.min(240, Number(prepTimeMinutes) || 25)),
+        openHoursJson: initialOpenHoursJson,
         categories: {
           create: [
             { name: 'Destaques', sortOrder: 0 },
@@ -431,13 +460,13 @@ marketplaceRoutes.post('/merchant/register', authenticate, async (req: Request, 
           ],
         },
       },
-      include: { categories: true },
+      include: { categories: true, products: true, _count: { select: { orders: true } } },
     });
     res.status(201).json({
       success: true,
       requiresApproval: true,
       message: 'Cadastro enviado! Sua loja passará pela aprovação administrativa antes de aparecer para os clientes.',
-      store,
+      store: enrichStoreWithMeta(store),
     });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message });
@@ -477,48 +506,178 @@ marketplaceRoutes.patch('/merchant/stores/:storeId', authenticate, async (req: R
     }
     const {
       name,
+      vertical,
       description,
       logoUrl,
       bannerUrl,
       address,
       neighborhood,
+      latitude,
+      longitude,
+      deliveryRadiusKm,
       isOpen,
       acceptsCash,
+      acceptsOrangeMoney,
+      acceptsMtnMomo,
       whatsappPhone,
       payoutProvider,
       payoutPhone,
+      payoutAccountName,
       minOrderXof,
       prepTimeMinutes,
       freeDeliveryMinXof,
       slaMinutes,
+      weeklyHours,
     } = req.body;
-    const updatedOpenHoursJson = (freeDeliveryMinXof !== undefined || slaMinutes !== undefined)
+
+    const allowedVerticals = ['RESTAURANT', 'GROCERY', 'PHARMACY', 'ELECTRONICS', 'COSMETICS', 'FASHION', 'GENERAL'];
+    const safeVertical = vertical !== undefined && allowedVerticals.includes(String(vertical))
+      ? (vertical as StoreVertical)
+      : undefined;
+
+    const nextCash = typeof acceptsCash === 'boolean' ? acceptsCash : existing.acceptsCash;
+    const nextOrange = typeof acceptsOrangeMoney === 'boolean' ? acceptsOrangeMoney : existing.acceptsOrangeMoney;
+    const nextMtn = typeof acceptsMtnMomo === 'boolean' ? acceptsMtnMomo : existing.acceptsMtnMomo;
+    if (!nextCash && !nextOrange && !nextMtn) {
+      return res.status(400).json({ success: false, error: 'Ative pelo menos uma forma de pagamento.' });
+    }
+
+    const parsedLat = latitude !== undefined && latitude !== null && latitude !== '' ? Number(latitude) : NaN;
+    const parsedLng = longitude !== undefined && longitude !== null && longitude !== '' ? Number(longitude) : NaN;
+    const safeLat = Number.isFinite(parsedLat) && parsedLat >= -90 && parsedLat <= 90 ? parsedLat : undefined;
+    const safeLng = Number.isFinite(parsedLng) && parsedLng >= -180 && parsedLng <= 180 ? parsedLng : undefined;
+
+    const normalizedHours = weeklyHours !== undefined ? normalizeWeeklyHours(weeklyHours) : undefined;
+    const shouldTouchOpenHours =
+      freeDeliveryMinXof !== undefined ||
+      slaMinutes !== undefined ||
+      normalizedHours !== undefined ||
+      (typeof isOpen === 'boolean' && isOpen);
+    const nextOpenHoursJson = shouldTouchOpenHours
       ? serializeStoreOperationalConfig(existing.openHoursJson, {
-          ...(freeDeliveryMinXof !== undefined ? { freeDeliveryMinXof: Number(freeDeliveryMinXof) > 0 ? Number(freeDeliveryMinXof) : null } : {}),
-          ...(slaMinutes !== undefined ? { slaMinutes: Number(slaMinutes) || 6 } : {}),
+          ...(freeDeliveryMinXof !== undefined
+            ? { freeDeliveryMinXof: Number(freeDeliveryMinXof) > 0 ? Number(freeDeliveryMinXof) : null }
+            : {}),
+          ...(slaMinutes !== undefined ? { slaMinutes: Math.max(3, Math.min(20, Number(slaMinutes) || 6)) } : {}),
+          ...(normalizedHours !== undefined ? { weeklyHours: normalizedHours } : {}),
+          ...(typeof isOpen === 'boolean' && isOpen ? { pausedUntil: null } : {}),
         })
       : undefined;
+
+    const safePayoutProvider: MobileMoneyProvider | undefined =
+      payoutProvider === 'MTN_MOMO'
+        ? 'MTN_MOMO'
+        : payoutProvider === 'ORANGE_MONEY'
+          ? 'ORANGE_MONEY'
+          : undefined;
+
     const store = await prisma.store.update({
       where: { id: storeId },
       data: {
         ...(name !== undefined ? { name, slug: slugifyText(String(name)) } : {}),
-        ...(description !== undefined ? { description } : {}),
-        ...(logoUrl !== undefined ? { logoUrl } : {}),
-        ...(bannerUrl !== undefined ? { bannerUrl } : {}),
-        ...(address !== undefined ? { address } : {}),
-        ...(neighborhood !== undefined ? { neighborhood } : {}),
+        ...(safeVertical !== undefined ? { vertical: safeVertical } : {}),
+        ...(description !== undefined ? { description: description ? String(description).trim().slice(0, 500) : null } : {}),
+        ...(logoUrl !== undefined ? { logoUrl: logoUrl || null } : {}),
+        ...(bannerUrl !== undefined ? { bannerUrl: bannerUrl || null } : {}),
+        ...(address !== undefined ? { address: String(address).trim() } : {}),
+        ...(neighborhood !== undefined ? { neighborhood: String(neighborhood).trim() || 'Bissau' } : {}),
+        ...(safeLat !== undefined ? { latitude: safeLat } : {}),
+        ...(safeLng !== undefined ? { longitude: safeLng } : {}),
+        ...(deliveryRadiusKm !== undefined
+          ? { deliveryRadiusKm: Math.max(1, Math.min(50, Number(deliveryRadiusKm) || 12)) }
+          : {}),
         ...(typeof isOpen === 'boolean' ? { isOpen } : {}),
         ...(typeof acceptsCash === 'boolean' ? { acceptsCash } : {}),
+        ...(typeof acceptsOrangeMoney === 'boolean' ? { acceptsOrangeMoney } : {}),
+        ...(typeof acceptsMtnMomo === 'boolean' ? { acceptsMtnMomo } : {}),
         ...(whatsappPhone ? { whatsappPhone: formatPhoneNumber(whatsappPhone) } : {}),
-        ...(payoutProvider ? { payoutProvider } : {}),
+        ...(safePayoutProvider ? { payoutProvider: safePayoutProvider } : {}),
         ...(payoutPhone ? { payoutPhone: formatPhoneNumber(payoutPhone) } : {}),
-        ...(minOrderXof !== undefined ? { minOrderXof: new Prisma.Decimal(Number(minOrderXof)) } : {}),
-        ...(prepTimeMinutes !== undefined ? { prepTimeMinutes: Number(prepTimeMinutes) } : {}),
-        ...(updatedOpenHoursJson !== undefined ? { openHoursJson: updatedOpenHoursJson } : {}),
-        ...(typeof isOpen === 'boolean' && isOpen ? { openHoursJson: serializeStoreOperationalConfig(updatedOpenHoursJson ?? existing.openHoursJson, { pausedUntil: null }) } : {}),
+        ...(payoutAccountName !== undefined
+          ? { payoutAccountName: payoutAccountName ? String(payoutAccountName).trim().slice(0, 120) : null }
+          : {}),
+        ...(minOrderXof !== undefined ? { minOrderXof: new Prisma.Decimal(Math.max(0, Number(minOrderXof) || 0)) } : {}),
+        ...(prepTimeMinutes !== undefined
+          ? { prepTimeMinutes: Math.max(5, Math.min(240, Number(prepTimeMinutes) || 25)) }
+          : {}),
+        ...(nextOpenHoursJson !== undefined ? { openHoursJson: nextOpenHoursJson } : {}),
+      },
+      include: {
+        brand: true,
+        categories: { orderBy: { sortOrder: 'asc' } },
+        products: { orderBy: { createdAt: 'desc' } },
+        _count: { select: { orders: true } },
       },
     });
-    res.json({ success: true, store });
+    res.json({ success: true, store: enrichStoreWithMeta(store) });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message });
+  }
+});
+
+// ================= CRUD DE CATEGORIAS DO CARDAPIO / CATALOGO =================
+marketplaceRoutes.post('/merchant/stores/:storeId/categories', authenticate, async (req: Request, res: Response) => {
+  try {
+    const storeId = String(req.params.storeId);
+    const existing = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    if (!existing) return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    const cleanName = String(req.body?.name || '').trim().slice(0, 60);
+    if (cleanName.length < 2) {
+      return res.status(400).json({ success: false, error: 'Nome da categoria deve ter pelo menos 2 caracteres.' });
+    }
+    const existingCats = await prisma.storeCategory.findMany({ where: { storeId } });
+    if (existingCats.some((c) => c.name.trim().toLowerCase() === cleanName.toLowerCase())) {
+      return res.status(400).json({ success: false, error: 'Já existe uma categoria com esse nome.' });
+    }
+    const maxSort = existingCats.reduce((acc, c) => Math.max(acc, c.sortOrder || 0), 0);
+    const category = await prisma.storeCategory.create({
+      data: {
+        storeId,
+        name: cleanName,
+        sortOrder: req.body?.sortOrder !== undefined ? Number(req.body.sortOrder) : maxSort + 1,
+        isActive: true,
+      },
+    });
+    res.status(201).json({ success: true, category });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message });
+  }
+});
+
+marketplaceRoutes.patch('/merchant/categories/:categoryId', authenticate, async (req: Request, res: Response) => {
+  try {
+    const categoryId = String(req.params.categoryId);
+    const cat = await prisma.storeCategory.findUnique({ where: { id: categoryId }, include: { store: true } });
+    if (!cat || cat.store.ownerPassengerId !== getUserId(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    }
+    const cleanName = req.body?.name !== undefined ? String(req.body.name || '').trim().slice(0, 60) : undefined;
+    if (cleanName !== undefined && cleanName.length < 2) {
+      return res.status(400).json({ success: false, error: 'Nome inválido.' });
+    }
+    const category = await prisma.storeCategory.update({
+      where: { id: categoryId },
+      data: {
+        ...(cleanName !== undefined ? { name: cleanName } : {}),
+        ...(req.body?.sortOrder !== undefined ? { sortOrder: Number(req.body.sortOrder) || 0 } : {}),
+        ...(typeof req.body?.isActive === 'boolean' ? { isActive: req.body.isActive } : {}),
+      },
+    });
+    res.json({ success: true, category });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message });
+  }
+});
+
+marketplaceRoutes.delete('/merchant/categories/:categoryId', authenticate, async (req: Request, res: Response) => {
+  try {
+    const categoryId = String(req.params.categoryId);
+    const cat = await prisma.storeCategory.findUnique({ where: { id: categoryId }, include: { store: true } });
+    if (!cat || cat.store.ownerPassengerId !== getUserId(req)) {
+      return res.status(403).json({ success: false, error: 'Acesso negado.' });
+    }
+    await prisma.storeCategory.delete({ where: { id: categoryId } });
+    res.json({ success: true });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message });
   }
@@ -537,35 +696,46 @@ marketplaceRoutes.post('/merchant/stores/:storeId/products', authenticate, async
       promoPriceXof,
       imageUrl,
       isPerishable,
+      isAvailable,
       stockQuantity,
       prepTimeMinutes,
       optionsJson,
     } = req.body;
-    if (!name || !priceXof || Number(priceXof) <= 0) {
+    const numericPrice = Number(priceXof);
+    const numericPromo = promoPriceXof !== undefined && promoPriceXof !== null && promoPriceXof !== '' ? Number(promoPriceXof) : null;
+    if (!name || !Number.isFinite(numericPrice) || numericPrice <= 0) {
       return res.status(400).json({ success: false, error: 'Informe nome e preço válido.' });
+    }
+    if (numericPromo !== null && (!Number.isFinite(numericPromo) || numericPromo <= 0 || numericPromo >= numericPrice)) {
+      return res.status(400).json({ success: false, error: 'O preço promocional deve ser menor que o preço normal.' });
+    }
+    if (categoryId) {
+      const cat = await prisma.storeCategory.findFirst({ where: { id: String(categoryId), storeId } });
+      if (!cat) return res.status(400).json({ success: false, error: 'Categoria inválida para esta loja.' });
     }
     const product = await prisma.storeProduct.create({
       data: {
         storeId,
         categoryId: categoryId || null,
-        name: String(name).trim(),
-        description: description || null,
-        priceXof: new Prisma.Decimal(Number(priceXof)),
-        promoPriceXof: promoPriceXof ? new Prisma.Decimal(Number(promoPriceXof)) : null,
+        name: String(name).trim().slice(0, 140),
+        description: description ? String(description).trim() : null,
+        priceXof: new Prisma.Decimal(numericPrice),
+        promoPriceXof: numericPromo !== null ? new Prisma.Decimal(numericPromo) : null,
         imageUrl: imageUrl || null,
         isPerishable:
           typeof isPerishable === 'boolean'
             ? isPerishable
             : ['RESTAURANT', 'GROCERY'].includes(existing.vertical),
+        isAvailable: typeof isAvailable === 'boolean' ? isAvailable : true,
         stockQuantity:
           stockQuantity !== undefined && stockQuantity !== null && stockQuantity !== ''
-            ? Number(stockQuantity)
+            ? Math.max(0, Math.floor(Number(stockQuantity)))
             : null,
-        prepTimeMinutes: Number(prepTimeMinutes) || 15,
+        prepTimeMinutes: Math.max(1, Math.min(240, Number(prepTimeMinutes) || 15)),
         optionsJson: optionsJson || null,
       },
     });
-    res.status(201).json({ success: true, product });
+    res.status(201).json({ success: true, product: enrichProductWithMeta(product) });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message });
   }
@@ -578,21 +748,60 @@ marketplaceRoutes.patch('/merchant/products/:productId', authenticate, async (re
     if (!prod || prod.store.ownerPassengerId !== getUserId(req)) {
       return res.status(403).json({ success: false, error: 'Acesso negado.' });
     }
-    const { name, description, priceXof, promoPriceXof, imageUrl, isAvailable, stockQuantity, optionsJson } = req.body;
+    const {
+      categoryId,
+      name,
+      description,
+      priceXof,
+      promoPriceXof,
+      imageUrl,
+      isAvailable,
+      isPerishable,
+      stockQuantity,
+      prepTimeMinutes,
+      optionsJson,
+    } = req.body;
+    const effectivePrice = priceXof !== undefined ? Number(priceXof) : Number(prod.priceXof);
+    if (priceXof !== undefined && (!Number.isFinite(effectivePrice) || effectivePrice <= 0)) {
+      return res.status(400).json({ success: false, error: 'Preço inválido.' });
+    }
+    const parsedPromo =
+      promoPriceXof === undefined
+        ? undefined
+        : promoPriceXof === null || promoPriceXof === '' || Number(promoPriceXof) <= 0
+          ? null
+          : Number(promoPriceXof);
+    if (parsedPromo !== undefined && parsedPromo !== null && parsedPromo >= effectivePrice) {
+      return res.status(400).json({ success: false, error: 'O preço promocional deve ser menor que o preço normal.' });
+    }
+    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
+      const cat = await prisma.storeCategory.findFirst({ where: { id: String(categoryId), storeId: prod.storeId } });
+      if (!cat) return res.status(400).json({ success: false, error: 'Categoria inválida para esta loja.' });
+    }
     const product = await prisma.storeProduct.update({
       where: { id: productId },
       data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(description !== undefined ? { description } : {}),
-        ...(priceXof !== undefined ? { priceXof: new Prisma.Decimal(Number(priceXof)) } : {}),
-        ...(promoPriceXof !== undefined ? { promoPriceXof: promoPriceXof ? new Prisma.Decimal(Number(promoPriceXof)) : null } : {}),
-        ...(imageUrl !== undefined ? { imageUrl } : {}),
+        ...(categoryId !== undefined ? { categoryId: categoryId ? String(categoryId) : null } : {}),
+        ...(name !== undefined ? { name: String(name).trim().slice(0, 140) } : {}),
+        ...(description !== undefined ? { description: description ? String(description).trim() : null } : {}),
+        ...(priceXof !== undefined ? { priceXof: new Prisma.Decimal(effectivePrice) } : {}),
+        ...(parsedPromo !== undefined ? { promoPriceXof: parsedPromo === null ? null : new Prisma.Decimal(parsedPromo) } : {}),
+        ...(imageUrl !== undefined ? { imageUrl: imageUrl || null } : {}),
         ...(typeof isAvailable === 'boolean' ? { isAvailable } : {}),
-        ...(stockQuantity !== undefined ? { stockQuantity: stockQuantity === null ? null : Number(stockQuantity) } : {}),
+        ...(typeof isPerishable === 'boolean' ? { isPerishable } : {}),
+        ...(prepTimeMinutes !== undefined ? { prepTimeMinutes: Math.max(1, Math.min(240, Number(prepTimeMinutes) || 15)) } : {}),
+        ...(stockQuantity !== undefined
+          ? {
+              stockQuantity:
+                stockQuantity === null || stockQuantity === ''
+                  ? null
+                  : Math.max(0, Math.floor(Number(stockQuantity))),
+            }
+          : {}),
         ...(optionsJson !== undefined ? { optionsJson } : {}),
       },
     });
-    res.json({ success: true, product });
+    res.json({ success: true, product: enrichProductWithMeta(product) });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message });
   }
@@ -710,27 +919,62 @@ marketplaceRoutes.post('/merchant/orders/:orderId/cancel', authenticate, async (
 marketplaceRoutes.post('/merchant/stores/:storeId/payouts', authenticate, async (req: Request, res: Response) => {
   try {
     const storeId = String(req.params.storeId);
-    const store = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: getUserId(req) } });
+    const userId = getUserId(req);
+    const store = await prisma.store.findFirst({ where: { id: storeId, ownerPassengerId: userId } });
     if (!store) return res.status(403).json({ success: false, error: 'Acesso negado.' });
-    const amount = Number(req.body?.amountXof || store.walletBalanceXof);
-    if (amount < 1000 || amount > Number(store.walletBalanceXof)) {
-      return res.status(400).json({ success: false, error: 'Saldo insuficiente.' });
+
+    const destPhone = String(store.payoutPhone || '').trim();
+    if (destPhone.replace(/\D/g, '').length < 7) {
+      return res.status(400).json({
+        success: false,
+        error: 'Configure um telefone de repasse válido em Minha Loja antes de sacar.',
+      });
     }
-    const [payout] = await prisma.$transaction([
-      prisma.storePayout.create({
+
+    const rawAmount = req.body?.amountXof;
+    const parsedAmount =
+      rawAmount === undefined
+        ? Math.floor(Number(store.walletBalanceXof))
+        : rawAmount === null || rawAmount === ''
+          ? NaN
+          : Math.floor(Number(rawAmount));
+
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 1000) {
+      return res.status(400).json({ success: false, error: 'Valor mínimo para saque é 1.000 XOF.' });
+    }
+
+    const amountDec = new Prisma.Decimal(parsedAmount);
+    const payout = await prisma.$transaction(async (tx) => {
+      const debited = await tx.store.updateMany({
+        where: {
+          id: storeId,
+          ownerPassengerId: userId,
+          walletBalanceXof: { gte: amountDec },
+        },
+        data: {
+          walletBalanceXof: { decrement: amountDec },
+        },
+      });
+      if (debited.count !== 1) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+      return tx.storePayout.create({
         data: {
           storeId,
-          amountXof: new Prisma.Decimal(amount),
+          amountXof: amountDec,
           provider: store.payoutProvider,
-          destinationPhone: store.payoutPhone,
+          destinationPhone: destPhone,
           status: 'PROCESSING',
-          reference: `PAYOUT-${Date.now()}`,
+          reference: `PAYOUT-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
         },
-      }),
-      prisma.store.update({ where: { id: storeId }, data: { walletBalanceXof: { decrement: new Prisma.Decimal(amount) } } }),
-    ]);
+      });
+    });
+
     res.status(201).json({ success: true, payout });
   } catch (err: any) {
+    if (err?.message === 'INSUFFICIENT_BALANCE') {
+      return res.status(400).json({ success: false, error: 'Saldo insuficiente.' });
+    }
     res.status(400).json({ success: false, error: err?.message });
   }
 });
