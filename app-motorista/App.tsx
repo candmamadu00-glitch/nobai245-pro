@@ -24,6 +24,7 @@ import { Wallet } from './src/screens/Wallet';
 import { SafetyCenter } from './src/screens/SafetyCenter';
 import { StoreDeliveries } from './src/screens/StoreDeliveries';
 import { Notifications as NotificationsScreen } from './src/screens/Notifications';
+import { RentalsDriver } from './src/screens/RentalsDriver';
 import { ForgotPassword } from './src/screens/ForgotPassword';
 // 📍 IMPORTAÇÃO DA TELA DE MAPEAMENTO DE BAIRROS
 import CollectorScreen from './src/screens/CollectorScreen';
@@ -218,6 +219,7 @@ function AppContent() {
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="StoreDeliveries" component={StoreDeliveries} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="RentalsDriver" component={RentalsDriver} />
           {/* 📍 ROTA PARA CADASTRO DE BAIRROS E PONTOS EM CAMPO */}
           <Stack.Screen name="Collector" component={CollectorScreen} />
         </>

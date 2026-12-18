@@ -30,4 +30,4 @@ web-admin/dist/
 # Backups locais
 _backups/
 _backup*/
-
+!backend/prisma/migrations/**/*.sql

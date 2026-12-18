@@ -36,6 +36,7 @@ import { HelpCenter } from './src/screens/HelpCenter';
 import { MapScreen } from './src/screens/MapScreen';
 import { MarketplaceHub } from './src/screens/MarketplaceHub';
 import { Notifications as NotificationsScreen } from './src/screens/Notifications';
+import { RentalsPassenger } from './src/screens/RentalsPassenger';
 import { MerchantPortal } from './src/screens/MerchantPortal';
 import './src/services/i18n';
 
@@ -246,6 +247,7 @@ function Rotas() {
           <Stack.Screen name="SafetyCenter" component={SafetyCenter} />
           <Stack.Screen name="HelpCenter" component={HelpCenter} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="RentalsPassenger" component={RentalsPassenger} />
           <Stack.Screen name="MarketplaceHub" component={MarketplaceHub} />
           {!isMerchantSubdomain && <Stack.Screen name="MerchantPortal" component={MerchantPortal} options={{ title: 'Nô Bai Lojas — Portal do Parceiro' }} />}
         </Stack.Group>

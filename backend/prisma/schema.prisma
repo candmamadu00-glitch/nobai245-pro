@@ -321,6 +321,15 @@ model Driver {
   @@index([phone])
   @@index([orangeNumber])
   @@index([mtnNumber])
+  vehicleBodyStyle     String?              @db.VarChar(30)
+  vehicleModel         String?              @db.VarChar(80)
+  vehicleYear          Int?
+  hasAirConditioning   Boolean              @default(false)
+  availableForRental   Boolean              @default(false)
+  rentalScope          String               @default("BOTH") @db.VarChar(20)
+  rentalFuelPolicy     String               @default("CLIENT") @db.VarChar(20)
+  rentalVehicles       RentalVehicle[]
+
   @@index([deletedAt])
   fleetPartnerLink     FleetPartnerDriver?
 }
@@ -1271,4 +1280,141 @@ model BroadcastRecipient {
   @@unique([messageId, userType, userId])
   @@index([userType, userId, readAt])
   @@index([userType, userId, createdAt])
+}
+
+// ==========================================
+// 🚘 CATÁLOGO 3D & ALUGUEL COM NEGOCIAÇÃO
+// ==========================================
+
+model VehicleCatalogModel {
+  id                    String   @id @default(uuid()) @db.Uuid
+  brand                 String   @db.VarChar(50)
+  model                 String   @db.VarChar(80)
+  bodyStyle             String   @db.VarChar(30)
+  legacyVehicleType     String   @default("PARTICULAR") @db.VarChar(30)
+  defaultSeats          Int      @default(4)
+  defaultAirConditioned Boolean  @default(false)
+  sortOrder             Int      @default(100)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([brand, model])
+  @@index([bodyStyle, isActive])
+}
+
+model RentalConfig {
+  id                       String   @id @default("nobai245-rental-config") @db.VarChar(50)
+  bissauDailyPriceXof      Int      @default(50000)
+  regionsDailyPriceXof     Int      @default(75000)
+  minOfferPercent          Int      @default(80)
+  maxOfferPercent          Int      @default(150)
+  commissionPercent        Int      @default(10)
+  maxNegotiationRounds     Int      @default(3)
+  offerExpiryMinutes       Int      @default(60)
+  defaultFuelPolicy        String   @default("CLIENT") @db.VarChar(20)
+  allowCustomCategoryPrice Boolean  @default(true)
+  categoryPricesJson       Json?
+  updatedAt                DateTime @updatedAt
+}
+
+model RentalVehicle {
+  id                 String   @id @default(uuid()) @db.Uuid
+  driverId           String   @db.Uuid
+  category           String   @default("PARTICULAR") @db.VarChar(30)
+  bodyStyle          String   @default("SEDAN") @db.VarChar(30)
+  brand              String   @db.VarChar(50)
+  model              String   @db.VarChar(80)
+  year               Int?
+  plate              String   @unique @db.VarChar(20)
+  color              String   @db.VarChar(30)
+  seats              Int      @default(4)
+  hasAirConditioning Boolean  @default(false)
+  withDriver         Boolean  @default(true)
+  rentalScope        String   @default("BOTH") @db.VarChar(20)
+  fuelPolicy         String   @default("CLIENT") @db.VarChar(20)
+  customBissauPrice  Int?
+  customRegionsPrice Int?
+  isPrimary          Boolean  @default(false)
+  isAvailable        Boolean  @default(true)
+  approvalStatus     String   @default("PENDING") @db.VarChar(20)
+  notes              String?  @db.VarChar(300)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  driver             Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId])
+  @@index([approvalStatus, isAvailable, bodyStyle])
+}
+
+model RentalRequest {
+  id                   String        @id @default(uuid()) @db.Uuid
+  code                 String        @unique @db.VarChar(20)
+  passengerId          String        @db.Uuid
+  requestMode          String        @default("OPEN") @db.VarChar(16)
+  targetVehicleId      String?       @db.Uuid
+  targetDriverId       String?       @db.Uuid
+  acceptedDriverId     String?       @db.Uuid
+  acceptedVehicleId    String?       @db.Uuid
+  desiredBodyStyle     String        @db.VarChar(30)
+  minSeats             Int           @default(4)
+  needsAirConditioning Boolean       @default(false)
+  scope                String        @db.VarChar(20)
+  regionName           String        @db.VarChar(80)
+  pickupAddress        String        @db.VarChar(220)
+  startDate            DateTime
+  days                 Int           @default(1)
+  fuelPolicy           String        @default("CLIENT") @db.VarChar(20)
+  withDriver           Boolean       @default(true)
+  notes                String?       @db.VarChar(400)
+  referenceDailyXof    Int
+  referenceTotalXof    Int
+  minAllowedTotalXof   Int
+  initialOfferXof      Int
+  currentOfferXof      Int
+  currentTurn          String        @default("DRIVER") @db.VarChar(16)
+  lastOfferBy          String        @default("PASSENGER") @db.VarChar(16)
+  lastOfferDriverId    String?       @db.Uuid
+  roundsUsed           Int           @default(1)
+  maxRounds            Int           @default(3)
+  finalPriceXof        Int?
+  commissionPercent    Int           @default(10)
+  commissionAmountXof  Int?
+  driverNetAmountXof   Int?
+  status               String        @default("OPEN") @db.VarChar(24)
+  expiresAt            DateTime
+  acceptedAt           DateTime?
+  completedAt          DateTime?
+  cancelledAt          DateTime?
+  cancelReason         String?       @db.VarChar(240)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  offers               RentalOffer[]
+
+  @@index([passengerId, status, createdAt])
+  @@index([status, desiredBodyStyle, scope])
+  @@index([targetDriverId, status])
+  @@index([acceptedDriverId, status])
+}
+
+model RentalOffer {
+  id          String        @id @default(uuid()) @db.Uuid
+  requestId   String        @db.Uuid
+  senderType  String        @db.VarChar(16)
+  senderId    String        @db.Uuid
+  driverId    String?       @db.Uuid
+  vehicleId   String?       @db.Uuid
+  amountXof   Int
+  fuelPolicy  String?       @db.VarChar(20)
+  message     String?       @db.VarChar(280)
+  roundNumber Int           @default(1)
+  status      String        @default("ACTIVE") @db.VarChar(20)
+  createdAt   DateTime      @default(now())
+
+  request     RentalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@index([driverId, status])
 }

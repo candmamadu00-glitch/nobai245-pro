@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { VehicleStepStudio } from '../components/VehicleStepStudio';
 import { useTranslation } from 'react-i18next';
 import { 
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, 
@@ -33,7 +34,13 @@ export function Register() {
   const [colorManuallyEdited, setColorManuallyEdited] = useState(false);
 
   const [vehiclePlate, setVehiclePlate] = useState('');
-  const [vehicleSeats, setVehicleSeats] = useState('');
+  const [vehicleSeats, setVehicleSeats] = useState('4');
+  const [vehicleBodyStyle, setVehicleBodyStyle] = useState('SEDAN');
+  const [vehicleYear, setVehicleYear] = useState('');
+  const [hasAirConditioning, setHasAirConditioning] = useState(false);
+  const [availableForRental, setAvailableForRental] = useState(false);
+  const [rentalScope, setRentalScope] = useState<'BISSAU' | 'REGIONS' | 'BOTH'>('BOTH');
+  const [rentalFuelPolicy, setRentalFuelPolicy] = useState<'CLIENT' | 'INCLUDED'>('CLIENT');
 
   // Fase 2: Documentos
   const [documentType, setDocumentType] = useState('BI'); 
@@ -198,11 +205,12 @@ export function Register() {
 
   function handleNextStep() {
     if (step === 1) {
-      if (!fullName || !vehicleModel || !vehiclePlate || !vehicleColor) {
+      if (!fullName.trim() || !vehicleModel.trim() || !vehiclePlate.trim() || !vehicleColor.trim()) {
         return Alert.alert('Atenção', 'Preencha todos os dados básicos para avançar.');
       }
-      if (vehicleType === 'TOCA_TOCA' && !vehicleSeats) {
-        return Alert.alert('Atenção', 'Informe a capacidade de passageiros do Toca-Toca.');
+      const parsedSeats = parseInt(String(vehicleSeats || ''), 10);
+      if (!Number.isFinite(parsedSeats) || parsedSeats < 1 || parsedSeats > 60) {
+        return Alert.alert('Atenção', 'Informe um número válido de lugares do veículo (1 a 60).');
       }
       setStep(2);
     } else if (step === 2) {
@@ -254,10 +262,16 @@ export function Register() {
       formData.append('vehiclePlate', vehiclePlate.trim().toUpperCase());
       formData.append('vehicleColor', vehicleColor.trim());
       formData.append('vehicleType', vehicleType);
+      formData.append('vehicleBodyStyle', vehicleBodyStyle);
+      if (vehicleYear.trim()) formData.append('vehicleYear', vehicleYear.trim());
+      formData.append('hasAirConditioning', String(hasAirConditioning));
+      formData.append('availableForRental', String(availableForRental));
+      formData.append('rentalScope', rentalScope);
+      formData.append('rentalFuelPolicy', rentalFuelPolicy);
       if (cleanOtp) formData.append('otpCode', cleanOtp);
       if (activeOtpToken) formData.append('otpToken', activeOtpToken);
 
-      if (vehicleType === 'TOCA_TOCA' && vehicleSeats) {
+      if (vehicleSeats && String(vehicleSeats).trim()) {
         formData.append('vehicleSeats', String(vehicleSeats).trim());
       }
 
@@ -298,9 +312,15 @@ export function Register() {
             vehiclePlate: vehiclePlate.trim().toUpperCase(),
             vehicleColor: vehicleColor.trim(),
             vehicleType,
+            vehicleBodyStyle,
+            ...(vehicleYear.trim() ? { vehicleYear: vehicleYear.trim() } : {}),
+            hasAirConditioning,
+            availableForRental,
+            rentalScope,
+            rentalFuelPolicy,
             otpCode: cleanOtp,
             otpToken: activeOtpToken,
-            ...(vehicleType === 'TOCA_TOCA' && vehicleSeats
+            ...(vehicleSeats && String(vehicleSeats).trim()
               ? { vehicleSeats: String(vehicleSeats).trim() }
               : {}),
             documentType,
@@ -408,105 +428,35 @@ export function Register() {
             {step === 1 && (
               <>
                 <Text style={styles.sectionTitle}>{t('step1_vehicle_personal', '1. Dados do Veículo & Pessoal')}</Text>
-                
-                <Text style={styles.inputLabel}>{t('vehicle_category', 'Categoria do Veículo')}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeScroll} contentContainerStyle={{ paddingRight: 10 }}>
-                  {['TAXI', 'PARTICULAR', 'MOTO_CARRO', 'MOTO', 'TOCA_TOCA'].map((type) => (
-                    <TouchableOpacity 
-                      key={type} 
-                      style={[styles.typeBadge, vehicleType === type && styles.typeBadgeActive]} 
-                      onPress={() => {
-                        setVehicleType(type);
-                        if (!colorManuallyEdited || !vehicleColor.trim()) {
-                          setVehicleColor(getDefaultColorForCategory(type));
-                        }
-                      }}
-                    >
-                      <Text style={[styles.typeBadgeText, vehicleType === type && styles.typeBadgeTextActive]}>
-                        {getVehicleCategoryLabel(type)}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 14, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                  <Image source={getVehicle3DIconAsset(vehicleType, vehicleColor)} style={{ width: 58, height: 58, marginRight: 12 }} resizeMode="contain" />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F2537', textTransform: 'uppercase' }}>
-                      {getVehicleCategoryLabel(vehicleType)} • {vehicleColor.trim() || getDefaultColorForCategory(vehicleType)}
-                    </Text>
-                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                      {resolveVehicleColorKey(vehicleColor) || ['MOTO', 'MOTO_CARRO', 'TOCA_TOCA'].includes(vehicleType)
-                        ? 'Assim seu veículo aparecerá para você e para o passageiro'
-                        : 'Cor personalizada (usará ícone padrão da categoria no mapa)'}
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={styles.inputLabel}>{t('full_name_label', 'Nome Completo')}</Text>
-                <TextInput style={styles.input} placeholder="Ex: Mamadu Candé" placeholderTextColor={theme.colors.textLight} value={fullName} onChangeText={setFullName} />
-
-                <Text style={styles.inputLabel}>{t('brand_and_model', 'Marca e Modelo')}</Text>
-                <TextInput style={styles.input} placeholder="Ex: Toyota Corolla / Hiace" placeholderTextColor={theme.colors.textLight} value={vehicleModel} onChangeText={setVehicleModel} />
-
-                <View style={styles.row}>
-                  <View style={{ flex: 1, marginRight: 6 }}>
-                    <Text style={styles.inputLabel}>{t('vehicle_color_label', 'Cor do Veículo')}</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder={t('color_blue_ph', 'Ex: Azul')}
-                      placeholderTextColor={theme.colors.textLight}
-                      value={vehicleColor}
-                      onChangeText={(txt) => {
-                        setColorManuallyEdited(true);
-                        setVehicleColor(txt);
-                      }}
-                    />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 6 }}>
-                    <Text style={styles.inputLabel}>{t('license_plate_label', 'Matrícula')}</Text>
-                    <TextInput style={styles.input} placeholder="Ex: RGB-12-34" placeholderTextColor={theme.colors.textLight} value={vehiclePlate} onChangeText={setVehiclePlate} autoCapitalize="characters" />
-                  </View>
-                </View>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }} contentContainerStyle={{ paddingRight: 10 }}>
-                  {VEHICLE_COLOR_OPTIONS.map((opt) => {
-                    const isSelected = resolveVehicleColorKey(vehicleColor) === opt.key;
-                    return (
-                      <TouchableOpacity
-                        key={opt.key}
-                        onPress={() => {
-                          setColorManuallyEdited(true);
-                          setVehicleColor(opt.label);
-                        }}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          borderRadius: 20,
-                          marginRight: 8,
-                          backgroundColor: isSelected ? '#0F2537' : '#F1F5F9',
-                          borderWidth: 1,
-                          borderColor: isSelected ? '#0F2537' : '#CBD5E1',
-                        }}
-                      >
-                        <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: opt.hex, marginRight: 6, borderWidth: 1, borderColor: opt.borderHex || 'rgba(0,0,0,0.2)' }} />
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: isSelected ? '#FFFFFF' : '#334155' }}>
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-
-                {vehicleType === 'TOCA_TOCA' && (
-                  <>
-                    <Text style={styles.inputLabel}>{t('passenger_capacity', 'Capacidade de Passageiros')}</Text>
-                    <TextInput style={styles.input} placeholder={t('available_seats_ph', 'Nº de lugares disponíveis')} placeholderTextColor={theme.colors.textLight} value={vehicleSeats} onChangeText={setVehicleSeats} keyboardType="numeric" />
-                  </>
-                )}
+                <VehicleStepStudio
+                  fullName={fullName}
+                  setFullName={setFullName}
+                  vehicleBodyStyle={vehicleBodyStyle}
+                  setVehicleBodyStyle={setVehicleBodyStyle}
+                  vehicleType={vehicleType}
+                  setVehicleType={setVehicleType}
+                  vehicleModel={vehicleModel}
+                  setVehicleModel={setVehicleModel}
+                  vehicleColor={vehicleColor}
+                  setVehicleColor={setVehicleColor}
+                  colorManuallyEdited={colorManuallyEdited}
+                  setColorManuallyEdited={setColorManuallyEdited}
+                  vehiclePlate={vehiclePlate}
+                  setVehiclePlate={setVehiclePlate}
+                  vehicleSeats={vehicleSeats}
+                  setVehicleSeats={setVehicleSeats}
+                  vehicleYear={vehicleYear}
+                  setVehicleYear={setVehicleYear}
+                  hasAirConditioning={hasAirConditioning}
+                  setHasAirConditioning={setHasAirConditioning}
+                  availableForRental={availableForRental}
+                  setAvailableForRental={setAvailableForRental}
+                  rentalScope={rentalScope}
+                  setRentalScope={setRentalScope}
+                  rentalFuelPolicy={rentalFuelPolicy}
+                  setRentalFuelPolicy={setRentalFuelPolicy}
+                />
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleNextStep}>
                   <Text style={styles.primaryBtnText}>{t('continue_btn', 'Continuar')}</Text>

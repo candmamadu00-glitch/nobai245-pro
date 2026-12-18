@@ -1,4 +1,5 @@
 import { securityShieldMiddleware, publicSystemStatusHandler } from './services/securityShieldService';
+import { rentalRoutes } from './routes/rentalRoutes';
 import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from './services/promoLaunchService';
 import { getBlockedCounterpartIds, blockUserPairing, reportRideCheckIncident, recalculateAllRatings } from './services/safetyService';
 import { buildAndBroadcastSos } from './controllers/AdminSosController';
@@ -297,6 +298,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/b2b', b2bRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
+app.use('/api/rentals', rentalRoutes);
 app.use('/api', locationRoutes);
 
 const deepHealthHandler = async (_req: Request, res: Response) => {

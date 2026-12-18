@@ -101,6 +101,14 @@ export const registerDriverSchema = z.object({
     .string({ message: 'Número do documento é obrigatório.' })
     .trim()
     .min(3, 'Número do documento é obrigatório.'),
+  vehicleSeats: z.union([z.number(), z.string()]).optional(),
+  vehicleBodyStyle: z.string().trim().max(30).optional(),
+  vehicleModel: z.string().trim().max(80).optional(),
+  vehicleYear: z.union([z.number(), z.string()]).optional(),
+  hasAirConditioning: z.union([z.boolean(), z.string()]).optional(),
+  availableForRental: z.union([z.boolean(), z.string()]).optional(),
+  rentalScope: z.string().trim().max(20).optional(),
+  rentalFuelPolicy: z.string().trim().max(20).optional(),
 });
 
 export const loginDriverSchema = z.object({

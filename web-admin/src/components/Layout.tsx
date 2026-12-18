@@ -28,6 +28,7 @@ import {
   Download,
   Tag,
   Megaphone,
+  KeyRound,
   BarChart3,
   Building2,
   Award,
@@ -414,6 +415,11 @@ export function Layout() {
             <NavLink to="/broadcast" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Megaphone size={18} />
               <span>Comunicados & Push</span>
+            </NavLink>
+            <NavLink to="/rentals" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
+              <KeyRound size={18} />
+              <span>Aluguéis & Catálogo</span>
+              <span className="pill-badge pill-live">3D</span>
             </NavLink>
             <NavLink to="/google-play-tests" className={({ isActive }) => `menu-link ${isActive ? 'active' : ''}`}>
               <Smartphone size={18} />

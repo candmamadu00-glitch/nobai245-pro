@@ -1,4 +1,5 @@
 import { sendAdminWebPush } from '../services/adminWebPushService';
+import { normalizeBodyStyle, defaultSeatsForBody } from './RentalController';
 import { buildAndBroadcastSos } from './AdminSosController';
 import fs from 'fs';
 import path from 'path';
@@ -458,7 +459,19 @@ export class DriverAuthController {
       const passwordHash = await bcrypt.hash(String(password), 12);
 
       const parsedSeats = req.body.vehicleSeats ? parseInt(String(req.body.vehicleSeats), 10) : NaN;
-      const validVehicleSeats = Number.isFinite(parsedSeats) && parsedSeats > 0 && parsedSeats <= 50 ? parsedSeats : undefined;
+      const validVehicleSeats = Number.isFinite(parsedSeats) && parsedSeats > 0 && parsedSeats <= 60 ? parsedSeats : undefined;
+      const parsedYear = req.body.vehicleYear ? parseInt(String(req.body.vehicleYear), 10) : NaN;
+      const validVehicleYear = Number.isFinite(parsedYear) && parsedYear >= 1985 && parsedYear <= 2030 ? parsedYear : undefined;
+      const rawBodyStyle = normalizeBodyStyle(req.body.vehicleBodyStyle, vehicleType || 'TAXI');
+      const wantsAc = String(req.body.hasAirConditioning || '').toLowerCase() === 'true' || req.body.hasAirConditioning === true || req.body.hasAirConditioning === '1';
+      const wantsRental = String(req.body.availableForRental || '').toLowerCase() === 'true' || req.body.availableForRental === true || req.body.availableForRental === '1';
+      const safeRentalScope = ['BISSAU', 'REGIONS', 'BOTH'].includes(String(req.body.rentalScope || '').toUpperCase())
+        ? String(req.body.rentalScope).toUpperCase()
+        : 'BOTH';
+      const safeRentalFuel = ['CLIENT', 'INCLUDED'].includes(String(req.body.rentalFuelPolicy || '').toUpperCase())
+        ? String(req.body.rentalFuelPolicy).toUpperCase()
+        : 'CLIENT';
+      const cleanModelName = sanitizeText(vehicleModel || cleanVehicleBrand, 80) || cleanVehicleBrand;
 
       const driver = await prisma.driver.create({
         data: {
@@ -469,6 +482,13 @@ export class DriverAuthController {
           vehicleBrand: cleanVehicleBrand,
           vehicleType: vehicleType || 'TAXI',
           vehicleColor: cleanVehicleColor,
+          vehicleBodyStyle: rawBodyStyle,
+          vehicleModel: cleanModelName,
+          ...(validVehicleYear !== undefined && { vehicleYear: validVehicleYear }),
+          hasAirConditioning: wantsAc,
+          availableForRental: wantsRental,
+          rentalScope: safeRentalScope,
+          rentalFuelPolicy: safeRentalFuel,
           ...(validVehicleSeats !== undefined && { vehicleSeats: validVehicleSeats }),
           documentType: documentType || 'BI',
           documentNumber,
@@ -478,6 +498,30 @@ export class DriverAuthController {
           status: 'PENDING_APPROVAL'
         },
       });
+
+      if (wantsRental) {
+        const brandToken = sanitizeText(cleanVehicleBrand.split(' ')[0] || cleanVehicleBrand, 50) || 'Outro';
+        await prisma.rentalVehicle.create({
+          data: {
+            driverId: driver.id,
+            category: String(driver.vehicleType),
+            bodyStyle: rawBodyStyle,
+            brand: brandToken,
+            model: cleanModelName,
+            year: validVehicleYear ?? null,
+            plate: driver.vehiclePlate,
+            color: cleanVehicleColor,
+            seats: validVehicleSeats || defaultSeatsForBody(rawBodyStyle),
+            hasAirConditioning: wantsAc,
+            withDriver: true,
+            rentalScope: safeRentalScope,
+            fuelPolicy: safeRentalFuel,
+            isPrimary: true,
+            isAvailable: true,
+            approvalStatus: 'PENDING',
+          },
+        }).catch((syncErr: any) => console.warn('[RENTAL_VEHICLE_SYNC_WARN]', syncErr?.message));
+      }
 
       const regIo = getIo();
       if (regIo) {

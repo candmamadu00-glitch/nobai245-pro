@@ -821,6 +821,38 @@ export function Profile() {
                 )}
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('RentalsDriver')}
+                activeOpacity={0.85}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: '#FEFCE8',
+                  borderWidth: 1.2,
+                  borderColor: '#EAB308',
+                  borderRadius: 14,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  marginTop: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#FEF08A', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                    <Ionicons name="key" size={18} color="#0F2537" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F2537' }}>Aluguéis & Garagem 3D</Text>
+                    <Text style={{ fontSize: 11.5, color: '#64748B' }}>Pedidos, negociações e sua frota</Text>
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ backgroundColor: '#0F2537', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: '900', color: '#EAB308' }}>3D</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#0F2537" />
+                </View>
+              </TouchableOpacity>
 
               <View style={styles.seriesDivider} />
 

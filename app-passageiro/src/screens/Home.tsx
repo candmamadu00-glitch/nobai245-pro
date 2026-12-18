@@ -4276,6 +4276,10 @@ const handleOpenChat = () => {
                     <TouchableOpacity
                       activeOpacity={0.85}
                       onPress={() => {
+                        if (navigation?.navigate) {
+                          navigation.navigate('RentalsPassenger');
+                          return;
+                        }
                         setServiceType('aluguel');
                         if (pickupCoords) {
                           setBookingStep('SERVICE_AND_PRICE');
@@ -5549,7 +5553,7 @@ const handleOpenChat = () => {
 
               <TouchableOpacity
                 style={[styles.serviceTypeButton, serviceType === 'aluguel' && styles.serviceTypeActive]}
-                onPress={() => setServiceType('aluguel')}
+                onPress={() => navigation.navigate('RentalsPassenger')}
               >
                 <Ionicons name="key" size={17} color={serviceType === 'aluguel' ? '#0F172A' : '#94A3B8'} />
                 <Text style={[styles.serviceTypeText, serviceType === 'aluguel' && styles.serviceTypeTextActive]}>{t('service_rental', 'Aluguel')}</Text>

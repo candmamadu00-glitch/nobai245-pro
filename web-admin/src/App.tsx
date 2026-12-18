@@ -26,6 +26,7 @@ const Admins = lazy(() => import('./pages/Admins').then((m) => ({ default: m.Adm
 const Landmarks = lazy(() => import('./pages/Landmarks'));
 const Promos = lazy(() => import('./pages/Promos').then((m) => ({ default: m.Promos })));
 const Broadcast = lazy(() => import('./pages/Broadcast').then((m) => ({ default: m.Broadcast })));
+const RentalsAdmin = lazy(() => import('./pages/RentalsAdmin').then((m) => ({ default: m.RentalsAdmin })));
 const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
 const Corporate = lazy(() => import('./pages/Corporate').then((m) => ({ default: m.Corporate })));
 const B2BPortal = lazy(() => import('./pages/B2BPortal').then((m) => ({ default: m.B2BPortal })));
@@ -151,6 +152,7 @@ function AppRoutes() {
           <Route path="landmarks" element={<Landmarks />} />
           <Route path="promos" element={<Promos />} />
           <Route path="broadcast" element={<Broadcast />} />
+          <Route path="rentals" element={<RentalsAdmin />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="google-play-tests" element={<GooglePlayTests />} />
           <Route path="marketplace" element={<MarketplaceAdmin />} />

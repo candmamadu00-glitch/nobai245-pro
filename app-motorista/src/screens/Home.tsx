@@ -3215,7 +3215,24 @@ export function Home() {
               />
             </TouchableOpacity>
 
-            <NotificationBellButton onPress={() => navigation.navigate('Notifications')} style={{ marginRight: 6 }} />
+            <TouchableOpacity
+                onPress={() => navigation.navigate('RentalsDriver')}
+                activeOpacity={0.85}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: '#0F2537',
+                  borderWidth: 1,
+                  borderColor: '#EAB308',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 6,
+                }}
+              >
+                <Ionicons name="key-outline" size={18} color="#EAB308" />
+              </TouchableOpacity>
+              <NotificationBellButton onPress={() => navigation.navigate('Notifications')} style={{ marginRight: 6 }} />
 
             <TouchableOpacity style={styles.filterPill} onPress={() => setShowFilterModal(true)} activeOpacity={0.85}>
               <Ionicons name="options-outline" size={18} color="#EAB308" />
