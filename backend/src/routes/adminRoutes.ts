@@ -10,6 +10,11 @@ import { AdminRatingController } from '../controllers/AdminRatingController';
 import { AdminSosController } from '../controllers/AdminSosController';
 import { AdminDashboardController } from '../controllers/AdminDashboardController';
 import { AdminSettingsController } from '../controllers/AdminSettingsController';
+import {
+  getSharedPolicy,
+  updateSharedPolicyAdmin,
+  listActiveSharedGroupsAdmin,
+} from '../controllers/sharedRideController';
 import { AdminFinanceController } from '../controllers/AdminFinanceController';
 import { AdminEnterpriseController } from '../controllers/AdminEnterpriseController';
 import { AdminScaleController } from '../controllers/AdminScaleController';
@@ -116,6 +121,12 @@ adminRoutes.put(
   '/settings/tariffs/:id', 
   authorizeRole(['SUPER_ADMIN']), 
   (req, res) => AdminSettingsController.updateTariff(req, res)
+);
+
+adminRoutes.put(
+  '/settings/shared-rides',
+  authorizeRole(['SUPER_ADMIN']),
+  (req, res) => updateSharedPolicyAdmin(req, res)
 );
 
 adminRoutes.post(
@@ -334,6 +345,18 @@ adminRoutes.get(
   '/settings/tariffs', 
   authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE', 'EMERGENCY_AGENCY']), 
   (req, res) => AdminSettingsController.getTariffs(req, res)
+);
+
+adminRoutes.get(
+  '/settings/shared-rides',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE', 'EMERGENCY_AGENCY']),
+  (req, res) => getSharedPolicy(req, res)
+);
+
+adminRoutes.get(
+  '/shared-groups/active',
+  authorizeRole(['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'FINANCE', 'EMERGENCY_AGENCY']),
+  (req, res) => listActiveSharedGroupsAdmin(req, res)
 );
 
 adminRoutes.get(
