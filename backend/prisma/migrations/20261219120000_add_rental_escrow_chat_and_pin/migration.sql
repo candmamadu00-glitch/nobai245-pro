@@ -1,0 +1,62 @@
+-- Rental Escrow, Deposit, Cash Commission Hold, Masked Chat & Pickup PIN
+ALTER TABLE "RentalConfig"
+  ADD COLUMN IF NOT EXISTS "depositPercent" INTEGER NOT NULL DEFAULT 30,
+  ADD COLUMN IF NOT EXISTS "paymentExpiryMinutes" INTEGER NOT NULL DEFAULT 60,
+  ADD COLUMN IF NOT EXISTS "allowCashWithWalletHold" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE "RentalRequest"
+  ADD COLUMN IF NOT EXISTS "paymentMode" VARCHAR(20),
+  ADD COLUMN IF NOT EXISTS "paymentMethod" VARCHAR(24),
+  ADD COLUMN IF NOT EXISTS "paymentStatus" VARCHAR(24) NOT NULL DEFAULT 'UNPAID',
+  ADD COLUMN IF NOT EXISTS "amountDueNowXof" INTEGER,
+  ADD COLUMN IF NOT EXISTS "remainingOnPickupXof" INTEGER,
+  ADD COLUMN IF NOT EXISTS "amountPaidXof" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "depositPercent" INTEGER NOT NULL DEFAULT 30,
+  ADD COLUMN IF NOT EXISTS "commissionHeldXof" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "paymentRef" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "paymentExpiresAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "paidAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "pickupPinHash" VARCHAR(128),
+  ADD COLUMN IF NOT EXISTS "pickupPinPlain" VARCHAR(12),
+  ADD COLUMN IF NOT EXISTS "pickupPinVerifiedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "pickupPinAttempts" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "payoutStatus" VARCHAR(24) NOT NULL DEFAULT 'NONE',
+  ADD COLUMN IF NOT EXISTS "payoutAmountXof" INTEGER,
+  ADD COLUMN IF NOT EXISTS "payoutRef" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "payoutAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "disputeReason" VARCHAR(400),
+  ADD COLUMN IF NOT EXISTS "disputedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "disputedByRole" VARCHAR(16),
+  ADD COLUMN IF NOT EXISTS "disputedById" UUID,
+  ADD COLUMN IF NOT EXISTS "bypassReportCount" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "confirmedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "startedAt" TIMESTAMP(3);
+
+CREATE TABLE IF NOT EXISTS "RentalMessage" (
+  "id" UUID NOT NULL,
+  "requestId" UUID NOT NULL,
+  "senderRole" VARCHAR(16) NOT NULL,
+  "senderId" UUID,
+  "content" VARCHAR(600) NOT NULL,
+  "wasSanitized" BOOLEAN NOT NULL DEFAULT false,
+  "flaggedBypass" BOOLEAN NOT NULL DEFAULT false,
+  "bypassReason" VARCHAR(80),
+  "readAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "RentalMessage_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX IF NOT EXISTS "RentalMessage_requestId_createdAt_idx"
+  ON "RentalMessage"("requestId", "createdAt");
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'RentalMessage_requestId_fkey'
+  ) THEN
+    ALTER TABLE "RentalMessage"
+      ADD CONSTRAINT "RentalMessage_requestId_fkey"
+      FOREIGN KEY ("requestId") REFERENCES "RentalRequest"("id")
+      ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;

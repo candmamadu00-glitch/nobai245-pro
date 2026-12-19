@@ -1315,6 +1315,9 @@ model RentalConfig {
   defaultFuelPolicy        String   @default("CLIENT") @db.VarChar(20)
   allowCustomCategoryPrice Boolean  @default(true)
   categoryPricesJson       Json?
+  depositPercent           Int      @default(30)
+  paymentExpiryMinutes     Int      @default(60)
+  allowCashWithWalletHold  Boolean  @default(true)
   updatedAt                DateTime @updatedAt
 }
 
@@ -1388,10 +1391,37 @@ model RentalRequest {
   completedAt          DateTime?
   cancelledAt          DateTime?
   cancelReason         String?       @db.VarChar(240)
+  paymentMode          String?       @db.VarChar(20)
+  paymentMethod        String?       @db.VarChar(24)
+  paymentStatus        String        @default("UNPAID") @db.VarChar(24)
+  amountDueNowXof      Int?
+  remainingOnPickupXof Int?
+  amountPaidXof        Int           @default(0)
+  depositPercent       Int           @default(30)
+  commissionHeldXof    Int           @default(0)
+  paymentRef           String?       @db.VarChar(120)
+  paymentExpiresAt     DateTime?
+  paidAt               DateTime?
+  pickupPinHash        String?       @db.VarChar(128)
+  pickupPinPlain       String?       @db.VarChar(12)
+  pickupPinVerifiedAt  DateTime?
+  pickupPinAttempts    Int           @default(0)
+  payoutStatus         String        @default("NONE") @db.VarChar(24)
+  payoutAmountXof      Int?
+  payoutRef            String?       @db.VarChar(120)
+  payoutAt             DateTime?
+  disputeReason        String?       @db.VarChar(400)
+  disputedAt           DateTime?
+  disputedByRole       String?       @db.VarChar(16)
+  disputedById         String?       @db.Uuid
+  bypassReportCount    Int           @default(0)
+  confirmedAt          DateTime?
+  startedAt            DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
   offers               RentalOffer[]
+  messages             RentalMessage[]
 
   @@index([passengerId, status, createdAt])
   @@index([status, desiredBodyStyle, scope])
@@ -1418,3 +1448,21 @@ model RentalOffer {
   @@index([requestId, createdAt])
   @@index([driverId, status])
 }
+
+model RentalMessage {
+  id            String        @id @default(uuid()) @db.Uuid
+  requestId     String        @db.Uuid
+  senderRole    String        @db.VarChar(16)
+  senderId      String?       @db.Uuid
+  content       String        @db.VarChar(600)
+  wasSanitized  Boolean       @default(false)
+  flaggedBypass Boolean       @default(false)
+  bypassReason  String?       @db.VarChar(80)
+  readAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  request       RentalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+}
+

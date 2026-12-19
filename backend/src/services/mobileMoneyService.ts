@@ -1,3 +1,4 @@
+import { confirmRentalAfterDigitalPayment } from './rentalSettlementService';
 import axios, { AxiosError } from 'axios';
 import crypto from 'crypto';
 import { 
@@ -827,6 +828,21 @@ export async function processWebhookConfirmation(
         };
       }
 
+      const linkedRental = await tx.rentalRequest.findUnique({
+        where: { id: intent.rideId }
+      });
+
+      if (linkedRental) {
+        return confirmRentalAfterDigitalPayment(tx, {
+          rentalId: linkedRental.id,
+          paidAmountXof: amountNum,
+          paymentMethod: paymentMethodEnum,
+          paymentRef: intent.reference || transactionId,
+          providerRef,
+          uniqueKey: intent.id,
+        });
+      }
+
       const rideActivation = await tx.ride.updateMany({
         where: { id: intent.rideId, status: RideStatus.AWAITING_PAYMENT },
         data: { status: RideStatus.SEARCHING, version: { increment: 1 } }
@@ -1037,13 +1053,29 @@ export async function verifyAndSettlePaymentIntent(referenceOrId: string) {
   }
 
   if (intent.status === PaymentIntentStatus.SUCCESS) {
+    let settledRental: any = null;
     if (intent.rideId) {
       await prisma.storeOrder.updateMany({
         where: { id: intent.rideId, paymentStatus: { not: 'PAID' } },
         data: { paymentStatus: 'PAID', status: 'AWAITING_STORE', whatsappNotifiedAt: new Date() },
       }).catch(() => null);
+
+      const maybeRental = await prisma.rentalRequest.findUnique({ where: { id: intent.rideId } });
+      if (maybeRental && maybeRental.status === 'AWAITING_PAYMENT') {
+        settledRental = await prisma.$transaction((tx) =>
+          confirmRentalAfterDigitalPayment(tx, {
+            rentalId: maybeRental.id,
+            paidAmountXof: Number(intent.amount || 0),
+            paymentMethod:
+              intent.provider === MobileMoneyProvider.MTN_MOMO ? PaymentMethod.MTN_MOMO : PaymentMethod.ORANGE_MONEY,
+            paymentRef: intent.reference,
+            uniqueKey: intent.id,
+          })
+        ).catch(() => null);
+      }
     }
     return {
+      ...(settledRental ? { settlement: settledRental } : {}),
       status: 'SUCCESS',
       settled: true,
       reference: intent.reference,

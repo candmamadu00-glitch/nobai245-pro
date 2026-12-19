@@ -1,3 +1,4 @@
+import { notifyRentalPaymentOutcome } from '../services/rentalSettlementService';
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../config/prisma';
@@ -424,6 +425,8 @@ router.post(['/orange', '/orange/webhook'], async (req: Request, res: Response):
           paymentStatus: 'PAID',
         });
       }
+    } else if (resAny.isRentalRequest) {
+      await notifyRentalPaymentOutcome(resAny).catch((e) => console.error('[WH_RNT_NOTIFY_ERR]', e));
     } else {
       if (io && resAny.rideId) io.to(resAny.rideId).emit('payment:failed', { message: 'Pagamento falhou ou foi cancelado.' });
       if (io && resAny.passengerId) io.to(resAny.passengerId).to(`passenger_${resAny.passengerId}`).emit('wallet:payment_failed', { message: 'Transação recusada pela Orange Money.' });
@@ -490,6 +493,8 @@ router.post('/mtn', ipWhitelistMiddleware, async (req: Request, res: Response): 
           message: 'Pagamento aprovado após expiração da corrida. Estorno automático iniciado.'
         });
       }
+    } else if (resAny.isRentalRequest) {
+      await notifyRentalPaymentOutcome(resAny).catch((e) => console.error('[WH_MTN_RNT_NOTIFY_ERR]', e));
     } else if (resAny.success) {
       await emitSuccessSockets(resAny.rideId, resAny.passengerId, resAny.driverId, resAny.newBalance, resAny.amount);
     } else {

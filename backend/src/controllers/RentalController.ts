@@ -1,9 +1,11 @@
+import { finalizeRentalSettlement } from '../services/rentalSettlementService';
+import { isRentalUnlocked } from '../services/rentalSafetyService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { getIo } from '../server';
 import { sendPushNotification, PUSH_CHANNELS } from '../services/pushNotifications';
 
-const RENTAL_CONFIG_ID = 'nobai245-rental-config';
+export const RENTAL_CONFIG_ID = 'nobai245-rental-config';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export const BODY_STYLE_META: Array<{
@@ -194,10 +196,23 @@ export async function ensureRentalSeed() {
 }
 
 async function expireStaleRequests() {
+  const now = new Date();
+  const providerGrace = new Date(Date.now() - 30 * 60000);
   await prisma.rentalRequest.updateMany({
     where: {
-      status: { in: ['OPEN', 'NEGOTIATING'] },
-      expiresAt: { lt: new Date() },
+      OR: [
+        { status: { in: ['OPEN', 'NEGOTIATING'] }, expiresAt: { lt: now } },
+        {
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: { in: ['UNPAID', 'AWAITING_DRIVER_HOLD'] },
+          paymentExpiresAt: { lt: now },
+        },
+        {
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'PENDING_PROVIDER',
+          paymentExpiresAt: { lt: providerGrace },
+        },
+      ],
     },
     data: { status: 'EXPIRED' },
   }).catch(() => {});
@@ -219,7 +234,7 @@ function computeReferenceDaily(config: any, scope: string, bodyStyle: string, ve
   return isBissau ? Number(config.bissauDailyPriceXof || 50000) : Number(config.regionsDailyPriceXof || 75000);
 }
 
-async function requireDriver(req: any, res: Response) {
+export async function requireDriver(req: any, res: Response) {
   const userId = String(req.user?.id || '');
   if (!UUID_RE.test(userId)) {
     res.status(401).json({ success: false, error: 'Sessão de motorista inválida.' });
@@ -233,7 +248,7 @@ async function requireDriver(req: any, res: Response) {
   return driver;
 }
 
-async function requirePassenger(req: any, res: Response) {
+export async function requirePassenger(req: any, res: Response) {
   const userId = String(req.user?.id || '');
   if (!UUID_RE.test(userId)) {
     res.status(401).json({ success: false, error: 'Sessão de passageiro inválida.' });
@@ -247,7 +262,7 @@ async function requirePassenger(req: any, res: Response) {
   return passenger;
 }
 
-async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVER' | 'ADMIN'; userId?: string }) {
+export async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVER' | 'ADMIN'; userId?: string }) {
   if (rows.length === 0) return [];
   const driverIds = new Set<string>();
   const passengerIds = new Set<string>();
@@ -289,8 +304,14 @@ async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVE
   const vMap = new Map(vehicles.map((v) => [v.id, v]));
 
   return rows.map((r) => {
-    const isConfirmed = r.status === 'ACCEPTED' || r.status === 'COMPLETED';
+    const { pickupPinHash: _pinHash, pickupPinPlain: _pinPlain, ...safeRow } = r;
+    const isConfirmed = isRentalUnlocked(r);
     const revealContacts = viewer.role === 'ADMIN' || isConfirmed;
+    const isPassengerOwner = viewer.role === 'PASSENGER' && viewer.userId === r.passengerId;
+    const exposePickupPin = Boolean(isPassengerOwner && r.status === 'CONFIRMED' && _pinPlain);
+    const baseAmount = Number(r.finalPriceXof ?? r.currentOfferXof ?? 0);
+    const commPct = Number(r.commissionPercent ?? 10);
+    const commPreview = r.commissionAmountXof ?? Math.round((baseAmount * commPct) / 100);
 
     const p = pMap.get(r.passengerId);
     const activeDriverId = r.acceptedDriverId || r.lastOfferDriverId || r.targetDriverId;
@@ -299,7 +320,12 @@ async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVE
     const v = activeVehicleId ? vMap.get(activeVehicleId) : null;
 
     return {
-      ...r,
+      ...safeRow,
+      isContactUnlocked: revealContacts,
+      pickupPin: exposePickupPin ? _pinPlain : null,
+      hasPickupPin: Boolean(_pinHash),
+      commissionPreviewXof: commPreview,
+      driverNetPreviewXof: Math.max(0, baseAmount - commPreview),
       passenger: p
         ? {
             id: p.id,
@@ -776,11 +802,20 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
     const commissionAmount = Math.round((finalPrice * request.commissionPercent) / 100);
     const driverNetAmount = finalPrice - commissionAmount;
 
+    const cfg = await prisma.rentalConfig.findUnique({ where: { id: RENTAL_CONFIG_ID } });
+    const payExpiryMs = Math.max(15, Number(cfg?.paymentExpiryMinutes ?? 60)) * 60000;
+    const payDeadline = new Date(Date.now() + payExpiryMs);
+    const depositPct = Math.min(100, Math.max(10, Number(cfg?.depositPercent ?? 30)));
+
     const updated = await prisma.$transaction(async (tx) => {
       const claim = await tx.rentalRequest.updateMany({
         where: { id: request.id, status: { in: ['OPEN', 'NEGOTIATING'] }, expiresAt: { gt: new Date() } },
         data: {
-          status: 'ACCEPTED',
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'UNPAID',
+          depositPercent: depositPct,
+          paymentExpiresAt: payDeadline,
+          expiresAt: payDeadline,
           acceptedDriverId: driver.id,
           acceptedVehicleId: chosenVehicle?.id || request.targetVehicleId || null,
           finalPriceXof: finalPrice,
@@ -800,7 +835,7 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
           vehicleId: chosenVehicle?.id || null,
           amountXof: finalPrice,
           fuelPolicy: request.fuelPolicy,
-          message: 'Proposta aceita pelo proprietário/motorista.',
+          message: 'Valor aceito. Aguardando confirmação financeira pelo aplicativo.',
           roundNumber: request.roundsUsed,
           status: 'ACCEPTED',
         },
@@ -820,19 +855,19 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
     emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
       requestId: request.id,
       code: request.code,
-      status: 'ACCEPTED',
-      event: 'ACCEPTED',
+      status: 'AWAITING_PAYMENT',
+      event: 'AWAITING_PAYMENT',
       finalPriceXof: finalPrice,
-      title: `Aluguel confirmado! (${request.code})`,
-      summary: `Proposta de ${finalPrice.toLocaleString('pt-BR')} XOF aceita. Toque para ver os contatos.`,
+      title: `Valor aceito! Finalize no app (${request.code})`,
+      summary: `Valor de ${finalPrice.toLocaleString('pt-BR')} XOF acordado. Escolha como pagar para liberar contato e PIN.`,
       updatedAt: new Date().toISOString(),
     });
-    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
+    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, status: 'AWAITING_PAYMENT', finalPriceXof: finalPrice });
     pushToTokens(
       [passenger?.deviceToken],
-      `Aluguel confirmado! (${request.code})`,
-      `Proposta de ${finalPrice.toLocaleString('pt-BR')} XOF aceita. Abra o app para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'ACCEPTED', event: 'ACCEPTED' }
+      `Valor aceito! (${request.code})`,
+      `Acordo de ${finalPrice.toLocaleString('pt-BR')} XOF. Abra o app e conclua o pagamento para liberar contatos e PIN.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'AWAITING_PAYMENT', event: 'AWAITING_PAYMENT' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'DRIVER', userId: driver.id });
@@ -888,35 +923,13 @@ export async function driverCompleteRequest(req: any, res: Response): Promise<Re
   try {
     const requestId = String(req.params.id || '');
     if (!UUID_RE.test(requestId)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
-    const reqInfo = await prisma.rentalRequest.findUnique({
-      where: { id: requestId },
-      select: { id: true, code: true, passengerId: true },
+    const result = await finalizeRentalSettlement({
+      requestId,
+      actorRole: 'DRIVER',
+      actorId: driver.id,
     });
-    const updated = await prisma.rentalRequest.updateMany({
-      where: { id: requestId, acceptedDriverId: driver.id, status: 'ACCEPTED' },
-      data: { status: 'COMPLETED', completedAt: new Date() },
-    });
-    if (updated.count === 0) return res.status(400).json({ success: false, error: 'Aluguel não encontrado ou já concluído.' });
-    if (reqInfo?.passengerId) {
-      const passenger = await prisma.passenger.findUnique({ where: { id: reqInfo.passengerId }, select: { deviceToken: true } });
-      emitRentalSocket('PASSENGER', reqInfo.passengerId, 'rental:updated', {
-        requestId,
-        code: reqInfo.code,
-        status: 'COMPLETED',
-        event: 'COMPLETED',
-        title: `Aluguel concluído (${reqInfo.code})`,
-        summary: 'Seu aluguel foi marcado como concluído. Obrigado por usar o Nô Bai 245!',
-        updatedAt: new Date().toISOString(),
-      });
-      pushToTokens(
-        [passenger?.deviceToken],
-        `Aluguel concluído (${reqInfo.code})`,
-        'Seu aluguel foi marcado como concluído pelo proprietário.',
-        { type: 'RENTAL_UPDATE', rentalId: requestId, code: reqInfo.code, status: 'COMPLETED', event: 'COMPLETED' }
-      );
-    }
-    emitSocket('admin_dashboard', 'rental:completed', { requestId });
-    return res.json({ success: true });
+    if (!result.ok) return res.status(result.statusCode).json({ success: false, error: result.error });
+    return res.json({ success: true, payoutAmountXof: result.payoutAmountXof || 0 });
   } catch (err) {
     console.error('[DRV_COMPLETE_ERR]', err);
     return res.status(500).json({ success: false, error: 'Erro ao concluir aluguel.' });
@@ -1235,11 +1248,20 @@ export async function passengerAcceptOffer(req: any, res: Response): Promise<Res
     const commissionAmount = Math.round((finalPrice * request.commissionPercent) / 100);
     const driverNetAmount = finalPrice - commissionAmount;
 
+    const cfg = await prisma.rentalConfig.findUnique({ where: { id: RENTAL_CONFIG_ID } });
+    const payExpiryMs = Math.max(15, Number(cfg?.paymentExpiryMinutes ?? 60)) * 60000;
+    const payDeadline = new Date(Date.now() + payExpiryMs);
+    const depositPct = Math.min(100, Math.max(10, Number(cfg?.depositPercent ?? 30)));
+
     const updated = await prisma.$transaction(async (tx) => {
       const claim = await tx.rentalRequest.updateMany({
         where: { id: request.id, status: { in: ['OPEN', 'NEGOTIATING'] } },
         data: {
-          status: 'ACCEPTED',
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'UNPAID',
+          depositPercent: depositPct,
+          paymentExpiresAt: payDeadline,
+          expiresAt: payDeadline,
           acceptedDriverId: chosenOffer.driverId,
           acceptedVehicleId: chosenOffer.vehicleId || request.targetVehicleId || null,
           finalPriceXof: finalPrice,
@@ -1269,19 +1291,19 @@ export async function passengerAcceptOffer(req: any, res: Response): Promise<Res
     emitRentalSocket('DRIVER', chosenOffer.driverId, 'rental:updated', {
       requestId: request.id,
       code: request.code,
-      status: 'ACCEPTED',
-      event: 'ACCEPTED',
+      status: 'AWAITING_PAYMENT',
+      event: 'AWAITING_PAYMENT',
       finalPriceXof: finalPrice,
-      title: `Proposta aceita! (${request.code})`,
-      summary: `Aluguel fechado por ${finalPrice.toLocaleString('pt-BR')} XOF. Toque para ver os contatos.`,
+      title: `Valor aceito! (${request.code})`,
+      summary: `Acordo de ${finalPrice.toLocaleString('pt-BR')} XOF. Aguardando pagamento/garantia no app para liberar contatos.`,
       updatedAt: new Date().toISOString(),
     });
-    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
+    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, status: 'AWAITING_PAYMENT', finalPriceXof: finalPrice });
     pushToTokens(
       [d?.deviceToken],
-      `Proposta aceita! (${request.code})`,
-      `O passageiro fechou o aluguel por ${finalPrice.toLocaleString('pt-BR')} XOF. Abra para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'ACCEPTED', event: 'ACCEPTED' }
+      `Valor aceito! (${request.code})`,
+      `O passageiro aceitou ${finalPrice.toLocaleString('pt-BR')} XOF. Os contatos serão liberados após a confirmação financeira.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'AWAITING_PAYMENT', event: 'AWAITING_PAYMENT' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'PASSENGER', userId: passenger.id });
@@ -1301,6 +1323,18 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
     const reqRow = await prisma.rentalRequest.findFirst({ where: { id: requestId, passengerId: passenger.id } });
     if (!reqRow || ['COMPLETED', 'CANCELLED'].includes(reqRow.status)) {
       return res.status(400).json({ success: false, error: 'Pedido não pode ser cancelado.' });
+    }
+    if (['CONFIRMED', 'IN_PROGRESS', 'DISPUTED'].includes(reqRow.status)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Após a liberação dos contatos e garantia financeira, abra uma disputa para o suporte analisar o cancelamento.',
+      });
+    }
+    if (reqRow.status === 'AWAITING_PAYMENT' && reqRow.paymentStatus === 'PENDING_PROVIDER') {
+      return res.status(400).json({
+        success: false,
+        error: 'Existe uma cobrança Mobile Money pendente. Toque em verificar pagamento antes de cancelar.',
+      });
     }
     await prisma.rentalRequest.update({
       where: { id: requestId },
@@ -1383,6 +1417,9 @@ export async function adminUpdateConfig(req: Request, res: Response): Promise<Re
           ? { defaultFuelPolicy: String(b.defaultFuelPolicy).toUpperCase() }
           : {}),
         ...(typeof b.allowCustomCategoryPrice === 'boolean' ? { allowCustomCategoryPrice: b.allowCustomCategoryPrice } : {}),
+        ...(b.depositPercent !== undefined ? { depositPercent: Math.min(Math.max(Math.round(Number(b.depositPercent)), 10), 100) } : {}),
+        ...(b.paymentExpiryMinutes !== undefined ? { paymentExpiryMinutes: Math.min(Math.max(Math.round(Number(b.paymentExpiryMinutes)), 15), 1440) } : {}),
+        ...(typeof b.allowCashWithWalletHold === 'boolean' ? { allowCashWithWalletHold: b.allowCashWithWalletHold } : {}),
         ...(b.categoryPricesJson !== undefined ? { categoryPricesJson: b.categoryPricesJson } : {}),
       },
     });
