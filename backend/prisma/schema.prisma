@@ -326,6 +326,8 @@ model Driver {
   vehicleYear          Int?
   hasAirConditioning   Boolean              @default(false)
   availableForRental   Boolean              @default(false)
+  acceptsSharedRides   Boolean              @default(true)
+  sharedTripGroups     SharedTripGroup[]
   rentalScope          String               @default("BOTH") @db.VarChar(20)
   rentalFuelPolicy     String               @default("CLIENT") @db.VarChar(20)
   rentalVehicles       RentalVehicle[]
@@ -407,6 +409,14 @@ model Ride {
   // Controle de Dispatch
   rejectedByDriverIds  String[]             @default([])
 
+  // Corrida Partilhada (Shared Ride)
+  isShared              Boolean             @default(false)
+  sharedGroupId         String?             @db.Uuid
+  seatsRequested        Int                 @default(1)
+  sharedDiscountPercent Int                 @default(0)
+  stopOrder             Int?
+  sharedGroup           SharedTripGroup?    @relation(fields: [sharedGroupId], references: [id], onDelete: SetNull)
+
   // Relações
   passenger            Passenger            @relation("PassengerRidesHistory", fields: [passengerId], references: [id], onDelete: Restrict)
   driver               Driver?              @relation("DriverRidesHistory", fields: [driverId], references: [id], onDelete: Restrict)
@@ -428,6 +438,8 @@ model Ride {
   @@index([status])
   @@index([passengerId, status, createdAt])
   @@index([driverId, status, createdAt])
+  @@index([sharedGroupId])
+  @@index([isShared, status])
 }
 
 // ==========================================
@@ -622,6 +634,13 @@ model SystemConfig {
   minPassengerVersionCode  Int      @default(1)
   minDriverVersionCode     Int      @default(1)
   autoShieldEnabled        Boolean  @default(true)
+  sharedRidesEnabled       Boolean  @default(true)
+  sharedDiscountPercent    Int      @default(35)
+  sharedMaxSeatsPerBooking Int      @default(3)
+  sharedMaxPickupDetourKm  Float    @default(1.8)
+  sharedMaxDetourMinutes   Int      @default(10)
+  sharedWaitLimitMinutes   Int      @default(3)
+  sharedAllowedCategories  String[] @default(["TAXI", "PARTICULAR"])
   updatedAt                DateTime @updatedAt
 }
 
@@ -1466,3 +1485,26 @@ model RentalMessage {
   @@index([requestId, createdAt])
 }
 
+model SharedTripGroup {
+  id              String      @id @default(uuid()) @db.Uuid
+  driverId        String      @db.Uuid
+  vehicleType     VehicleType
+  status          String      @default("OPEN") @db.VarChar(20)
+  maxSeats        Int         @default(4)
+  seatsOccupied   Int         @default(0)
+  acceptingMore   Boolean     @default(true)
+  originLat       Float
+  originLng       Float
+  destinationLat  Float
+  destinationLng  Float
+  routeBearingDeg Float?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  completedAt     DateTime?
+
+  driver          Driver      @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  rides           Ride[]
+
+  @@index([driverId, status])
+  @@index([status, acceptingMore])
+}

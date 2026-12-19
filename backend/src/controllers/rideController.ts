@@ -16,6 +16,15 @@ import {
 import { sendPushNotification, PUSH_CHANNELS } from '../services/pushNotifications';
 import { getRouteDistanceAndDuration, submitRatingLogic } from '../services/rideService';
 import { refundPassengerOnCancellation } from '../services/mobileMoneyService';
+import {
+  buildDriverSharedGroupPayload,
+  buildPassengerSharedSummary,
+  computeSharedPriceXof,
+  findCompatibleSharedGroupDrivers,
+  getEffectiveMaxSeats,
+  getSharedRidePolicy,
+  isCategoryEligibleForShared,
+} from '../services/sharedRideService';
 
 // -----------------------------------------------------------------------------
 // HELPERS DE VALIDAÇÃO E SANITIZAÇÃO
@@ -114,6 +123,7 @@ export const estimateRidePrice = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    const sharedPolicy = serviceType === 'RIDE' ? await getSharedRidePolicy() : null;
     let appliedRuleLabel: string | null = null;
     const estimates = await Promise.all(
       activeTariffs.map(async (tariff) => {
@@ -125,11 +135,24 @@ export const estimateRidePrice = async (req: Request, res: Response): Promise<vo
           { originLat: pLat, originLng: pLng, destinationLat: dLat, destinationLng: dLng, originAddress, destinationAddress }
         );
         if (calc?.appliedRuleLabel) appliedRuleLabel = calc.appliedRuleLabel;
+        const soloPrice = Math.max(0, Math.round(Number(calc?.totalPrice ?? calc)));
+        let sharedOption: any = null;
+        if (sharedPolicy && sharedPolicy.enabled && isCategoryEligibleForShared(String(tariff.vehicleType), sharedPolicy)) {
+          const calc1 = computeSharedPriceXof(soloPrice, 1, sharedPolicy.discountPercent);
+          sharedOption = {
+            available: true,
+            discountPercent: calc1.appliedDiscountPercent,
+            pricePerSeatXof: calc1.pricePerSeatXof,
+            maxSeatsPerBooking: sharedPolicy.maxSeatsPerBooking,
+            waitLimitMinutes: sharedPolicy.waitLimitMinutes,
+          };
+        }
         return {
           vehicleType: tariff.vehicleType,
-          priceXOF: Math.max(0, Math.round(Number(calc?.totalPrice ?? calc))),
+          priceXOF: soloPrice,
           appliedRuleLabel: calc?.appliedRuleLabel || null,
-          isOfficialDgvtt: Boolean(calc?.isOfficialDgvtt)
+          isOfficialDgvtt: Boolean(calc?.isOfficialDgvtt),
+          sharedOption,
         };
       })
     );
@@ -138,7 +161,16 @@ export const estimateRidePrice = async (req: Request, res: Response): Promise<vo
       success: true,
       distanceKm: Number(distanceKm.toFixed(2)),
       durationMin: Math.ceil(durationMin),
-      estimates
+      estimates,
+      sharedConfig: sharedPolicy
+        ? {
+            enabled: sharedPolicy.enabled,
+            discountPercent: sharedPolicy.discountPercent,
+            maxSeatsPerBooking: sharedPolicy.maxSeatsPerBooking,
+            waitLimitMinutes: sharedPolicy.waitLimitMinutes,
+            allowedCategories: sharedPolicy.allowedCategories,
+          }
+        : null,
     });
   } catch (error: any) {
     console.error(`❌ [ESTIMATIVA] Erro: ${error?.message || error}`);
@@ -176,7 +208,7 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       pickupLat, pickupLng, dropoffLat, dropoffLng,
       vehicleType, serviceType = 'RIDE', paymentMethod = 'CASH', payerPhone,
       originAddress, destinationAddress, rentalRegion = 'BISSAU',
-      idempotencyKey, stops = []
+      idempotencyKey, stops = [], isShared = false, seatsRequested = 1
     } = req.body;
 
     const cleanIdempotencyKey = sanitizeText(idempotencyKey, 100);
@@ -269,6 +301,8 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       useCorporateAccount: Boolean(req.body.useCorporateAccount),
       requireStartPin: req.body.requireStartPin !== undefined ? Boolean(req.body.requireStartPin) : true,
       requireFinishPin: String(req.body.serviceType || '').toUpperCase() === 'DELIVERY' ? (req.body.requireFinishPin !== undefined ? Boolean(req.body.requireFinishPin) : true) : false,
+      isShared: String(serviceType || 'RIDE').toUpperCase() === 'RIDE' && Boolean(isShared),
+      seatsRequested: seatsRequested ? Number(seatsRequested) : 1,
       idempotencyKey: cleanIdempotencyKey || undefined,
     });
 
@@ -276,17 +310,50 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       const latDelta = 0.045;
       const lngDelta = 0.045;
 
+      const rideIsShared = Boolean((result.ride as any).isShared);
+      const rideSeatsReq = Math.max(1, Number((result.ride as any).seatsRequested || 1));
+
       const availableDrivers = await prisma.driver.findMany({
         where: {
           isOnline: true,
           isAvailable: true,
           vehicleType: finalVehicleType as any,
           status: 'APPROVED',
+          ...(rideIsShared ? { acceptsSharedRides: true } : {}),
           lastLat: { gte: pLat - latDelta, lte: pLat + latDelta },
           lastLng: { gte: pLng - lngDelta, lte: pLng + lngDelta }
         },
-        select: { id: true, lastLat: true, lastLng: true, deviceToken: true, walletBalance: true }
+        select: { id: true, lastLat: true, lastLng: true, deviceToken: true, walletBalance: true, vehicleSeats: true, acceptsSharedRides: true }
       });
+
+      const sharedCompatMap = new Map<string, any>();
+      let mergedCandidateDrivers: Array<any> = [...availableDrivers];
+      if (rideIsShared) {
+        const compatDrivers = await findCompatibleSharedGroupDrivers({
+          vehicleType: finalVehicleType,
+          originLat: pLat,
+          originLng: pLng,
+          destinationLat: dLat,
+          destinationLng: dLng,
+          seatsRequested: rideSeatsReq,
+        }).catch(() => []);
+        const existingIds = new Set(mergedCandidateDrivers.map((d) => d.id));
+        for (const c of compatDrivers) {
+          sharedCompatMap.set(c.driverId, c);
+          if (!existingIds.has(c.driverId)) {
+            existingIds.add(c.driverId);
+            mergedCandidateDrivers.push({
+              id: c.driverId,
+              lastLat: c.lastLat,
+              lastLng: c.lastLng,
+              deviceToken: c.deviceToken,
+              walletBalance: c.walletBalance,
+              vehicleSeats: c.vehicleSeats,
+              acceptsSharedRides: true,
+            });
+          }
+        }
+      }
 
       // 🟢 VALIDAÇÃO DE SALDO MÍNIMO (1.000 XOF) E COBERTURA DE COMISSÃO ADMINISTRATIVA
       const [ctrlSysCfg, ctrlTariff] = await Promise.all([
@@ -307,17 +374,22 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
       const blockedDriverIds = await getBlockedCounterpartIds(passengerId);
       const promoLaunchOn = isLaunchPromoActive();
       if (promoLaunchOn) {
-        for (const d of availableDrivers) {
+        for (const d of mergedCandidateDrivers) {
           if (!blockedDriverIds.has(d.id) && Number(d.walletBalance || 0) < ctrlMinRequired) {
             const topUp = await ensureDriverLaunchPromoTopUp(d.id, ctrlMinRequired).catch(() => null);
             if (topUp) (d as any).walletBalance = topUp.walletBalance;
           }
         }
       }
-      const nearbyDrivers = availableDrivers.filter(d => {
+      const nearbyDrivers = mergedCandidateDrivers.filter(d => {
         if (blockedDriverIds.has(d.id)) return false;
         if (d.lastLat === null || d.lastLng === null) return false;
         if (Number(d.walletBalance || 0) < ctrlMinRequired) return false;
+        if (rideIsShared) {
+          const cap = getEffectiveMaxSeats(finalVehicleType, d.vehicleSeats);
+          if (!sharedCompatMap.has(d.id) && rideSeatsReq > cap) return false;
+          if (sharedCompatMap.has(d.id)) return true;
+        }
         return calculateDistance(pLat, pLng, Number(d.lastLat), Number(d.lastLng)) <= 3.0;
       });
 
@@ -352,6 +424,9 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
         vehicleType: result.ride.requestedVehicleType,
         serviceType: result.ride.serviceType,
         paymentMethod: result.ride.paymentMethod,
+        isShared: rideIsShared,
+        seatsRequested: rideSeatsReq,
+        sharedDiscountPercent: Number((result.ride as any).sharedDiscountPercent || 0),
         expiresAt: Date.now() + 25000
       };
 
@@ -359,22 +434,46 @@ export const requestRide = async (req: Request, res: Response): Promise<void> =>
         const io = getIo();
         if (io) {
           nearbyDrivers.forEach(driver => {
-            io.to(driver.id).to(`driver_${driver.id}`).emit('ride:new_request', payload);
+            const sMatch = sharedCompatMap.get(driver.id) || null;
+            const driverDist = Number(calculateDistance(pLat, pLng, Number(driver.lastLat), Number(driver.lastLng)).toFixed(2));
+            const sharedInfo = rideIsShared
+              ? {
+                  isAddingToGroup: Boolean(sMatch),
+                  seatsRequested: rideSeatsReq,
+                  currentOccupied: sMatch ? sMatch.currentOccupied : 0,
+                  maxSeats: sMatch ? sMatch.maxSeats : getEffectiveMaxSeats(finalVehicleType, driver.vehicleSeats),
+                  pickupDetourKm: sMatch ? sMatch.pickupDetourKm : driverDist,
+                  bearingDiffDeg: sMatch ? sMatch.bearingDiffDeg : 0,
+                }
+              : null;
+            io.to(driver.id).to(`driver_${driver.id}`).emit('ride:new_request', { ...payload, sharedInfo });
           });
         }
 
         Promise.allSettled(
           nearbyDrivers
             .filter(d => Boolean(d.deviceToken))
-            .map(driver =>
-              sendPushNotification(
+            .map(driver => {
+              const sMatch = sharedCompatMap.get(driver.id) || null;
+              const pushTitle = rideIsShared
+                ? `👥 Corrida Partilhada (+${rideSeatsReq} ${rideSeatsReq === 1 ? 'lugar' : 'lugares'})`
+                : "🔔 Nova Corrida Próxima!";
+              const payLabel = result.ride.paymentMethod === 'CASH'
+                ? 'Dinheiro'
+                : result.ride.paymentMethod === 'ORANGE_MONEY'
+                  ? 'Orange Money'
+                  : 'Telecel / MTN';
+              const pushBody = rideIsShared
+                ? `${sMatch ? 'Na sua rota! ' : ''}Valor deste pedido: ${result.ride.priceXof} XOF (${payLabel}). Toque para aceitar.`
+                : `Valor total: ${result.ride.priceXof} XOF (${payLabel}). Toque para aceitar.`;
+              return sendPushNotification(
                 driver.deviceToken!,
-                "🔔 Nova Corrida Próxima!",
-                `Valor total: ${result.ride.priceXof} XOF (${result.ride.paymentMethod === 'CASH' ? 'Dinheiro' : result.ride.paymentMethod === 'ORANGE_MONEY' ? 'Orange Money' : 'Telecel / MTN'}). Toque para aceitar.`,
+                pushTitle,
+                pushBody,
                 { ...payload, type: 'NEW_RIDE_REQUEST', rideId: result.ride.id },
                 PUSH_CHANNELS.NEW_RIDE_ALARM
-              )
-            )
+              );
+            })
         ).catch(err => console.warn('⚠️ [PUSH_BATCH] Erro no envio de notificações:', err?.message || err));
 
       } catch (wsErr: any) {
@@ -901,11 +1000,15 @@ export const getDriverActiveRide = async (req: any, res: any) => {
 
     if (activeRide) {
       const { startOtp: _sOtp, finishOtp: _fOtp, ...driverSafeRide } = activeRide as any;
+      const sharedGroup = (activeRide as any).sharedGroupId
+        ? await buildDriverSharedGroupPayload(String((activeRide as any).sharedGroupId)).catch(() => null)
+        : null;
       return res.json({
         ride: {
           ...driverSafeRide,
           hasStartPin: Boolean(_sOtp),
           hasFinishPin: String((activeRide as any).serviceType || '').toUpperCase() === 'DELIVERY' && Boolean(_fOtp),
+          sharedGroup,
         },
         lastRide: null
       });
@@ -988,7 +1091,11 @@ export const getPassengerActiveRide = async (req: any, res: any) => {
     });
 
     if (activeRide) {
-      return res.json({ ride: mapDriverLoc(activeRide), lastRide: null });
+      const sharedSummary = (activeRide as any).sharedGroupId
+        ? await buildPassengerSharedSummary(String((activeRide as any).sharedGroupId), activeRide.id).catch(() => null)
+        : null;
+      const mapped = mapDriverLoc(activeRide);
+      return res.json({ ride: { ...mapped, sharedSummary }, lastRide: null });
     }
 
     // 🛡️ SEM JANELA DE EXPIRAÇÃO: Mesmo se a corrida durou dias/meses ou o passageiro saiu do app,

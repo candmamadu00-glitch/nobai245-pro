@@ -16,12 +16,28 @@ import {
   getPassengerActiveRide,
   getDriverActiveRide
 } from '../controllers/rideController';
+import {
+  getSharedPolicy,
+  getDriverSharedGroup,
+  toggleDriverSharedGroup,
+  getDriverSharedPreference,
+  updateDriverSharedPreference,
+} from '../controllers/sharedRideController';
 
 const rideRoutes = Router();
 
 // -----------------------------------------------------------------------------
 // ROTAS DE PASSAGEIRO
 // -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// ROTAS DE CORRIDA PARTILHADA (SHARED RIDES)
+// -----------------------------------------------------------------------------
+rideRoutes.get('/shared/policy', authenticate, getSharedPolicy);
+rideRoutes.get('/shared/group', authenticate, authorizeRole(['DRIVER']), getDriverSharedGroup);
+rideRoutes.patch('/shared/group/toggle', authenticate, authorizeRole(['DRIVER']), toggleDriverSharedGroup);
+rideRoutes.get('/shared/preference', authenticate, authorizeRole(['DRIVER']), getDriverSharedPreference);
+rideRoutes.patch('/shared/preference', authenticate, authorizeRole(['DRIVER']), updateDriverSharedPreference);
+
 rideRoutes.get('/active', authenticate, (req: any, res: any) => req.user?.role === 'DRIVER' ? getDriverActiveRide(req, res) : getPassengerActiveRide(req, res));
 rideRoutes.post('/request', authenticate, authorizeRole(['PASSENGER']), requestRide);
 rideRoutes.get('/:rideId/payment-status', authenticate, getRidePaymentStatus);

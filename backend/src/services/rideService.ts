@@ -1,3 +1,13 @@
+import {
+  computeBearingDeg,
+  computeSharedPriceXof,
+  emitSharedGroupUpdate,
+  findCompatibleSharedGroupDrivers,
+  getEffectiveMaxSeats,
+  getSharedRidePolicy,
+  isCategoryEligibleForShared,
+  syncSharedGroupAfterRideExit,
+} from './sharedRideService';
 import { isLaunchPromoActive, ensureDriverLaunchPromoTopUp } from './promoLaunchService';
 import { findDgvttOfficialFare } from './dgvttTariffTable';
 import {
@@ -126,6 +136,8 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
         walletBalance: true,
         isAvailable: true,
         currentRideId: true,
+        acceptsSharedRides: true,
+        vehicleSeats: true,
         licenseExpiresAt: true,
         insuranceExpiresAt: true
       },
@@ -147,11 +159,43 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
       : (ride.paymentMethod === PaymentMethod.CASH ? Math.max(1, estimatedPlatformFee) : 1);
     const blockExpiredDocs = Boolean((sysCfg as any)?.autoBlockExpiredDocs ?? false);
 
+    const sharedGroupCompatMap = new Map<string, any>();
+    const waveIsShared = Boolean((ride as any).isShared);
+    const waveSeatsReq = Math.max(1, Number((ride as any).seatsRequested || 1));
+    let waveSharedPolicy: any = null;
+    if (waveIsShared) {
+      waveSharedPolicy = await getSharedRidePolicy();
+      const compatList = await findCompatibleSharedGroupDrivers({
+        vehicleType: ride.requestedVehicleType,
+        originLat: pLat,
+        originLng: pLng,
+        destinationLat: Number(ride.destinationLat),
+        destinationLng: Number(ride.destinationLng),
+        seatsRequested: waveSeatsReq,
+        policy: waveSharedPolicy,
+      }).catch(() => []);
+      for (const c of compatList) sharedGroupCompatMap.set(c.driverId, c);
+    }
+
     const qualifiedDrivers: Array<any> = [];
 
     for (const driver of activeDrivers) {
       if (alreadyNotifiedIds.has(driver.id)) continue;
-      if (!driver.isAvailable || driver.currentRideId) continue;
+      const isSharedRideWave = Boolean((ride as any).isShared);
+      const sharedSeatsReqWave = Math.max(1, Number((ride as any).seatsRequested || 1));
+      let sharedGroupMatch: any = null;
+      if (!isSharedRideWave) {
+        if (!driver.isAvailable || driver.currentRideId) continue;
+      } else {
+        if ((driver as any).acceptsSharedRides === false) continue;
+        if (!driver.isAvailable || driver.currentRideId) {
+          sharedGroupMatch = sharedGroupCompatMap.get(driver.id) || null;
+          if (!sharedGroupMatch) continue;
+        } else {
+          const cap = getEffectiveMaxSeats(ride.requestedVehicleType, (driver as any).vehicleSeats);
+          if (sharedSeatsReqWave > cap) continue;
+        }
+      }
 
       let driverBal = Number(driver.walletBalance || 0);
       if (driverBal < minRequiredForThisRide && isLaunchPromoActive()) {
@@ -172,8 +216,11 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
       if (refLat === null || refLng === null || isNaN(refLat) || isNaN(refLng)) continue;
 
       const distKm = calculateDistance(pLat, pLng, refLat, refLng);
-      if (distKm <= radiusKm) {
-        qualifiedDrivers.push({ ...driver, distKm });
+      const allowedRadius = sharedGroupMatch
+        ? Number(waveSharedPolicy?.maxPickupDetourKm || 1.8)
+        : radiusKm;
+      if (distKm <= allowedRadius) {
+        qualifiedDrivers.push({ ...driver, distKm, _sharedMatch: sharedGroupMatch });
       }
     }
 
@@ -209,6 +256,9 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
       paymentMethod: ride.paymentMethod,
       stops: ride.stops || [],
       radarRadiusKm: radiusKm,
+      isShared: waveIsShared,
+      seatsRequested: waveSeatsReq,
+      sharedDiscountPercent: Number((ride as any).sharedDiscountPercent || 0),
     };
 
     const offerExpiresAt = new Date(Date.now() + 25000);
@@ -222,18 +272,37 @@ async function dispatchRadarWave(rideId: string, radiusKm: number, waveNumber: n
         create: { rideId: ride.id, driverId: driver.id, status: RideOfferStatus.PENDING, expiresAt: offerExpiresAt }
       }).catch((err: any) => console.warn(`⚠️ [RIDE_OFFER_CREATION_FAIL] Motorista: ${driver.id}`, err?.message));
 
+      const sMatch = driver._sharedMatch || null;
+      const driverSharedInfo = waveIsShared
+        ? {
+            isAddingToGroup: Boolean(sMatch),
+            seatsRequested: waveSeatsReq,
+            currentOccupied: sMatch ? sMatch.currentOccupied : 0,
+            maxSeats: sMatch ? sMatch.maxSeats : getEffectiveMaxSeats(ride.requestedVehicleType, driver.vehicleSeats),
+            pickupDetourKm: sMatch ? sMatch.pickupDetourKm : Number(driver.distKm.toFixed(2)),
+            bearingDiffDeg: sMatch ? sMatch.bearingDiffDeg : 0,
+          }
+        : null;
+
       safeSocketEmit(`driver_${driver.id}`, 'ride:new_request', {
         ...ridePayload,
+        sharedInfo: driverSharedInfo,
         isQueuedOffer: false,
         expiresAt: offerExpiresAt.getTime()
       });
 
       if (driver.deviceToken) {
+        const pushTitle = waveIsShared
+          ? `👥 Corrida Partilhada (+${waveSeatsReq} ${waveSeatsReq === 1 ? 'lugar' : 'lugares'})`
+          : '🚗 Nova Corrida Solicitada!';
+        const pushBody = waveIsShared
+          ? `${sMatch ? 'Na sua rota! ' : ''}Valor deste pedido: ${syncedPrice} XOF (${syncedDistance} km) • ${ride.paymentMethod === 'CASH' ? 'Dinheiro' : formatPaymentMethodLabel(ride.paymentMethod)}.`
+          : `Valor: ${syncedPrice} XOF (${syncedDistance} km) • ${ride.paymentMethod === 'CASH' ? 'Pagamento em Dinheiro' : 'Pago via ' + formatPaymentMethodLabel(ride.paymentMethod)}. Toque para aceitar.`;
         sendPushNotification(
           driver.deviceToken,
-          '🚗 Nova Corrida Solicitada!',
-          `Valor: ${syncedPrice} XOF (${syncedDistance} km) • ${ride.paymentMethod === 'CASH' ? 'Pagamento em Dinheiro' : 'Pago via ' + formatPaymentMethodLabel(ride.paymentMethod)}. Toque para aceitar.`,
-          { type: 'NEW_RIDE_REQUEST', rideId: ride.id, isQueuedOffer: false },
+          pushTitle,
+          pushBody,
+          { type: 'NEW_RIDE_REQUEST', rideId: ride.id, isShared: waveIsShared, seatsRequested: waveSeatsReq, isQueuedOffer: false },
           PUSH_CHANNELS.NEW_RIDE_ALARM
         ).catch(() => null);
       }
@@ -487,6 +556,8 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
   useCorporateAccount?: boolean;
     requireStartPin?: boolean;
     requireFinishPin?: boolean;
+    isShared?: boolean;
+    seatsRequested?: number;
 }) {
   console.log(`📡 [CREATE_RIDE] Iniciando criação de corrida para Passageiro ID: ${passengerId}`);
   const {
@@ -587,9 +658,29 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
     { originLat, originLng, destinationLat, destinationLng, originAddress, destinationAddress }
   );
 
-  const rawBasePriceXof = (estimatedPrice && Number(estimatedPrice) > 0)
+  const isSharedRequest = Boolean(data.isShared) && String(serviceType || 'RIDE').toUpperCase() === 'RIDE';
+  let sharedSeatsRequested = 1;
+  let appliedSharedDiscountPercent = 0;
+  let rawBasePriceXof = (estimatedPrice && Number(estimatedPrice) > 0)
     ? Math.round(Number(estimatedPrice))
     : calculatedPrice;
+
+  if (isSharedRequest) {
+    const sharedPolicy = await getSharedRidePolicy();
+    if (!sharedPolicy.enabled) {
+      throw new Error('SHARED_DISABLED: Corridas partilhadas estao temporariamente desativadas.');
+    }
+    if (!isCategoryEligibleForShared(String(requestedVehicleType), sharedPolicy)) {
+      throw new Error('SHARED_CATEGORY_NOT_ALLOWED: Esta categoria nao suporta corrida partilhada.');
+    }
+    sharedSeatsRequested = Math.floor(Number(data.seatsRequested || 1));
+    if (!Number.isFinite(sharedSeatsRequested) || sharedSeatsRequested < 1 || sharedSeatsRequested > sharedPolicy.maxSeatsPerBooking) {
+      throw new Error(`SHARED_INVALID_SEATS: Escolha entre 1 e ${sharedPolicy.maxSeatsPerBooking} lugares.`);
+    }
+    const sharedCalc = computeSharedPriceXof(calculatedPrice, sharedSeatsRequested, sharedPolicy.discountPercent);
+    rawBasePriceXof = sharedCalc.totalPriceXof;
+    appliedSharedDiscountPercent = sharedCalc.appliedDiscountPercent;
+  }
 
   // 🎟️ Validação e Aplicação de Cupom Promocional (quando enviado pelo App)
   let appliedPromoId: string | null = null;
@@ -692,7 +783,10 @@ export async function createRideAndInitiateEscrow(passengerId: string, data: {
         discountAmount: discountAmountXof,
         status: initialStatus,
         startOtp,
-        finishOtp
+        finishOtp,
+        isShared: isSharedRequest,
+        seatsRequested: sharedSeatsRequested,
+        sharedDiscountPercent: appliedSharedDiscountPercent,
       }
     });
 
@@ -846,10 +940,21 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
     throw new Error('DRIVER_UNAVAILABLE: Motorista indisponível ou conta não aprovada.');
   }
 
+  const ride = await prisma.ride.findUnique({ where: { id: rideId } });
+  if (!ride || ride.status !== RideStatus.SEARCHING) {
+    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Corrida ${rideId} não está mais em SEARCHING (Status atual: ${ride?.status})`);
+    throw new Error('RIDE_UNAVAILABLE: Corrida indisponível ou já aceita por outro motorista.');
+  }
+
+  const acceptingSharedRide = Boolean((ride as any).isShared);
+  if (acceptingSharedRide && (driver as any).acceptsSharedRides === false) {
+    throw new Error('SHARED_DISABLED_BY_DRIVER: Ative "Corridas Partilhadas" nas configuracoes do veiculo para aceitar.');
+  }
+
   if (driver.currentRideId) {
     const currentActiveRide = await prisma.ride.findUnique({
       where: { id: driver.currentRideId },
-      select: { status: true }
+      select: { status: true, isShared: true, sharedGroupId: true }
     });
 
     if (!currentActiveRide || ['CANCELLED', 'COMPLETED'].includes(currentActiveRide.status)) {
@@ -857,16 +962,10 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
         where: { id: driverId },
         data: { currentRideId: null, isAvailable: true }
       });
-    } else {
+    } else if (!acceptingSharedRide || !currentActiveRide.isShared || !currentActiveRide.sharedGroupId) {
       console.warn(`⚠️ [ACCEPT_RIDE_WARN] Motorista ${driverId} já possui a corrida ativa: ${driver.currentRideId}`);
       throw new Error('DRIVER_BUSY: Você já possui uma corrida em andamento. Conclua-a antes de aceitar uma nova.');
     }
-  }
-
-  const ride = await prisma.ride.findUnique({ where: { id: rideId } });
-  if (!ride || ride.status !== RideStatus.SEARCHING) {
-    console.warn(`⚠️ [ACCEPT_RIDE_WARN] Corrida ${rideId} não está mais em SEARCHING (Status atual: ${ride?.status})`);
-    throw new Error('RIDE_UNAVAILABLE: Corrida indisponível ou já aceita por outro motorista.');
   }
 
   const currentBalance = Number(driver.walletBalance || 0);
@@ -911,10 +1010,119 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
   const targetStatus: RideStatus = RideStatus.ACCEPTED;
 
   const result = await prisma.$transaction(async (tx) => {
-    await tx.driver.update({
-      where: { id: driverId },
-      data: { currentRideId: rideId, isAvailable: false }
-    });
+    let assignedSharedGroupId: string | null = null;
+    let assignedStopOrder: number | null = null;
+
+    if (acceptingSharedRide) {
+      // Lock de linha no motorista para impedir race condition entre dois aceites simultaneos
+      await tx.$queryRaw`SELECT id FROM "Driver" WHERE id = ${driverId}::uuid FOR UPDATE`;
+
+      const seatsReq = Math.max(1, Number((ride as any).seatsRequested || 1));
+      const existingDriverInTx = await tx.driver.findUnique({
+        where: { id: driverId },
+        select: { currentRideId: true, vehicleType: true, vehicleSeats: true },
+      });
+
+      if (existingDriverInTx?.currentRideId) {
+        const curRideTx = await tx.ride.findUnique({
+          where: { id: existingDriverInTx.currentRideId },
+          select: { status: true, isShared: true },
+        });
+        if (curRideTx && !['CANCELLED', 'COMPLETED'].includes(curRideTx.status) && !curRideTx.isShared) {
+          throw new Error('DRIVER_BUSY: Você já possui uma corrida privada em andamento.');
+        }
+      }
+
+      const activeGroup = await tx.sharedTripGroup.findFirst({
+        where: { driverId, status: { in: ['OPEN', 'FULL'] } },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (activeGroup) {
+        await tx.$queryRaw`SELECT id FROM "SharedTripGroup" WHERE id = ${activeGroup.id}::uuid FOR UPDATE`;
+        const lockedGroup = await tx.sharedTripGroup.findUnique({
+          where: { id: activeGroup.id },
+          include: {
+            rides: {
+              where: { status: { in: [RideStatus.ACCEPTED, RideStatus.ARRIVED, RideStatus.IN_PROGRESS] } },
+              select: { seatsRequested: true, stopOrder: true },
+            },
+          },
+        });
+        if (!lockedGroup || !['OPEN', 'FULL'].includes(lockedGroup.status)) {
+          throw new Error('SHARED_GROUP_CLOSED: Este grupo partilhado ja foi encerrado.');
+        }
+        if (!lockedGroup.acceptingMore) {
+          throw new Error('SHARED_PAUSED: Voce pausou novos embarques nesta viagem.');
+        }
+        if (lockedGroup.vehicleType !== ride.requestedVehicleType) {
+          throw new Error('SHARED_CATEGORY_MISMATCH: Categoria diferente da viagem partilhada atual.');
+        }
+        const occupiedNow = lockedGroup.rides.reduce((s, r) => s + Math.max(1, Number(r.seatsRequested || 1)), 0);
+        const maxSeatsNow = Number(lockedGroup.maxSeats || getEffectiveMaxSeats(driver.vehicleType, driver.vehicleSeats));
+        if (occupiedNow + seatsReq > maxSeatsNow) {
+          throw new Error(`SHARED_FULL: Restam apenas ${Math.max(0, maxSeatsNow - occupiedNow)} lugar(es) disponiveis.`);
+        }
+        const newOccupied = occupiedNow + seatsReq;
+        const maxOrder = lockedGroup.rides.reduce((m, r) => Math.max(m, Number(r.stopOrder || 0)), 0);
+        assignedSharedGroupId = lockedGroup.id;
+        assignedStopOrder = maxOrder + 1;
+
+        await tx.sharedTripGroup.update({
+          where: { id: lockedGroup.id },
+          data: {
+            seatsOccupied: newOccupied,
+            status: newOccupied >= maxSeatsNow ? 'FULL' : 'OPEN',
+          },
+        });
+
+        await tx.driver.update({
+          where: { id: driverId },
+          data: {
+            currentRideId: existingDriverInTx?.currentRideId || rideId,
+            isAvailable: false,
+          },
+        });
+      } else {
+        const maxSeatsNew = getEffectiveMaxSeats(driver.vehicleType, driver.vehicleSeats);
+        if (seatsReq > maxSeatsNew) {
+          throw new Error(`SHARED_CAPACITY_EXCEEDED: Seu veiculo comporta ate ${maxSeatsNew} lugares.`);
+        }
+        const routeBearingDeg = computeBearingDeg(
+          Number(ride.originLat),
+          Number(ride.originLng),
+          Number(ride.destinationLat),
+          Number(ride.destinationLng)
+        );
+        const newGroup = await tx.sharedTripGroup.create({
+          data: {
+            driverId,
+            vehicleType: driver.vehicleType,
+            status: seatsReq >= maxSeatsNew ? 'FULL' : 'OPEN',
+            maxSeats: maxSeatsNew,
+            seatsOccupied: seatsReq,
+            acceptingMore: true,
+            originLat: Number(ride.originLat),
+            originLng: Number(ride.originLng),
+            destinationLat: Number(ride.destinationLat),
+            destinationLng: Number(ride.destinationLng),
+            routeBearingDeg,
+          },
+        });
+        assignedSharedGroupId = newGroup.id;
+        assignedStopOrder = 1;
+
+        await tx.driver.update({
+          where: { id: driverId },
+          data: { currentRideId: rideId, isAvailable: false },
+        });
+      }
+    } else {
+      await tx.driver.update({
+        where: { id: driverId },
+        data: { currentRideId: rideId, isAvailable: false }
+      });
+    }
 
     const updatedRide = await tx.ride.updateMany({
       where: { id: rideId, status: RideStatus.SEARCHING },
@@ -924,6 +1132,7 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
         acceptedAt: new Date(),
         driverVehiclePlate: driver.vehiclePlate,
         driverVehicleType: driver.vehicleType,
+        ...(assignedSharedGroupId ? { sharedGroupId: assignedSharedGroupId, stopOrder: assignedStopOrder } : {}),
         version: { increment: 1 }
       }
     });
@@ -990,7 +1199,10 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
     destinationAddress: result.destinationAddress,
     pickupReferencePoint: (result as any).pickupReferencePoint || result.referencePoint || '',
     dropoffReferencePoint: (result as any).dropoffReferencePoint || '',
-    isQueuedRide: false
+    isQueuedRide: false,
+    isShared: Boolean((result as any).isShared),
+    seatsRequested: Math.max(1, Number((result as any).seatsRequested || 1)),
+    sharedGroupId: (result as any).sharedGroupId || null,
   };
 
   const notifyDedupeKey = `ride_accepted_notified:${result.id}`;
@@ -1022,6 +1234,10 @@ export async function acceptRideLogic(rideId: string, driverId: string) {
         PUSH_CHANNELS.RIDE_UPDATE
       ).catch(err => console.error('❌ Erro no Push de Aceite:', err));
     }
+  }
+
+  if ((result as any).sharedGroupId) {
+    emitSharedGroupUpdate((result as any).sharedGroupId).catch(() => null);
   }
 
   return {
@@ -1418,22 +1634,37 @@ export async function finalizeRideAndCharge(
 
     await tx.passenger.update({ where: { id: ride.passengerId }, data: { currentRideId: null } });
 
-    queuedRideToPromote = await tx.ride.findFirst({
-      where: {
-        driverId: ride.driverId!,
-        status: { in: [RideStatus.ACCEPTED, ('QUEUED' as any)] },
-        id: { not: ride.id }
+    let hasRemainingSharedRides = false;
+    let nextCurrentRideId: string | null = null;
+    let isDriverAvailable = true;
+
+    if ((ride as any).sharedGroupId) {
+      const syncRes = await syncSharedGroupAfterRideExit(tx, (ride as any).sharedGroupId, ride.id);
+      if (!syncRes.groupCompleted && syncRes.driverRemainingActiveRideId) {
+        hasRemainingSharedRides = true;
+        nextCurrentRideId = syncRes.driverRemainingActiveRideId;
+        isDriverAvailable = false;
       }
-    });
+    }
 
-    const nextCurrentRideId = queuedRideToPromote ? queuedRideToPromote.id : null;
-    const isDriverAvailable = !queuedRideToPromote;
-
-    if (queuedRideToPromote && queuedRideToPromote.status === ('QUEUED' as any)) {
-      await tx.ride.update({
-        where: { id: queuedRideToPromote.id },
-        data: { status: RideStatus.ACCEPTED }
+    if (!hasRemainingSharedRides) {
+      queuedRideToPromote = await tx.ride.findFirst({
+        where: {
+          driverId: ride.driverId!,
+          status: { in: [RideStatus.ACCEPTED, ('QUEUED' as any)] },
+          id: { not: ride.id }
+        }
       });
+
+      nextCurrentRideId = queuedRideToPromote ? queuedRideToPromote.id : null;
+      isDriverAvailable = !queuedRideToPromote;
+
+      if (queuedRideToPromote && queuedRideToPromote.status === ('QUEUED' as any)) {
+        await tx.ride.update({
+          where: { id: queuedRideToPromote.id },
+          data: { status: RideStatus.ACCEPTED }
+        });
+      }
     }
 
     const corpRideRecord = await (tx as any).corporateRide.findUnique({
@@ -1471,7 +1702,7 @@ export async function finalizeRideAndCharge(
 
     const minBalanceToRemainOnline = isLaunchPromoActive() ? MIN_DRIVER_BALANCE_FOR_ONLINE : 1;
     const shouldStayOnline = finalDriverBalance >= minBalanceToRemainOnline;
-    wasForcedOfflineDueToBalance = !shouldStayOnline;
+    wasForcedOfflineDueToBalance = !shouldStayOnline && !hasRemainingSharedRides;
 
     await tx.driver.update({
       where: { id: ride.driverId! },
@@ -1479,9 +1710,14 @@ export async function finalizeRideAndCharge(
         walletBalance: finalDriverBalance,
         currentRideId: nextCurrentRideId,
         isAvailable: isDriverAvailable && shouldStayOnline,
-        isOnline: shouldStayOnline
+        isOnline: shouldStayOnline || hasRemainingSharedRides
       }
     });
+
+    if ((ride as any).sharedGroupId) {
+      const grpIdToEmit = String((ride as any).sharedGroupId);
+      setTimeout(() => { emitSharedGroupUpdate(grpIdToEmit).catch(() => null); }, 350);
+    }
 
     await tx.transaction.updateMany({
       where: { rideId: ride.id, type: TransactionType.RIDE_PAYMENT },
@@ -1999,19 +2235,34 @@ export async function cancelRideLogic(
     }
 
     if (ride.driverId) {
-      const remainingQueuedRide = await tx.ride.findFirst({
-        where: {
-          driverId: ride.driverId,
-          status: { in: [RideStatus.ACCEPTED, 'QUEUED' as any] },
-          id: { not: ride.id }
+      let nextRideIdCancel: string | null = null;
+      let driverAvailAfterCancel = true;
+
+      if ((ride as any).sharedGroupId) {
+        const syncCancel = await syncSharedGroupAfterRideExit(tx, (ride as any).sharedGroupId, ride.id);
+        if (!syncCancel.groupCompleted && syncCancel.driverRemainingActiveRideId) {
+          nextRideIdCancel = syncCancel.driverRemainingActiveRideId;
+          driverAvailAfterCancel = false;
         }
-      });
+      }
+
+      if (driverAvailAfterCancel) {
+        const remainingQueuedRide = await tx.ride.findFirst({
+          where: {
+            driverId: ride.driverId,
+            status: { in: [RideStatus.ACCEPTED, 'QUEUED' as any] },
+            id: { not: ride.id }
+          }
+        });
+        nextRideIdCancel = remainingQueuedRide ? remainingQueuedRide.id : null;
+        driverAvailAfterCancel = !remainingQueuedRide;
+      }
 
       await tx.driver.update({
         where: { id: ride.driverId },
         data: {
-          currentRideId: remainingQueuedRide ? remainingQueuedRide.id : null,
-          isAvailable: remainingQueuedRide ? false : true
+          currentRideId: nextRideIdCancel,
+          isAvailable: driverAvailAfterCancel
         }
       });
     }
@@ -2039,6 +2290,10 @@ export async function cancelRideLogic(
       return { appliedPenalty: false, penaltyAmount: 0, refundTxId: null, refundAmount: 0, refundProvider: PaymentMethod.ORANGE_MONEY, alreadyCancelled: true };
     }
     throw txErr;
+  }
+
+  if ((ride as any).sharedGroupId) {
+    emitSharedGroupUpdate(String((ride as any).sharedGroupId)).catch(() => null);
   }
 
   if (dbResult.refundTxId && dbResult.refundAmount > 0) {
