@@ -37,6 +37,7 @@ import { MapScreen } from './src/screens/MapScreen';
 import { MarketplaceHub } from './src/screens/MarketplaceHub';
 import { Notifications as NotificationsScreen } from './src/screens/Notifications';
 import { RentalsPassenger } from './src/screens/RentalsPassenger';
+import { RentalAlertOverlay } from './src/components/RentalAlertOverlay';
 import { MerchantPortal } from './src/screens/MerchantPortal';
 import './src/services/i18n';
 
@@ -61,6 +62,13 @@ if (Platform.OS === 'android') {
     name: 'Mensagens do Chat',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
+  });
+
+  Notifications.setNotificationChannelAsync('ride-updates', {
+    name: 'Atualizações e Aluguéis',
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 150, 250],
+    sound: 'default',
   });
 }
 
@@ -132,6 +140,29 @@ function Rotas() {
       }, 150);
     };
 
+    const openRentalsScreen = (rentalId?: string | null) => {
+      const targetParams = {
+        focusRequestId: rentalId || undefined,
+        openedAt: Date.now(),
+      };
+      if (navigationRef.isReady()) {
+        // @ts-ignore
+        navigationRef.navigate('RentalsPassenger', targetParams);
+        return;
+      }
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        if (navigationRef.isReady()) {
+          clearInterval(timer);
+          // @ts-ignore
+          navigationRef.navigate('RentalsPassenger', targetParams);
+        } else if (attempts >= 20) {
+          clearInterval(timer);
+        }
+      }, 150);
+    };
+
     const handleNotificationTap = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const reqId = response.notification?.request?.identifier || '';
@@ -144,6 +175,12 @@ function Rotas() {
           // @ts-ignore
           navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
         }
+      } else if (
+        data?.type === 'RENTAL_UPDATE' ||
+        data?.type === 'RENTAL_NEW_REQUEST' ||
+        Boolean(data?.rentalId)
+      ) {
+        openRentalsScreen(data?.rentalId ? String(data.rentalId) : null);
       } else if (
         data?.type === 'ADMIN_BROADCAST' ||
         data?.type === 'BROADCAST_MESSAGE' ||
@@ -158,6 +195,19 @@ function Rotas() {
         console.log('🔔 [PASSAGEIRO] Notificação recebida em 1º plano:', notification.request.content.title);
         const data: any = notification.request.content.data || {};
         if (
+          data?.type === 'RENTAL_UPDATE' ||
+          data?.type === 'RENTAL_NEW_REQUEST' ||
+          Boolean(data?.rentalId)
+        ) {
+          DeviceEventEmitter.emit('nobai:rental-push-incoming', {
+            requestId: data?.rentalId ? String(data.rentalId) : undefined,
+            code: data?.code,
+            status: data?.status,
+            event: data?.event || 'UPDATED',
+            title: notification.request.content.title || undefined,
+            summary: notification.request.content.body || undefined,
+          });
+        } else if (
           data?.type === 'ADMIN_BROADCAST' ||
           data?.type === 'BROADCAST_MESSAGE' ||
           Boolean(data?.notificationId)
@@ -223,7 +273,16 @@ function Rotas() {
     );
   }
 
+  const navigateToRentals = (rentalId?: string) => {
+    const params = { focusRequestId: rentalId || undefined, openedAt: Date.now() };
+    if (navigationRef.isReady()) {
+      // @ts-ignore
+      navigationRef.navigate('RentalsPassenger', params);
+    }
+  };
+
   return (
+    <>
     <Stack.Navigator
       initialRouteName={user ? (isMerchantSubdomain ? 'MerchantPortal' : 'Home') : undefined}
       screenOptions={{
@@ -268,6 +327,14 @@ function Rotas() {
         </Stack.Group>
       )}
     </Stack.Navigator>
+    {user && !isMerchantSubdomain ? (
+      <RentalAlertOverlay
+        enabled={Boolean(user) && !isMerchantSubdomain}
+        onOpenRental={navigateToRentals}
+        getCurrentRouteName={() => (navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined)}
+      />
+    ) : null}
+    </>
   );
 }
 

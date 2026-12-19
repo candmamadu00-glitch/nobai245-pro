@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -16,10 +16,14 @@ import {
   StatusBar,
   DeviceEventEmitter,
 } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { api } from '../services/api';
 import { Vehicle3DPreview } from '../components/Vehicle3DPreview';
+import { RentalProgressBar } from '../components/RentalProgressBar';
+import { RentalChatModal } from '../components/RentalChatModal';
+import { RentalPinModal } from '../components/RentalPinModal';
+import { RentalReasonModal } from '../components/RentalReasonModal';
 import {
   VEHICLE_COLOR_OPTIONS,
   resolveVehicleColorKey,
@@ -43,6 +47,10 @@ const TOP_PAD = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10
 const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   OPEN: { label: 'Aberto', bg: '#DBEAFE', fg: '#1D4ED8' },
   NEGOTIATING: { label: 'Negociando', bg: '#FEF3C7', fg: '#B45309' },
+  AWAITING_PAYMENT: { label: 'Aguard. garantia', bg: '#FEF3C7', fg: '#92400E' },
+  CONFIRMED: { label: 'Confirmado', bg: '#D1FAE5', fg: '#047857' },
+  IN_PROGRESS: { label: 'Em andamento', bg: '#CCFBF1', fg: '#0F766E' },
+  DISPUTED: { label: 'Em disputa', bg: '#FEE2E2', fg: '#991B1B' },
   ACCEPTED: { label: 'Confirmado', bg: '#D1FAE5', fg: '#047857' },
   COMPLETED: { label: 'Concluído', bg: '#DCFCE7', fg: '#166534' },
   DECLINED: { label: 'Recusado', bg: '#FEE2E2', fg: '#B91C1C' },
@@ -50,12 +58,24 @@ const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   EXPIRED: { label: 'Expirado', bg: '#F1F5F9', fg: '#64748B' },
 };
 
+const DRV_RESERVATION_STATUSES = ['AWAITING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'DISPUTED', 'ACCEPTED', 'COMPLETED'];
+
+function isDriverContactOpen(req: any): boolean {
+  if (typeof req?.isContactUnlocked === 'boolean') return req.isContactUnlocked;
+  const s = String(req?.status || '').toUpperCase();
+  return ['CONFIRMED', 'IN_PROGRESS', 'DISPUTED', 'COMPLETED'].includes(s) || (s === 'ACCEPTED' && !req?.paymentMode);
+}
+
 function round500(n: number): number {
   return Math.max(500, Math.round(n / 500) * 500);
 }
 
 export function RentalsDriver() {
   const navigation = useNavigation<any>();
+  const route = useRoute() as any;
+  const pendingFocusRef = useRef(null as null | { id: string; handled: boolean; fetched: boolean });
+  const lastOpenedAtRef = useRef(0);
+  const [focusTick, setFocusTick] = useState(0);
   const [tab, setTab] = useState<'requests' | 'confirmed' | 'garage'>('requests');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -70,6 +90,12 @@ export function RentalsDriver() {
   const [offerNote, setOfferNote] = useState('');
   const [offerVehicleId, setOfferVehicleId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Modais de chat protegido, PIN de retirada e disputa/denúncia
+  const [chatReq, setChatReq] = useState<any | null>(null);
+  const [pinModalReq, setPinModalReq] = useState<any | null>(null);
+  const [reasonModal, setReasonModal] = useState<{ kind: 'DISPUTE' | 'REPORT'; req: any } | null>(null);
+  const [reasonSubmitting, setReasonSubmitting] = useState(false);
 
   // Modal Adicionar Veículo
   const [addOpen, setAddOpen] = useState(false);
@@ -115,15 +141,51 @@ export function RentalsDriver() {
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('nobai:notifications-incoming', () => loadAll(true));
+    const rentalSub = DeviceEventEmitter.addListener('nobai:rental-updated', () => loadAll(true));
     const timer = setInterval(() => loadAll(true), 30000);
     return () => {
       sub.remove();
+      rentalSub.remove();
       clearInterval(timer);
     };
   }, [loadAll]);
 
+  const routeParams = route?.params || {};
+  const focusOpenedAt = Number(routeParams.openedAt || 0);
+  const focusRequestId = routeParams.focusRequestId ? String(routeParams.focusRequestId) : '';
+
+  useEffect(() => {
+    if (!focusOpenedAt && !focusRequestId) return;
+    if (focusOpenedAt && lastOpenedAtRef.current === focusOpenedAt) return;
+    lastOpenedAtRef.current = focusOpenedAt || Date.now();
+    pendingFocusRef.current = { id: focusRequestId, handled: false, fetched: false };
+    loadAll(true).finally(() => {
+      if (pendingFocusRef.current) {
+        pendingFocusRef.current.fetched = true;
+        setFocusTick((n) => n + 1);
+      }
+    });
+  }, [focusOpenedAt, focusRequestId, loadAll]);
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending || pending.handled || !pending.fetched) return;
+    if (pending.id) {
+      const found = requests.find((r) => String(r.id) === pending.id);
+      if (found) {
+        setTab(DRV_RESERVATION_STATUSES.includes(found.status) ? 'confirmed' : 'requests');
+        pending.handled = true;
+        return;
+      }
+    }
+    const hasConfirmed = requests.some((r) => DRV_RESERVATION_STATUSES.includes(r.status));
+    const hasActive = requests.some((r) => ['OPEN', 'NEGOTIATING'].includes(r.status));
+    setTab(hasConfirmed && !hasActive ? 'confirmed' : 'requests');
+    pending.handled = true;
+  }, [requests, focusTick]);
+
   const activeRequests = requests.filter((r) => ['OPEN', 'NEGOTIATING'].includes(r.status));
-  const confirmedRequests = requests.filter((r) => ['ACCEPTED', 'COMPLETED'].includes(r.status));
+  const confirmedRequests = requests.filter((r) => DRV_RESERVATION_STATUSES.includes(r.status));
 
   function openCounterModal(req: any) {
     setOfferModalReq(req);
@@ -139,18 +201,18 @@ export function RentalsDriver() {
     const comm = Math.round((finalPrice * commPct) / 100);
     const net = finalPrice - comm;
     Alert.alert(
-      'Confirmar Aluguel',
-      `Valor fechado: ${formatXof(finalPrice)}\nTaxa Nô Bai (${commPct}%): ${formatXof(comm)}\nSeu valor líquido: ${formatXof(net)}\n\nDeseja aceitar esta proposta?`,
+      'Aceitar Valor Acordado',
+      `Valor fechado: ${formatXof(finalPrice)}\nTaxa Nô Bai (${commPct}%): ${formatXof(comm)}\nSeu valor líquido: ${formatXof(net)}\n\nApós aceitar, o passageiro fará a garantia no app para liberar contatos e PIN.`,
       [
         { text: 'Voltar', style: 'cancel' },
         {
-          text: 'Aceitar Agora',
+          text: 'Aceitar Proposta',
           onPress: async () => {
             try {
               setSubmitting(true);
               const chosenId = vehicles.find((v) => v.isAvailable && v.bodyStyle === req.desiredBodyStyle)?.id || vehicles[0]?.id;
               await api.post(`/rentals/driver/requests/${req.id}/accept`, { vehicleId: chosenId });
-              Alert.alert('Confirmado!', 'Aluguel aceito. Os contatos do passageiro já estão liberados na aba Confirmados.');
+              Alert.alert('Proposta aceita!', 'Acompanhe na aba Reservas. Assim que a garantia for confirmada, contatos e PIN serão liberados.');
               setTab('confirmed');
               loadAll(true);
             } catch (err: any) {
@@ -162,6 +224,67 @@ export function RentalsDriver() {
         },
       ]
     );
+  }
+
+  function handleConfirmCashHold(req: any) {
+    const finalPrice = Number(req.finalPriceXof ?? req.currentOfferXof ?? 0);
+    const commPct = Number(req.commissionPercent ?? 10);
+    const commAmt = Number(req.commissionAmountXof ?? Math.round((finalPrice * commPct) / 100));
+    Alert.alert(
+      'Garantir taxa pela carteira',
+      `O passageiro pediu para pagar ${formatXof(finalPrice)} em dinheiro na retirada.\n\nA taxa de ${formatXof(commAmt)} será reservada da sua carteira para liberar contatos e PIN imediatamente.`,
+      [
+        { text: 'Voltar', style: 'cancel' },
+        {
+          text: 'Confirmar Reserva',
+          onPress: async () => {
+            try {
+              setSubmitting(true);
+              await api.post(`/rentals/driver/requests/${req.id}/confirm-cash-hold`, {});
+              Alert.alert('Reserva confirmada!', 'Contatos liberados. Lembre-se de validar o PIN do passageiro ao entregar o veículo.');
+              loadAll(true);
+            } catch (err: any) {
+              const status = err?.response?.status;
+              const body = err?.response?.data;
+              if (status === 402 && body?.code === 'INSUFFICIENT_WALLET_BALANCE') {
+                Alert.alert(
+                  'Saldo insuficiente',
+                  body.error || 'Recarregue sua carteira para garantir a comissão e liberar os contatos.',
+                  [
+                    { text: 'Agora não', style: 'cancel' },
+                    { text: 'Ir para Carteira', onPress: () => navigation.navigate('Wallet') },
+                  ]
+                );
+              } else {
+                Alert.alert('Erro', body?.error || 'Não foi possível reservar a taxa.');
+              }
+            } finally {
+              setSubmitting(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  async function handleDriverSubmitReason(reason: string) {
+    if (!reasonModal || reasonSubmitting) return;
+    setReasonSubmitting(true);
+    try {
+      if (reasonModal.kind === 'DISPUTE') {
+        await api.post(`/rentals/driver/requests/${reasonModal.req.id}/dispute`, { reason });
+        Alert.alert('Disputa aberta', 'Nossa equipe de suporte recebeu seu relato e vai analisar o caso.');
+      } else {
+        await api.post(`/rentals/driver/requests/${reasonModal.req.id}/report-bypass`, { details: reason });
+        Alert.alert('Denúncia enviada', 'Obrigado por ajudar a manter o Nô Bai 245 seguro.');
+      }
+      setReasonModal(null);
+      loadAll(true);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.response?.data?.error || 'Não foi possível registrar o envio.');
+    } finally {
+      setReasonSubmitting(false);
+    }
   }
 
   async function handleSendOffer() {
@@ -310,7 +433,7 @@ export function RentalsDriver() {
         <View style={st.tabBar}>
           {[
             { id: 'requests', label: `Pedidos (${activeRequests.length})` },
-            { id: 'confirmed', label: `Confirmados (${confirmedRequests.length})` },
+            { id: 'confirmed', label: `Reservas (${confirmedRequests.length})` },
             { id: 'garage', label: `Garagem (${vehicles.length})` },
           ].map((t) => {
             const active = tab === t.id;
@@ -436,6 +559,9 @@ export function RentalsDriver() {
                         <Ionicons name="swap-horizontal" size={16} color="#0F2537" />
                         <Text style={st.btnCounterText}>Contrapropor</Text>
                       </TouchableOpacity>
+                      <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatIconBtn}>
+                        <Ionicons name="chatbubble-ellipses-outline" size={18} color="#0B1220" />
+                      </TouchableOpacity>
                       {req.requestMode === 'DIRECT' && (
                         <TouchableOpacity onPress={() => handleDecline(req)} style={st.btnDecline}>
                           <Ionicons name="close" size={18} color="#DC2626" />
@@ -458,34 +584,104 @@ export function RentalsDriver() {
             ) : (
               confirmedRequests.map((req) => {
                 const badge = STATUS_META[req.status] || STATUS_META.ACCEPTED;
+                const unlocked = isDriverContactOpen(req);
+                const isAwaiting = req.status === 'AWAITING_PAYMENT';
+                const isCashReq = isAwaiting && req.paymentStatus === 'AWAITING_DRIVER_HOLD';
+                const isConfirmed = req.status === 'CONFIRMED';
+                const isInProgress = req.status === 'IN_PROGRESS';
+                const isDisputed = req.status === 'DISPUTED';
+                const isLegacyAccepted = req.status === 'ACCEPTED' && !req.paymentMode;
+                const finalPrice = Number(req.finalPriceXof ?? req.currentOfferXof ?? 0);
+                const commPct = Number(req.commissionPercent ?? 10);
+                const commAmt = Number(req.commissionAmountXof ?? Math.round((finalPrice * commPct) / 100));
+                const borderCol = isAwaiting || isDisputed ? '#F59E0B' : '#00A87E';
                 return (
-                  <View key={req.id} style={[st.card, { borderColor: '#10B981', borderWidth: 1.5 }]}>
+                  <View key={req.id} style={[st.card, { borderColor: borderCol, borderWidth: 1.5 }]}>
                     <View style={st.badgeRow}>
                       <Text style={st.reqCode}>{req.code} • {req.regionName}</Text>
                       <View style={[st.statusBadge, { backgroundColor: badge.bg }]}>
                         <Text style={[st.statusText, { color: badge.fg }]}>{badge.label}</Text>
                       </View>
                     </View>
+
+                    <RentalProgressBar status={req.status} />
+
                     <Text style={st.reqTitle}>
                       {req.selectedVehicle ? `${req.selectedVehicle.brand} ${req.selectedVehicle.model} (${req.selectedVehicle.plate})` : getBodyStyleMeta(req.desiredBodyStyle).label}
                     </Text>
-                    <Text style={st.confirmedLine}>Passageiro: {req.passenger?.fullName} • Tel: {req.passenger?.phone || '---'}</Text>
+                    <Text style={st.confirmedLine}>
+                      Passageiro: {req.passenger?.fullName} •{' '}
+                      {unlocked && req.passenger?.phone
+                        ? `Tel: ${req.passenger.phone}`
+                        : 'Contato liberado após garantia'}
+                    </Text>
                     <Text style={st.confirmedLine}>Local: {req.pickupAddress}</Text>
                     <Text style={st.confirmedLine}>Início: {formatShortDate(req.startDate)} • {req.days} dia(s) • {req.fuelPolicy === 'INCLUDED' ? 'Combustível incluso' : 'Combustível do cliente'}</Text>
 
                     <View style={[st.pricePanel, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
                       <View>
                         <Text style={st.priceLabel}>Valor acordado</Text>
-                        <Text style={[st.priceBig, { color: '#047857' }]}>{formatXof(req.finalPriceXof || req.currentOfferXof)}</Text>
+                        <Text style={[st.priceBig, { color: '#047857' }]}>{formatXof(finalPrice)}</Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={st.priceRef}>Taxa ({req.commissionPercent}%): {formatXof(req.commissionAmountXof)}</Text>
+                        <Text style={st.priceRef}>Taxa ({commPct}%): {formatXof(commAmt)}</Text>
                         <Text style={[st.priceNet, { color: '#0F2537' }]}>Líquido: {formatXof(req.driverNetAmountXof)}</Text>
                       </View>
                     </View>
 
+                    {isAwaiting && (
+                      <View style={st.escAlertBox}>
+                        <Text style={st.escAlertText}>
+                          {isCashReq
+                            ? `Cliente quer pagar ${formatXof(finalPrice)} em dinheiro na retirada. Garanta a taxa de ${formatXof(commAmt)} pela carteira para liberar contato e PIN.`
+                            : 'Aguardando o passageiro confirmar a garantia no app (sinal, valor total ou dinheiro). Use o chat protegido se precisar combinar detalhes.'}
+                        </Text>
+                        {isCashReq && (
+                          <TouchableOpacity onPress={() => handleConfirmCashHold(req)} style={st.escCashHoldBtn}>
+                            <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
+                            <Text style={st.escCashHoldBtnText}>Garantir taxa ({formatXof(commAmt)}) e liberar</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+
+                    {isConfirmed && (
+                      <View style={st.escPinActionBox}>
+                        <Text style={st.escPinActionTitle}>Reserva garantida — falta validar o PIN</Text>
+                        <Text style={st.escPinActionSub}>
+                          {req.paymentMode === 'CASH_HOLD'
+                            ? `Receba ${formatXof(req.remainingOnPickupXof || finalPrice)} na entrega e valide o PIN.`
+                            : Number(req.remainingOnPickupXof || 0) > 0
+                            ? `Sinal pago no app. Receba ${formatXof(req.remainingOnPickupXof)} na retirada e valide o PIN.`
+                            : '100% garantido no app. Peça o PIN de 6 dígitos na entrega das chaves.'}
+                        </Text>
+                        <TouchableOpacity onPress={() => setPinModalReq(req)} style={st.escPinBtn}>
+                          <Ionicons name="key-outline" size={16} color="#00D9A3" />
+                          <Text style={st.escPinBtnText}>Validar PIN de Retirada</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
+                    {isInProgress && (
+                      <View style={st.escInProgBox}>
+                        <Ionicons name="car-sport-outline" size={16} color="#0F766E" />
+                        <Text style={st.escInProgText}>
+                          Retirada confirmada! Ao receber o veículo, peça ao passageiro para concluir no app ou conclua após o fim do período.
+                        </Text>
+                      </View>
+                    )}
+
+                    {isDisputed && (
+                      <View style={st.escDisputeBox}>
+                        <Ionicons name="alert-circle" size={16} color="#991B1B" />
+                        <Text style={st.escDisputeText}>
+                          Disputa em análise pelo suporte{req.disputeReason ? `: “${req.disputeReason}”` : '.'}
+                        </Text>
+                      </View>
+                    )}
+
                     <View style={st.actionsRow}>
-                      {req.passenger?.phone ? (
+                      {unlocked && req.passenger?.phone ? (
                         <>
                           <TouchableOpacity onPress={() => Linking.openURL(`tel:${req.passenger.phone}`).catch(() => {})} style={st.btnCall}>
                             <Ionicons name="call" size={15} color="#FFFFFF" />
@@ -497,12 +693,28 @@ export function RentalsDriver() {
                           </TouchableOpacity>
                         </>
                       ) : null}
-                      {req.status === 'ACCEPTED' && (
+                      {req.status !== 'COMPLETED' && (
+                        <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatBtn}>
+                          <Ionicons name="chatbubble-ellipses-outline" size={15} color="#0B1220" />
+                          <Text style={st.escChatBtnText}>{unlocked ? 'Chat' : 'Chat protegido'}</Text>
+                        </TouchableOpacity>
+                      )}
+                      {(isLegacyAccepted || isInProgress) && (
                         <TouchableOpacity onPress={() => handleComplete(req)} style={st.btnCounter}>
                           <Text style={st.btnCounterText}>Concluir</Text>
                         </TouchableOpacity>
                       )}
                     </View>
+
+                    {(isConfirmed || isInProgress || isLegacyAccepted) && (
+                      <TouchableOpacity
+                        onPress={() => setReasonModal({ kind: 'DISPUTE', req })}
+                        style={st.escDisputeLink}
+                      >
+                        <Ionicons name="flag-outline" size={13} color="#991B1B" />
+                        <Text style={st.escDisputeLinkText}>Abrir disputa / pedir suporte</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 );
               })
@@ -584,6 +796,49 @@ export function RentalsDriver() {
       )}
 
       {/* Modal de Contraproposta */}
+      <RentalChatModal
+        visible={Boolean(chatReq)}
+        requestId={chatReq?.id || null}
+        requestCode={chatReq?.code}
+        peerName={chatReq?.passenger?.fullName || 'Passageiro'}
+        isContactUnlocked={isDriverContactOpen(chatReq)}
+        onClose={() => setChatReq(null)}
+        onReportBypass={() => {
+          const target = chatReq;
+          setChatReq(null);
+          if (target) setReasonModal({ kind: 'REPORT', req: target });
+        }}
+      />
+
+      <RentalPinModal
+        visible={Boolean(pinModalReq)}
+        requestId={pinModalReq?.id || null}
+        requestCode={pinModalReq?.code}
+        onClose={() => setPinModalReq(null)}
+        onVerified={() => loadAll(true)}
+      />
+
+      <RentalReasonModal
+        visible={Boolean(reasonModal)}
+        title={reasonModal?.kind === 'REPORT' ? 'Denunciar tentativa fora do app' : 'Abrir disputa / suporte'}
+        subtitle={
+          reasonModal?.kind === 'REPORT'
+            ? 'Avise nossa equipe se o cliente pediu contato ou pagamento fora do Nô Bai 245.'
+            : 'Nossa equipe analisa o histórico da reserva e do chat protegido.'
+        }
+        placeholder="Descreva o ocorrido..."
+        confirmLabel={reasonModal?.kind === 'REPORT' ? 'Enviar denúncia' : 'Abrir disputa'}
+        accentColor={reasonModal?.kind === 'REPORT' ? '#0B1220' : '#B91C1C'}
+        quickReasons={
+          reasonModal?.kind === 'REPORT'
+            ? ['Pediu pagamento fora do app', 'Mandou telefone/WhatsApp antes', 'Proposta suspeita']
+            : ['Passageiro não compareceu', 'Atraso na devolução', 'Problema com pagamento na retirada']
+        }
+        loading={reasonSubmitting}
+        onClose={() => setReasonModal(null)}
+        onSubmit={handleDriverSubmitReason}
+      />
+
       <Modal visible={Boolean(offerModalReq)} transparent animationType="slide" onRequestClose={() => setOfferModalReq(null)}>
         <View style={st.modalBackdrop}>
           <View style={st.modalSheet}>
@@ -805,6 +1060,100 @@ export function RentalsDriver() {
 }
 
 const st = StyleSheet.create({
+  escChatIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  escChatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
+    paddingHorizontal: 13,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  escChatBtnText: { color: '#0B1220', fontSize: 12.5, fontWeight: '700' },
+  escAlertBox: {
+    marginTop: 10,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    borderRadius: 12,
+    padding: 11,
+    gap: 8,
+  },
+  escAlertText: { fontSize: 12, color: '#78350F', lineHeight: 17, fontWeight: '600' },
+  escCashHoldBtn: {
+    backgroundColor: '#00A87E',
+    borderRadius: 11,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  escCashHoldBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  escPinActionBox: {
+    marginTop: 10,
+    backgroundColor: '#F0FDF9',
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    borderRadius: 12,
+    padding: 11,
+    gap: 6,
+  },
+  escPinActionTitle: { fontSize: 13, fontWeight: '800', color: '#0B1220' },
+  escPinActionSub: { fontSize: 12, color: '#334155', lineHeight: 17 },
+  escPinBtn: {
+    marginTop: 4,
+    backgroundColor: '#0B1220',
+    borderRadius: 11,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  escPinBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  escInProgBox: {
+    marginTop: 10,
+    backgroundColor: '#CCFBF1',
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  escInProgText: { color: '#115E59', fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 16 },
+  escDisputeBox: {
+    marginTop: 10,
+    backgroundColor: '#FEE2E2',
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  escDisputeText: { color: '#991B1B', fontSize: 12, fontWeight: '700', flex: 1 },
+  escDisputeLink: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 6,
+  },
+  escDisputeLinkText: { color: '#991B1B', fontSize: 12, fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: {
     backgroundColor: '#0B1D2C',

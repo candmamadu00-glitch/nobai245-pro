@@ -1,3 +1,20 @@
+import {
+  passengerGetMessages,
+  passengerSendMessage,
+  driverGetMessages,
+  driverSendMessage,
+  passengerGetPaymentOptions,
+  passengerInitPayment,
+  passengerSelectCashMode,
+  passengerVerifyPayment,
+  driverConfirmCashHold,
+  driverVerifyPickupPin,
+  passengerCompleteRental,
+  openRentalDispute,
+  reportBypassAttempt,
+  adminListMessages,
+  adminResolveDispute,
+} from '../controllers/RentalEscrowController';
 import { Router } from 'express';
 import { authenticate, authorizeRole } from '../middlewares/authMiddleware';
 import {
@@ -64,3 +81,24 @@ rentalRoutes.delete('/admin/catalog/:id', authenticate, authorizeRole(['SUPER_AD
 rentalRoutes.get('/admin/vehicles', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminListVehicles);
 rentalRoutes.patch('/admin/vehicles/:id/status', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminUpdateVehicleStatus);
 rentalRoutes.get('/admin/requests', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'FINANCE']), adminListRequests);
+
+// Chat interno mascarado + Pagamento / Custódia / Trava em Dinheiro / PIN / Disputas
+rentalRoutes.get('/driver/requests/:id/messages', authenticate, driverGetMessages);
+rentalRoutes.post('/driver/requests/:id/messages', authenticate, driverSendMessage);
+rentalRoutes.post('/driver/requests/:id/confirm-cash-hold', authenticate, driverConfirmCashHold);
+rentalRoutes.post('/driver/requests/:id/verify-pin', authenticate, driverVerifyPickupPin);
+rentalRoutes.post('/driver/requests/:id/dispute', authenticate, openRentalDispute);
+rentalRoutes.post('/driver/requests/:id/report-bypass', authenticate, reportBypassAttempt);
+
+rentalRoutes.get('/passenger/requests/:id/messages', authenticate, passengerGetMessages);
+rentalRoutes.post('/passenger/requests/:id/messages', authenticate, passengerSendMessage);
+rentalRoutes.get('/passenger/requests/:id/payment-options', authenticate, passengerGetPaymentOptions);
+rentalRoutes.post('/passenger/requests/:id/pay', authenticate, passengerInitPayment);
+rentalRoutes.post('/passenger/requests/:id/select-cash', authenticate, passengerSelectCashMode);
+rentalRoutes.post('/passenger/requests/:id/verify-payment', authenticate, passengerVerifyPayment);
+rentalRoutes.post('/passenger/requests/:id/complete', authenticate, passengerCompleteRental);
+rentalRoutes.post('/passenger/requests/:id/dispute', authenticate, openRentalDispute);
+rentalRoutes.post('/passenger/requests/:id/report-bypass', authenticate, reportBypassAttempt);
+
+rentalRoutes.get('/admin/requests/:id/messages', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'FINANCE']), adminListMessages);
+rentalRoutes.post('/admin/requests/:id/resolve-dispute', authenticate, authorizeRole(['SUPER_ADMIN', 'FINANCE']), adminResolveDispute);

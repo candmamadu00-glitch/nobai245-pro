@@ -294,6 +294,59 @@ export function useAdminSocket(adminId?: string, token?: string) {
       });
     };
 
+    const handleRentalDisputed = (data: any) => {
+      pushNotification({
+        id: `rnt-disp-${data?.requestId || Date.now()}`,
+        category: 'FINANCE',
+        title: `Disputa de Aluguel (${data?.code || 'N/A'})`,
+        message: data?.reason
+          ? `${data?.by === 'DRIVER' ? 'Proprietário' : 'Passageiro'} abriu disputa: ${String(data.reason).slice(0, 120)}`
+          : 'Uma reserva de aluguel entrou em disputa e aguarda análise.',
+        route: '/rentals',
+        severity: 'critical',
+        createdAt: new Date().toISOString(),
+      });
+    };
+
+    const handleRentalBypass = (data: any) => {
+      pushNotification({
+        id: `rnt-byp-${data?.requestId || Date.now()}`,
+        category: 'TICKET',
+        title: `Alerta de Desvio (${data?.code || 'N/A'})`,
+        message: data?.details
+          ? `Relato (${data?.reportedBy === 'DRIVER' ? 'Proprietário' : 'Passageiro'}): ${String(data.details).slice(0, 120)}`
+          : 'Possível tentativa de negociação fora do app registrada.',
+        route: '/rentals',
+        severity: 'warning',
+        createdAt: new Date().toISOString(),
+      });
+    };
+
+    const handleRentalVehiclePending = (data: any) => {
+      pushNotification({
+        id: `rnt-veh-${data?.vehicleId || Date.now()}`,
+        category: 'DRIVER_CHANGE',
+        title: 'Veículo de Aluguel Pendente',
+        message: 'Um proprietário cadastrou um veículo para aprovação na frota.',
+        route: '/rentals',
+        severity: 'info',
+        createdAt: new Date().toISOString(),
+      });
+    };
+
+    const handleRentalAccepted = (data: any) => {
+      pushNotification({
+        id: `rnt-acc-${data?.requestId || Date.now()}`,
+        category: 'RIDE',
+        title: `Aluguel Aceito (${data?.code || 'N/A'})`,
+        message: data?.finalPriceXof
+          ? `Valor de ${Math.round(Number(data.finalPriceXof)).toLocaleString('pt-BR')} XOF aguardando garantia financeira.`
+          : 'Proposta aceita e aguardando confirmação financeira pelo app.',
+        route: '/rentals',
+        severity: 'info',
+        createdAt: new Date().toISOString(),
+      });
+    };
     adminSocket.on('admin:chat_monitored', handleChat);
     adminSocket.on('admin:call_monitored', handleCall);
     adminSocket.on('admin:trip_shared_alert', handleSharedTrip);
@@ -304,6 +357,10 @@ export function useAdminSocket(adminId?: string, token?: string) {
     adminSocket.on('admin:activity_notification', handleActivityNotification);
     adminSocket.on('admin:sos_alert', handleSosAlert);
     adminSocket.on('admin:sos_triggered', handleSosAlert);
+    adminSocket.on('rental:disputed', handleRentalDisputed);
+    adminSocket.on('rental:bypass_reported', handleRentalBypass);
+    adminSocket.on('rental:vehicle_pending', handleRentalVehiclePending);
+    adminSocket.on('rental:accepted', handleRentalAccepted);
 
     return () => {
       adminSocket.off('admin:chat_monitored', handleChat);
@@ -316,6 +373,10 @@ export function useAdminSocket(adminId?: string, token?: string) {
       adminSocket.off('admin:activity_notification', handleActivityNotification);
       adminSocket.off('admin:sos_alert', handleSosAlert);
       adminSocket.off('admin:sos_triggered', handleSosAlert);
+      adminSocket.off('rental:disputed', handleRentalDisputed);
+      adminSocket.off('rental:bypass_reported', handleRentalBypass);
+      adminSocket.off('rental:vehicle_pending', handleRentalVehiclePending);
+      adminSocket.off('rental:accepted', handleRentalAccepted);
     };
   }, [adminId, token, pushNotification]);
 

@@ -1,9 +1,11 @@
+import { finalizeRentalSettlement } from '../services/rentalSettlementService';
+import { isRentalUnlocked, maskContactAttempts } from '../services/rentalSafetyService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { getIo } from '../server';
 import { sendPushNotification, PUSH_CHANNELS } from '../services/pushNotifications';
 
-const RENTAL_CONFIG_ID = 'nobai245-rental-config';
+export const RENTAL_CONFIG_ID = 'nobai245-rental-config';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export const BODY_STYLE_META: Array<{
@@ -131,11 +133,35 @@ function emitSocket(room: string, event: string, payload: any) {
   } catch {}
 }
 
-function pushToTokens(tokens: Array<string | null | undefined>, title: string, body: string, data: Record<string, any>) {
+function emitRentalSocket(
+  role: 'DRIVER' | 'PASSENGER',
+  userId: string,
+  event: string,
+  payload: any
+) {
+  if (!userId) return;
+  const prefix = role === 'DRIVER' ? 'driver' : 'passenger';
+  try {
+    const io = getIo();
+    if (!io) return;
+    io.to(userId)
+      .to(`${prefix}_${userId}`)
+      .to(`${prefix}:${userId}`)
+      .emit(event, payload);
+  } catch {}
+}
+
+function pushToTokens(
+  tokens: Array<string | null | undefined>,
+  title: string,
+  body: string,
+  data: Record<string, any>,
+  channelId: string = PUSH_CHANNELS.RIDE_UPDATE
+) {
   const unique = Array.from(new Set(tokens.filter((t): t is string => Boolean(t && String(t).trim()))));
   if (unique.length === 0) return;
   try {
-    const payloads = unique.map((to) => ({ to, title, body, data }));
+    const payloads = unique.map((to) => ({ to, title, body, data, channelId }));
     Promise.resolve(sendPushNotification(payloads as any)).catch(() => {});
   } catch {}
 }
@@ -170,10 +196,23 @@ export async function ensureRentalSeed() {
 }
 
 async function expireStaleRequests() {
+  const now = new Date();
+  const providerGrace = new Date(Date.now() - 30 * 60000);
   await prisma.rentalRequest.updateMany({
     where: {
-      status: { in: ['OPEN', 'NEGOTIATING'] },
-      expiresAt: { lt: new Date() },
+      OR: [
+        { status: { in: ['OPEN', 'NEGOTIATING'] }, expiresAt: { lt: now } },
+        {
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: { in: ['UNPAID', 'AWAITING_DRIVER_HOLD'] },
+          paymentExpiresAt: { lt: now },
+        },
+        {
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'PENDING_PROVIDER',
+          paymentExpiresAt: { lt: providerGrace },
+        },
+      ],
     },
     data: { status: 'EXPIRED' },
   }).catch(() => {});
@@ -195,7 +234,7 @@ function computeReferenceDaily(config: any, scope: string, bodyStyle: string, ve
   return isBissau ? Number(config.bissauDailyPriceXof || 50000) : Number(config.regionsDailyPriceXof || 75000);
 }
 
-async function requireDriver(req: any, res: Response) {
+export async function requireDriver(req: any, res: Response) {
   const userId = String(req.user?.id || '');
   if (!UUID_RE.test(userId)) {
     res.status(401).json({ success: false, error: 'Sessão de motorista inválida.' });
@@ -209,7 +248,7 @@ async function requireDriver(req: any, res: Response) {
   return driver;
 }
 
-async function requirePassenger(req: any, res: Response) {
+export async function requirePassenger(req: any, res: Response) {
   const userId = String(req.user?.id || '');
   if (!UUID_RE.test(userId)) {
     res.status(401).json({ success: false, error: 'Sessão de passageiro inválida.' });
@@ -223,7 +262,7 @@ async function requirePassenger(req: any, res: Response) {
   return passenger;
 }
 
-async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVER' | 'ADMIN'; userId?: string }) {
+export async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVER' | 'ADMIN'; userId?: string }) {
   if (rows.length === 0) return [];
   const driverIds = new Set<string>();
   const passengerIds = new Set<string>();
@@ -265,8 +304,14 @@ async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVE
   const vMap = new Map(vehicles.map((v) => [v.id, v]));
 
   return rows.map((r) => {
-    const isConfirmed = r.status === 'ACCEPTED' || r.status === 'COMPLETED';
+    const { pickupPinHash: _pinHash, pickupPinPlain: _pinPlain, ...safeRow } = r;
+    const isConfirmed = isRentalUnlocked(r);
     const revealContacts = viewer.role === 'ADMIN' || isConfirmed;
+    const isPassengerOwner = viewer.role === 'PASSENGER' && viewer.userId === r.passengerId;
+    const exposePickupPin = Boolean(isPassengerOwner && r.status === 'CONFIRMED' && _pinPlain);
+    const baseAmount = Number(r.finalPriceXof ?? r.currentOfferXof ?? 0);
+    const commPct = Number(r.commissionPercent ?? 10);
+    const commPreview = r.commissionAmountXof ?? Math.round((baseAmount * commPct) / 100);
 
     const p = pMap.get(r.passengerId);
     const activeDriverId = r.acceptedDriverId || r.lastOfferDriverId || r.targetDriverId;
@@ -275,7 +320,12 @@ async function hydrateRequests(rows: any[], viewer: { role: 'PASSENGER' | 'DRIVE
     const v = activeVehicleId ? vMap.get(activeVehicleId) : null;
 
     return {
-      ...r,
+      ...safeRow,
+      isContactUnlocked: revealContacts,
+      pickupPin: exposePickupPin ? _pinPlain : null,
+      hasPickupPin: Boolean(_pinHash),
+      commissionPreviewXof: commPreview,
+      driverNetPreviewXof: Math.max(0, baseAmount - commPreview),
       passenger: p
         ? {
             id: p.id,
@@ -503,7 +553,7 @@ export async function createDriverVehicle(req: any, res: Response): Promise<Resp
         isPrimary: existingCount === 0,
         isAvailable: true,
         approvalStatus: driver.status === 'APPROVED' ? 'PENDING' : 'PENDING',
-        notes: notes ? String(notes).trim().slice(0, 300) : null,
+        notes: sanitizeRentalFreeText(notes, 300),
       },
     });
 
@@ -660,7 +710,7 @@ export async function driverSendOffer(req: any, res: Response): Promise<Response
     const fuelPolicy = ['CLIENT', 'INCLUDED'].includes(String(req.body?.fuelPolicy || '').toUpperCase())
       ? String(req.body.fuelPolicy).toUpperCase()
       : request.fuelPolicy;
-    const message = req.body?.message ? String(req.body.message).trim().slice(0, 280) : null;
+    const message = sanitizeRentalFreeText(req.body?.message, 280);
     const nextRound = Math.min(request.roundsUsed + 1, request.maxRounds);
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -696,12 +746,22 @@ export async function driverSendOffer(req: any, res: Response): Promise<Response
     });
 
     const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
-    emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId: request.id, status: updated.status });
+    const offerDriverName = driver.fullName.split(' ')[0];
+    emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: updated.status,
+      event: 'OFFER',
+      amountXof,
+      title: `Nova contraproposta (${request.code})`,
+      summary: `${offerDriverName} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
+      updatedAt: new Date().toISOString(),
+    });
     pushToTokens(
       [passenger?.deviceToken],
       `Nova contraproposta (${request.code})`,
-      `${driver.fullName.split(' ')[0]} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      `${offerDriverName} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: updated.status, event: 'OFFER' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'DRIVER', userId: driver.id });
@@ -742,11 +802,20 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
     const commissionAmount = Math.round((finalPrice * request.commissionPercent) / 100);
     const driverNetAmount = finalPrice - commissionAmount;
 
+    const cfg = await prisma.rentalConfig.findUnique({ where: { id: RENTAL_CONFIG_ID } });
+    const payExpiryMs = Math.max(15, Number(cfg?.paymentExpiryMinutes ?? 60)) * 60000;
+    const payDeadline = new Date(Date.now() + payExpiryMs);
+    const depositPct = Math.min(100, Math.max(10, Number(cfg?.depositPercent ?? 30)));
+
     const updated = await prisma.$transaction(async (tx) => {
       const claim = await tx.rentalRequest.updateMany({
         where: { id: request.id, status: { in: ['OPEN', 'NEGOTIATING'] }, expiresAt: { gt: new Date() } },
         data: {
-          status: 'ACCEPTED',
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'UNPAID',
+          depositPercent: depositPct,
+          paymentExpiresAt: payDeadline,
+          expiresAt: payDeadline,
           acceptedDriverId: driver.id,
           acceptedVehicleId: chosenVehicle?.id || request.targetVehicleId || null,
           finalPriceXof: finalPrice,
@@ -766,7 +835,7 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
           vehicleId: chosenVehicle?.id || null,
           amountXof: finalPrice,
           fuelPolicy: request.fuelPolicy,
-          message: 'Proposta aceita pelo proprietário/motorista.',
+          message: 'Valor aceito. Aguardando confirmação financeira pelo aplicativo.',
           roundNumber: request.roundsUsed,
           status: 'ACCEPTED',
         },
@@ -783,13 +852,22 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
     }
 
     const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
-    emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId: request.id, status: 'ACCEPTED' });
-    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
+    emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: 'AWAITING_PAYMENT',
+      event: 'AWAITING_PAYMENT',
+      finalPriceXof: finalPrice,
+      title: `Valor aceito! Finalize no app (${request.code})`,
+      summary: `Valor de ${finalPrice.toLocaleString('pt-BR')} XOF acordado. Escolha como pagar para liberar contato e PIN.`,
+      updatedAt: new Date().toISOString(),
+    });
+    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, status: 'AWAITING_PAYMENT', finalPriceXof: finalPrice });
     pushToTokens(
       [passenger?.deviceToken],
-      `Aluguel confirmado! (${request.code})`,
-      `Proposta de ${finalPrice.toLocaleString('pt-BR')} XOF aceita. Abra o app para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      `Valor aceito! (${request.code})`,
+      `Acordo de ${finalPrice.toLocaleString('pt-BR')} XOF. Abra o app e conclua o pagamento para liberar contatos e PIN.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'AWAITING_PAYMENT', event: 'AWAITING_PAYMENT' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'DRIVER', userId: driver.id });
@@ -815,7 +893,22 @@ export async function driverDeclineRequest(req: any, res: Response): Promise<Res
         where: { id: requestId },
         data: { status: 'DECLINED', cancelReason: req.body?.reason ? String(req.body.reason).slice(0, 200) : 'Recusado pelo proprietário' },
       });
-      emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId, status: 'DECLINED' });
+      const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
+      emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+        requestId,
+        code: request.code,
+        status: 'DECLINED',
+        event: 'DECLINED',
+        title: `Pedido recusado (${request.code})`,
+        summary: 'O proprietário não está disponível para esta data. Você pode tentar outro veículo.',
+        updatedAt: new Date().toISOString(),
+      });
+      pushToTokens(
+        [passenger?.deviceToken],
+        `Pedido recusado (${request.code})`,
+        'O proprietário não está disponível para esta data. Abra o app para ver outras opções.',
+        { type: 'RENTAL_UPDATE', rentalId: requestId, code: request.code, status: 'DECLINED', event: 'DECLINED' }
+      );
     }
     return res.json({ success: true });
   } catch (err) {
@@ -830,13 +923,13 @@ export async function driverCompleteRequest(req: any, res: Response): Promise<Re
   try {
     const requestId = String(req.params.id || '');
     if (!UUID_RE.test(requestId)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
-    const updated = await prisma.rentalRequest.updateMany({
-      where: { id: requestId, acceptedDriverId: driver.id, status: 'ACCEPTED' },
-      data: { status: 'COMPLETED', completedAt: new Date() },
+    const result = await finalizeRentalSettlement({
+      requestId,
+      actorRole: 'DRIVER',
+      actorId: driver.id,
     });
-    if (updated.count === 0) return res.status(400).json({ success: false, error: 'Aluguel não encontrado ou já concluído.' });
-    emitSocket('admin_dashboard', 'rental:completed', { requestId });
-    return res.json({ success: true });
+    if (!result.ok) return res.status(result.statusCode).json({ success: false, error: result.error });
+    return res.json({ success: true, payoutAmountXof: result.payoutAmountXof || 0 });
   } catch (err) {
     console.error('[DRV_COMPLETE_ERR]', err);
     return res.status(500).json({ success: false, error: 'Erro ao concluir aluguel.' });
@@ -939,7 +1032,7 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
           days: safeDays,
           fuelPolicy: safeFuel,
           withDriver: true,
-          notes: notes ? String(notes).trim().slice(0, 400) : null,
+          notes: sanitizeRentalFreeText(notes, 400),
           referenceDailyXof: refDaily,
           referenceTotalXof: refTotal,
           minAllowedTotalXof: minAllowed,
@@ -963,7 +1056,7 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
           vehicleId: targetVehicle?.id || null,
           amountXof: chosenOffer,
           fuelPolicy: safeFuel,
-          message: notes ? String(notes).trim().slice(0, 280) : null,
+          message: sanitizeRentalFreeText(notes, 280),
           roundNumber: 1,
           status: 'ACTIVE',
         },
@@ -975,14 +1068,31 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
       });
     });
 
+    const newReqPayload = {
+      requestId: created!.id,
+      code: created!.code,
+      status: created!.status,
+      event: 'NEW_REQUEST',
+      requestMode: targetVehicle ? 'DIRECT' : 'OPEN',
+      bodyStyle,
+      regionName: safeRegionName,
+      days: safeDays,
+      offerXof: chosenOffer,
+      title: targetVehicle
+        ? `Novo pedido de aluguel (${created!.code})`
+        : `Aluguel ${bodyStyle} (${safeRegionName})`,
+      summary: `${safeRegionName} • ${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF`,
+      updatedAt: new Date().toISOString(),
+    };
+
     if (targetVehicle) {
       const d = await prisma.driver.findUnique({ where: { id: targetVehicle.driverId }, select: { deviceToken: true } });
-      emitSocket(`driver_${targetVehicle.driverId}`, 'rental:new_request', { requestId: created!.id });
+      emitRentalSocket('DRIVER', targetVehicle.driverId, 'rental:new_request', newReqPayload);
       pushToTokens(
         [d?.deviceToken],
-        `Novo pedido de aluguel (${created!.code})`,
-        `${safeRegionName} • ${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF`,
-        { type: 'RENTAL_UPDATE', rentalId: created!.id }
+        newReqPayload.title,
+        newReqPayload.summary,
+        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
       );
     } else {
       const matchingDrivers = await prisma.driver.findMany({
@@ -997,12 +1107,12 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
         select: { id: true, deviceToken: true },
         take: 40,
       });
-      matchingDrivers.forEach((d) => emitSocket(`driver_${d.id}`, 'rental:new_request', { requestId: created!.id }));
+      matchingDrivers.forEach((d) => emitRentalSocket('DRIVER', d.id, 'rental:new_request', newReqPayload));
       pushToTokens(
         matchingDrivers.map((d) => d.deviceToken),
-        `Aluguel ${bodyStyle} (${safeRegionName})`,
+        newReqPayload.title,
         `${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF. Responda agora.`,
-        { type: 'RENTAL_UPDATE', rentalId: created!.id }
+        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
       );
     }
 
@@ -1046,7 +1156,7 @@ export async function passengerCounterOffer(req: any, res: Response): Promise<Re
     const fuelPolicy = ['CLIENT', 'INCLUDED'].includes(String(req.body?.fuelPolicy || '').toUpperCase())
       ? String(req.body.fuelPolicy).toUpperCase()
       : request.fuelPolicy;
-    const message = req.body?.message ? String(req.body.message).trim().slice(0, 280) : null;
+    const message = sanitizeRentalFreeText(req.body?.message, 280);
     const targetDriverId = req.body?.driverId && UUID_RE.test(String(req.body.driverId))
       ? String(req.body.driverId)
       : request.lastOfferDriverId || request.targetDriverId;
@@ -1084,12 +1194,21 @@ export async function passengerCounterOffer(req: any, res: Response): Promise<Re
 
     if (targetDriverId) {
       const d = await prisma.driver.findUnique({ where: { id: targetDriverId }, select: { deviceToken: true } });
-      emitSocket(`driver_${targetDriverId}`, 'rental:updated', { requestId: request.id, status: updated.status });
+      emitRentalSocket('DRIVER', targetDriverId, 'rental:updated', {
+        requestId: request.id,
+        code: request.code,
+        status: updated.status,
+        event: 'COUNTER',
+        amountXof,
+        title: `Contraproposta recebida (${request.code})`,
+        summary: `Passageiro propôs ${amountXof.toLocaleString('pt-BR')} XOF.`,
+        updatedAt: new Date().toISOString(),
+      });
       pushToTokens(
         [d?.deviceToken],
         `Contraproposta recebida (${request.code})`,
         `Passageiro propôs ${amountXof.toLocaleString('pt-BR')} XOF.`,
-        { type: 'RENTAL_UPDATE', rentalId: request.id }
+        { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: updated.status, event: 'COUNTER' }
       );
     }
 
@@ -1129,11 +1248,20 @@ export async function passengerAcceptOffer(req: any, res: Response): Promise<Res
     const commissionAmount = Math.round((finalPrice * request.commissionPercent) / 100);
     const driverNetAmount = finalPrice - commissionAmount;
 
+    const cfg = await prisma.rentalConfig.findUnique({ where: { id: RENTAL_CONFIG_ID } });
+    const payExpiryMs = Math.max(15, Number(cfg?.paymentExpiryMinutes ?? 60)) * 60000;
+    const payDeadline = new Date(Date.now() + payExpiryMs);
+    const depositPct = Math.min(100, Math.max(10, Number(cfg?.depositPercent ?? 30)));
+
     const updated = await prisma.$transaction(async (tx) => {
       const claim = await tx.rentalRequest.updateMany({
         where: { id: request.id, status: { in: ['OPEN', 'NEGOTIATING'] } },
         data: {
-          status: 'ACCEPTED',
+          status: 'AWAITING_PAYMENT',
+          paymentStatus: 'UNPAID',
+          depositPercent: depositPct,
+          paymentExpiresAt: payDeadline,
+          expiresAt: payDeadline,
           acceptedDriverId: chosenOffer.driverId,
           acceptedVehicleId: chosenOffer.vehicleId || request.targetVehicleId || null,
           finalPriceXof: finalPrice,
@@ -1160,13 +1288,22 @@ export async function passengerAcceptOffer(req: any, res: Response): Promise<Res
     if (!updated) return res.status(409).json({ success: false, error: 'Conflito ao aceitar oferta.' });
 
     const d = await prisma.driver.findUnique({ where: { id: chosenOffer.driverId }, select: { deviceToken: true } });
-    emitSocket(`driver_${chosenOffer.driverId}`, 'rental:updated', { requestId: request.id, status: 'ACCEPTED' });
-    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
+    emitRentalSocket('DRIVER', chosenOffer.driverId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: 'AWAITING_PAYMENT',
+      event: 'AWAITING_PAYMENT',
+      finalPriceXof: finalPrice,
+      title: `Valor aceito! (${request.code})`,
+      summary: `Acordo de ${finalPrice.toLocaleString('pt-BR')} XOF. Aguardando pagamento/garantia no app para liberar contatos.`,
+      updatedAt: new Date().toISOString(),
+    });
+    emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, status: 'AWAITING_PAYMENT', finalPriceXof: finalPrice });
     pushToTokens(
       [d?.deviceToken],
-      `Proposta aceita! (${request.code})`,
-      `O passageiro fechou o aluguel por ${finalPrice.toLocaleString('pt-BR')} XOF. Abra para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      `Valor aceito! (${request.code})`,
+      `O passageiro aceitou ${finalPrice.toLocaleString('pt-BR')} XOF. Os contatos serão liberados após a confirmação financeira.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'AWAITING_PAYMENT', event: 'AWAITING_PAYMENT' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'PASSENGER', userId: passenger.id });
@@ -1187,6 +1324,18 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
     if (!reqRow || ['COMPLETED', 'CANCELLED'].includes(reqRow.status)) {
       return res.status(400).json({ success: false, error: 'Pedido não pode ser cancelado.' });
     }
+    if (['CONFIRMED', 'IN_PROGRESS', 'DISPUTED'].includes(reqRow.status)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Após a liberação dos contatos e garantia financeira, abra uma disputa para o suporte analisar o cancelamento.',
+      });
+    }
+    if (reqRow.status === 'AWAITING_PAYMENT' && reqRow.paymentStatus === 'PENDING_PROVIDER') {
+      return res.status(400).json({
+        success: false,
+        error: 'Existe uma cobrança Mobile Money pendente. Toque em verificar pagamento antes de cancelar.',
+      });
+    }
     await prisma.rentalRequest.update({
       where: { id: requestId },
       data: {
@@ -1195,8 +1344,27 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
         cancelReason: req.body?.reason ? String(req.body.reason).slice(0, 200) : 'Cancelado pelo passageiro',
       },
     });
-    if (reqRow.acceptedDriverId) emitSocket(`driver_${reqRow.acceptedDriverId}`, 'rental:updated', { requestId, status: 'CANCELLED' });
-    if (reqRow.targetDriverId) emitSocket(`driver_${reqRow.targetDriverId}`, 'rental:updated', { requestId, status: 'CANCELLED' });
+    const driverIds = Array.from(new Set([reqRow.acceptedDriverId, reqRow.targetDriverId].filter(Boolean) as string[]));
+    if (driverIds.length > 0) {
+      const drivers = await prisma.driver.findMany({ where: { id: { in: driverIds } }, select: { id: true, deviceToken: true } });
+      driverIds.forEach((drvId) => {
+        emitRentalSocket('DRIVER', drvId, 'rental:updated', {
+          requestId,
+          code: reqRow.code,
+          status: 'CANCELLED',
+          event: 'CANCELLED',
+          title: `Pedido cancelado (${reqRow.code})`,
+          summary: 'O passageiro cancelou esta solicitação de aluguel.',
+          updatedAt: new Date().toISOString(),
+        });
+      });
+      pushToTokens(
+        drivers.map((drv) => drv.deviceToken),
+        `Pedido cancelado (${reqRow.code})`,
+        'O passageiro cancelou esta solicitação de aluguel.',
+        { type: 'RENTAL_UPDATE', rentalId: requestId, code: reqRow.code, status: 'CANCELLED', event: 'CANCELLED' }
+      );
+    }
     return res.json({ success: true });
   } catch (err) {
     console.error('[PAX_CANCEL_ERR]', err);
@@ -1205,15 +1373,42 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
 }
 
 // ---------- ADMIN ----------
+
+function sanitizeRentalFreeText(raw: unknown, maxLen: number): string | null {
+  if (raw === null || raw === undefined) return null;
+  const trimmed = String(raw).trim().slice(0, maxLen);
+  if (!trimmed) return null;
+  return maskContactAttempts(trimmed).sanitized.trim().slice(0, maxLen) || null;
+}
 export async function adminOverview(_req: Request, res: Response): Promise<Response> {
   try {
     await expireStaleRequests();
     const config = await ensureRentalSeed();
-    const [openCount, negCount, acceptedCount, completedCount, pendingVehicles, approvedVehicles, catalogCount] = await Promise.all([
+    const [
+      openCount,
+      negCount,
+      awaitingPaymentCount,
+      confirmedCount,
+      inProgressCount,
+      disputedCount,
+      acceptedCount,
+      completedCount,
+      bypassCount,
+      flaggedMessagesCount,
+      pendingVehicles,
+      approvedVehicles,
+      catalogCount,
+    ] = await Promise.all([
       prisma.rentalRequest.count({ where: { status: 'OPEN' } }),
       prisma.rentalRequest.count({ where: { status: 'NEGOTIATING' } }),
+      prisma.rentalRequest.count({ where: { status: 'AWAITING_PAYMENT' } }),
+      prisma.rentalRequest.count({ where: { status: 'CONFIRMED' } }),
+      prisma.rentalRequest.count({ where: { status: 'IN_PROGRESS' } }),
+      prisma.rentalRequest.count({ where: { status: 'DISPUTED' } }),
       prisma.rentalRequest.count({ where: { status: 'ACCEPTED' } }),
       prisma.rentalRequest.count({ where: { status: 'COMPLETED' } }),
+      prisma.rentalRequest.count({ where: { bypassReportCount: { gt: 0 } } }),
+      prisma.rentalMessage.count({ where: { flaggedBypass: true } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'PENDING' } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'APPROVED' } }),
       prisma.vehicleCatalogModel.count({ where: { isActive: true } }),
@@ -1223,7 +1418,21 @@ export async function adminOverview(_req: Request, res: Response): Promise<Respo
       config,
       bodyStyles: BODY_STYLE_META,
       regions: REGIONS_LIST,
-      stats: { openCount, negCount, acceptedCount, completedCount, pendingVehicles, approvedVehicles, catalogCount },
+      stats: {
+        openCount,
+        negCount,
+        awaitingPaymentCount,
+        confirmedCount,
+        inProgressCount,
+        disputedCount,
+        acceptedCount,
+        completedCount,
+        bypassCount,
+        flaggedMessagesCount,
+        pendingVehicles,
+        approvedVehicles,
+        catalogCount,
+      },
     });
   } catch (err) {
     console.error('[ADM_RENTAL_OVERVIEW_ERR]', err);
@@ -1249,6 +1458,9 @@ export async function adminUpdateConfig(req: Request, res: Response): Promise<Re
           ? { defaultFuelPolicy: String(b.defaultFuelPolicy).toUpperCase() }
           : {}),
         ...(typeof b.allowCustomCategoryPrice === 'boolean' ? { allowCustomCategoryPrice: b.allowCustomCategoryPrice } : {}),
+        ...(b.depositPercent !== undefined ? { depositPercent: Math.min(Math.max(Math.round(Number(b.depositPercent)), 10), 100) } : {}),
+        ...(b.paymentExpiryMinutes !== undefined ? { paymentExpiryMinutes: Math.min(Math.max(Math.round(Number(b.paymentExpiryMinutes)), 15), 1440) } : {}),
+        ...(typeof b.allowCashWithWalletHold === 'boolean' ? { allowCashWithWalletHold: b.allowCashWithWalletHold } : {}),
         ...(b.categoryPricesJson !== undefined ? { categoryPricesJson: b.categoryPricesJson } : {}),
       },
     });
@@ -1383,11 +1595,25 @@ export async function adminUpdateVehicleStatus(req: Request, res: Response): Pro
 export async function adminListRequests(_req: Request, res: Response): Promise<Response> {
   try {
     await expireStaleRequests();
-    const rows = await prisma.rentalRequest.findMany({
-      include: { offers: { orderBy: { createdAt: 'asc' } } },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+    const [recentRows, alertRows] = await Promise.all([
+      prisma.rentalRequest.findMany({
+        include: { offers: { orderBy: { createdAt: 'asc' } } },
+        orderBy: { createdAt: 'desc' },
+        take: 150,
+      }),
+      prisma.rentalRequest.findMany({
+        where: { OR: [{ status: 'DISPUTED' }, { bypassReportCount: { gt: 0 } }] },
+        include: { offers: { orderBy: { createdAt: 'asc' } } },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ]);
+    const mergedMap = new Map<string, any>();
+    for (const row of [...alertRows, ...recentRows]) {
+      if (!mergedMap.has(row.id)) mergedMap.set(row.id, row);
+    }
+    const rows = Array.from(mergedMap.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
     const items = await hydrateRequests(rows, { role: 'ADMIN' });
     return res.json({ success: true, items });
   } catch (err) {
