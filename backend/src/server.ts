@@ -40,7 +40,7 @@ import {
   createRideAndInitiateEscrow,
   submitRatingLogic,
 } from './services/rideService';
-import { buildPassengerSharedSummary } from './services/sharedRideService';
+import { buildPassengerSharedSummary, findCompatibleSharedGroupDrivers, getEffectiveMaxSeats } from './services/sharedRideService';
 import { startCronJobs } from './jobs/reconciliationJob';
 import { startOutboxWorker } from './services/outboxWorker';
 import locationRoutes from './routes/location.routes';
@@ -2060,6 +2060,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         isAvailable: true,
         currentRideId: true,
         acceptsSharedRides: true,
+        vehicleSeats: true,
         lastLat: true,
         lastLng: true,
         rides: {
@@ -2183,6 +2184,37 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           });
         }
 
+        const sharedCompatMap = new Map<string, any>();
+        if (rideIsShared) {
+          const compatDrivers = await findCompatibleSharedGroupDrivers({
+            vehicleType: normalizedVehicleType,
+            originLat: pLat,
+            originLng: pLng,
+            destinationLat: dLat,
+            destinationLng: dLng,
+            seatsRequested: rideSeatsReq,
+          }).catch(() => []);
+          const existingIds = new Set((candidateDrivers as any[]).map((d) => d.id));
+          for (const c of compatDrivers) {
+            sharedCompatMap.set(c.driverId, c);
+            if (!existingIds.has(c.driverId)) {
+              existingIds.add(c.driverId);
+              (candidateDrivers as any[]).push({
+                id: c.driverId,
+                deviceToken: c.deviceToken,
+                walletBalance: c.walletBalance,
+                isAvailable: false,
+                currentRideId: null,
+                acceptsSharedRides: true,
+                vehicleSeats: c.vehicleSeats,
+                lastLat: c.lastLat,
+                lastLng: c.lastLng,
+                rides: [],
+              });
+            }
+          }
+        }
+
         const [dispatchSysCfgSock, dispatchTariffSock] = await Promise.all([
           prisma.systemConfig.findFirst().catch(() => null),
           prisma.tariffConfig.findFirst({
@@ -2203,7 +2235,14 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         for (const driver of candidateDrivers as any[]) {
           if (notifiedDriverIds.has(driver.id)) continue;
           if (passengerBlockedIds.has(driver.id)) continue;
-          const hasCapacity = driver.isAvailable || !driver.currentRideId || (Array.isArray(driver.rides) ? driver.rides.length : 0) <= 1;
+          const sMatchCap = sharedCompatMap.get(driver.id) || null;
+          const activeCount = Array.isArray(driver.rides) ? driver.rides.length : 0;
+          const hasCapacity = rideIsShared
+            ? (Boolean(sMatchCap) || (
+                (driver.isAvailable || (!driver.currentRideId && activeCount === 0)) &&
+                rideSeatsReq <= getEffectiveMaxSeats(normalizedVehicleType, driver.vehicleSeats)
+              ))
+            : (driver.isAvailable || !driver.currentRideId || activeCount <= 1);
           if (!hasCapacity) continue;
 
           let drvBal = Number(driver.walletBalance || 0);
@@ -2239,17 +2278,30 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
             create: { rideId, driverId: d.id, status: 'PENDING', expiresAt: new Date(offerExpiresAt) }
           }).catch(() => null);
 
+          const sMatch = sharedCompatMap.get(d.id) || null;
+          const sharedInfo = rideIsShared
+            ? {
+                isAddingToGroup: Boolean(sMatch),
+                seatsRequested: rideSeatsReq,
+                currentOccupied: sMatch ? sMatch.currentOccupied : 0,
+                maxSeats: sMatch ? sMatch.maxSeats : getEffectiveMaxSeats(normalizedVehicleType, d.vehicleSeats),
+                pickupDetourKm: sMatch ? sMatch.pickupDetourKm : Number(item.distKm.toFixed(2)),
+                bearingDiffDeg: sMatch ? sMatch.bearingDiffDeg : 0,
+              }
+            : null;
+          const effectiveQueuedOffer = sMatch ? false : isQueuedOffer;
+
           io.to(d.id)
             .to(`driver_${d.id}`)
             .to(`driver:${d.id}`)
-            .emit('ride:new_request', { ...requestPayload, isQueuedOffer, expiresAt: offerExpiresAt });
+            .emit('ride:new_request', { ...requestPayload, isQueuedOffer: effectiveQueuedOffer, sharedInfo, expiresAt: offerExpiresAt });
 
           if (d.deviceToken) {
             sendPushNotification(
               d.deviceToken,
               `${rideIsShared ? `👥 Partilhada (${rideSeatsReq}l)` : '🚕 Nova Corrida'} (${syncedPrice} XOF • ${paymentPushLabel})`,
               `Passageiro: ${passengerInfo?.fullName || 'Passageiro'} (${item.distKm.toFixed(1)} km)`,
-              { type: 'NEW_RIDE_REQUEST', rideId, isQueuedOffer },
+              { type: 'NEW_RIDE_REQUEST', rideId, isQueuedOffer: effectiveQueuedOffer, isShared: rideIsShared, isAddingToGroup: Boolean(sMatch) },
               PUSH_CHANNELS.NEW_RIDE_ALARM
             ).catch(() => null);
           }
@@ -2406,9 +2458,24 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
       }
 
       const existingActiveRide = await safeRedis.get(`driver_active_ride:${driverId}`);
-      const isQueuedRide = !!existingActiveRide && existingActiveRide !== rideId;
+      const acceptedSharedGroupId = (updatedRide as any).sharedGroupId || (ride as any).sharedGroupId || null;
+      let isSameSharedGroupAdd = false;
+      if (existingActiveRide && existingActiveRide !== rideId && acceptedSharedGroupId) {
+        const prevActiveRow = await prisma.ride.findUnique({
+          where: { id: existingActiveRide },
+          select: { sharedGroupId: true, status: true }
+        }).catch(() => null);
+        if (
+          prevActiveRow?.sharedGroupId &&
+          prevActiveRow.sharedGroupId === acceptedSharedGroupId &&
+          ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'].includes(String(prevActiveRow.status || ''))
+        ) {
+          isSameSharedGroupAdd = true;
+        }
+      }
+      const isQueuedRide = !!existingActiveRide && existingActiveRide !== rideId && !isSameSharedGroupAdd;
 
-      if (!isQueuedRide) {
+      if (!isQueuedRide && !isSameSharedGroupAdd) {
         await safeRedis.set(`driver_active_ride:${driverId}`, rideId);
         socket.leave('available_drivers');
       }
@@ -2457,9 +2524,10 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         durationMin: syncedDuration,
         paymentMethod: updatedRide.paymentMethod || ride.paymentMethod || 'CASH',
         isQueuedRide,
+        isSharedGroupAdd: isSameSharedGroupAdd,
         isShared: Boolean((updatedRide as any).isShared || (ride as any).isShared),
         seatsRequested: Math.max(1, Number((updatedRide as any).seatsRequested || (ride as any).seatsRequested || 1)),
-        sharedGroupId: (updatedRide as any).sharedGroupId || (ride as any).sharedGroupId || null
+        sharedGroupId: acceptedSharedGroupId
       };
 
       console.log(`🎉 [RIDE_ACCEPT_SUCCESS] Motorista ${driverId} assumiu a corrida ${rideId}`);
@@ -2484,9 +2552,9 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
 
       const { startOtp: _dropStart, finishOtp: _dropFinish, ...driverAcceptPayload } = acceptPayload as any;
       socket.emit('driver:accept_ride_success', driverAcceptPayload);
-      socket.emit('driver:accept_ride_response', { success: true, rideId: ride.id, isQueuedRide });
+      socket.emit('driver:accept_ride_response', { success: true, rideId: ride.id, isQueuedRide, isSharedGroupAdd: isSameSharedGroupAdd });
       if (typeof ackCallback === 'function') {
-        ackCallback({ success: true, rideId: ride.id, isQueuedRide });
+        ackCallback({ success: true, rideId: ride.id, isQueuedRide, isSharedGroupAdd: isSameSharedGroupAdd });
       }
 
       // Push RIDE_ACCEPTED enviado de forma única por acceptRideLogic em rideService.ts

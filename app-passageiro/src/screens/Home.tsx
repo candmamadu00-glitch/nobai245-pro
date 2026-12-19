@@ -597,17 +597,30 @@ export function Home() {
   const [seatsRequested, setSeatsRequested] = useState<number>(1);
   const [sharedSummary, setSharedSummary] = useState<PassengerSharedSummary | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api.get('/rides/shared/policy')
-      .then((res) => {
-        if (active && res?.data?.policy) {
-          setSharedPolicy(res.data.policy);
-        }
-      })
-      .catch(() => null);
-    return () => { active = false; };
+  const refreshSharedPolicy = useCallback(async () => {
+    try {
+      const res = await api.get('/rides/shared/policy');
+      if (isMountedRef.current && res?.data?.policy) {
+        setSharedPolicy(res.data.policy);
+      }
+    } catch {
+      // Silencioso: mantem ultimo valor valido ou oculta seletor se offline/nao autenticado
+    }
   }, []);
+
+  useEffect(() => {
+    refreshSharedPolicy();
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') refreshSharedPolicy();
+    });
+    return () => sub.remove();
+  }, [refreshSharedPolicy]);
+
+  useEffect(() => {
+    if (bookingStep === 'SERVICE_AND_PRICE') {
+      refreshSharedPolicy();
+    }
+  }, [bookingStep, refreshSharedPolicy]);
 
   useEffect(() => {
     if (serviceType !== 'viagem' || normalizeCategoryForShared(vehicleType) === 'MOTO') {
