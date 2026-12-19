@@ -38,6 +38,14 @@ import { ChatModal } from '../components/ChatModal';
 import { InAppCallModal, CallDirection } from '../components/InAppCallModal';
 import { SOSModal } from '../components/SOSModal';
 import { api } from '../services/api';
+import {
+  SharedRideSelector,
+  SharedRideActiveCard,
+  SharedRidePolicy,
+  PassengerSharedSummary,
+  computeClientSharedPreview,
+  normalizeCategoryForShared,
+} from '../components/SharedRideSection';
 import { Illustration3D } from '../components/Illustration3D';
 import { registerAndSendPushToken } from '../services/notifications';
 import { updateOngoingRideNotification, dismissOngoingRideNotification } from '../services/ongoingNotification';
@@ -584,6 +592,29 @@ export function Home() {
 
   const [estimatedPrice, setEstimatedPrice] = useState<number | null>(null);
   const [backendEstimatesMap, setBackendEstimatesMap] = useState<Record<string, { priceXOF: number; appliedRuleLabel?: string | null; isOfficialDgvtt?: boolean }>>({});
+  const [sharedPolicy, setSharedPolicy] = useState<SharedRidePolicy | null>(null);
+  const [isSharedRide, setIsSharedRide] = useState<boolean>(false);
+  const [seatsRequested, setSeatsRequested] = useState<number>(1);
+  const [sharedSummary, setSharedSummary] = useState<PassengerSharedSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/rides/shared/policy')
+      .then((res) => {
+        if (active && res?.data?.policy) {
+          setSharedPolicy(res.data.policy);
+        }
+      })
+      .catch(() => null);
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (serviceType !== 'viagem' || normalizeCategoryForShared(vehicleType) === 'MOTO') {
+      setIsSharedRide(false);
+      setSeatsRequested(1);
+    }
+  }, [vehicleType, serviceType]);
   const [radarRadiusKm, setRadarRadiusKm] = useState<number>(3.0);
   const [tariffRuleBadge, setTariffRuleBadge] = useState<string | null>(null);
   const [couponCodeInput, setCouponCodeInput] = useState<string>('');
@@ -788,6 +819,9 @@ useEffect(() => {
     setShowExtraStop(false);
     setEstimatedPrice(null);
     setEstimatedDistance(null);
+    setIsSharedRide(false);
+    setSeatsRequested(1);
+    setSharedSummary(null);
 
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     AsyncStorage.removeItem(STORAGE_RIDE_KEY).catch(() => {});
@@ -808,6 +842,9 @@ const handleFullCancelAndReset = useCallback(() => {
   setRouteGeometry(null);
   setEstimatedPrice(null);
   setEstimatedDistance(null);
+  setIsSharedRide(false);
+  setSeatsRequested(1);
+  setSharedSummary(null);
 
   // 3. Reseta status de busca, corrida e etapas
   setActiveRideId(null);
@@ -1593,6 +1630,7 @@ const handleOpenChat = () => {
         const srvP = Number(ride.priceXof ?? ride.fareXOF ?? ride.estimatedPrice ?? 0);
         if (srvP > 0) setEstimatedPrice(Math.round(srvP));
         if (ride.distanceKm) setEstimatedDistance(Number(ride.distanceKm));
+        setSharedSummary((ride as any).sharedSummary || null);
         if (pCoords && dCoords) {
           fetchMapboxRoute(pCoords, dCoords, sCoords);
           fitMapBounds(sCoords ? [pCoords, sCoords, dCoords] : [pCoords, dCoords]);
@@ -2462,6 +2500,8 @@ const handleOpenChat = () => {
       if (serverDist > 0) setEstimatedDistance(Number(serverDist.toFixed(2)));
       const serverDur = Number(data.durationMin ?? 0);
       if (serverDur > 0) setDriverEta(serverDur);
+      if (data?.sharedSummary) setSharedSummary(data.sharedSummary);
+      else if (ridePayload?.sharedSummary) setSharedSummary(ridePayload.sharedSummary);
       setAcceptedAt(ridePayload?.acceptedAt ? new Date(ridePayload.acceptedAt) : new Date());
       setRideStatus(data.isQueuedRide ? 'queued' : 'accepted');
       persistRideState(data.rideId || data.id, data.isQueuedRide ? 'queued' : 'accepted', {
@@ -2795,6 +2835,11 @@ const handleOpenChat = () => {
       if (data?.stageTitle) setServerStageTitle(String(data.stageTitle));
       if (data?.stageSubtitle) setServerStageSubtitle(String(data.stageSubtitle));
     });
+    const handleSharedGroupUpdated = (summary: any) => {
+      if (!isMountedRef.current || !summary) return;
+      setSharedSummary(summary);
+    };
+    socket.on('shared_group:updated', handleSharedGroupUpdated);
     socket.on('ride:arrived', handleDriverArrived);
     socket.on('ride:driver_arrived', handleDriverArrived);
     socket.on('ride:started', handleRideStarted);
@@ -2837,6 +2882,7 @@ const handleOpenChat = () => {
       socket.off('payment:refund_success', handlePaymentRefundSuccess);
       socket.off('ride:accepted', handleRideAccepted);
     socket.off('ride:radar_expanded');
+      socket.off('shared_group:updated', handleSharedGroupUpdated);
       socket.off('ride:arrived', handleDriverArrived);
       socket.off('ride:driver_arrived', handleDriverArrived);
       socket.off('ride:started', handleRideStarted);
@@ -3110,7 +3156,24 @@ const handleOpenChat = () => {
         vehicleType.toUpperCase();
 
       const regionLabel = RENTAL_PRICES[selectedRegion]?.label || selectedRegion;
-      const finalPriceXof = estimatedPrice != null ? Math.round(Number(estimatedPrice)) : undefined;
+      const isSharedEligibleReq =
+        mappedServiceType === 'RIDE' &&
+        Boolean(sharedPolicy?.enabled) &&
+        normalizeCategoryForShared(mappedVehicleType) !== 'MOTO' &&
+        Boolean(
+          sharedPolicy?.allowedCategories?.some(
+            (c) => normalizeCategoryForShared(c) === normalizeCategoryForShared(mappedVehicleType)
+          )
+        );
+      const effectiveIsSharedReq = isSharedEligibleReq && isSharedRide;
+      const effectiveSeatsReq = effectiveIsSharedReq
+        ? Math.max(1, Math.min(sharedPolicy?.maxSeatsPerBooking || 2, seatsRequested))
+        : 1;
+      const finalPriceXof = estimatedPrice != null
+        ? (effectiveIsSharedReq && sharedPolicy
+            ? computeClientSharedPreview(estimatedPrice, effectiveSeatsReq, sharedPolicy.discountPercent).totalPriceXof
+            : Math.round(Number(estimatedPrice)))
+        : undefined;
       const finalDistanceKm = estimatedDistance != null ? Number(estimatedDistance.toFixed(2)) : undefined;
       const finalDurationMin = (roadDurationRef.current ?? driverEta) != null ? Number(roadDurationRef.current ?? driverEta) : undefined;
       const payload = {
@@ -3160,6 +3223,8 @@ const handleOpenChat = () => {
         extraStopAddress: extraStopAddress || undefined,
         couponCode: appliedCoupon?.code || undefined,
         useCorporateAccount: useCorporateAccount || undefined,
+        isShared: effectiveIsSharedReq,
+        seatsRequested: effectiveSeatsReq,
       };
 
       emitRequestRide(payload);
@@ -4719,8 +4784,18 @@ const handleOpenChat = () => {
                         useCorporateAccount && corporateInfo
                           ? 'Pedir via Conta Corporativa'
                           : paymentMethod === 'CASH'
-                            ? t('request_now_btn', 'Pedir Agora')
-                            : `Pagar ${estimatedPrice ? `${Math.round(estimatedPrice)} XOF` : ''} e Pedir`
+                            ? (isSharedRide && serviceType === 'viagem' && sharedPolicy?.enabled && normalizeCategoryForShared(vehicleType) !== 'MOTO'
+                                ? `Pedir Partilhada (${seatsRequested}l)`
+                                : t('request_now_btn', 'Pedir Agora'))
+                            : `Pagar ${
+                                estimatedPrice
+                                  ? `${Math.round(
+                                      isSharedRide && serviceType === 'viagem' && sharedPolicy?.enabled && normalizeCategoryForShared(vehicleType) !== 'MOTO'
+                                        ? computeClientSharedPreview(estimatedPrice, seatsRequested, sharedPolicy.discountPercent).totalPriceXof
+                                        : estimatedPrice
+                                    )} XOF`
+                                  : ''
+                              } e Pedir`
                       }
                       onPress={handleInitialRequestRide}
                       isGlowEnabled={isBorderGlowEnabled}
@@ -5168,6 +5243,8 @@ const handleOpenChat = () => {
                     </Text>
                   </View>
                 </View>
+
+                {sharedSummary ? <SharedRideActiveCard summary={sharedSummary} /> : null}
 
                 {/* CARTÃO EXECUTIVO DO MOTORISTA E VEÍCULO */}
                 <View style={[
@@ -5646,6 +5723,26 @@ const handleOpenChat = () => {
                     );
                   })}
                 </View>
+
+                {serviceType === 'viagem' && (
+                  <SharedRideSelector
+                    policy={sharedPolicy}
+                    vehicleType={vehicleType}
+                    soloPriceXof={
+                      backendEstimatesMap[vehicleType]?.priceXOF ??
+                      calculateVehiclePrice(vehicleType, estimatedDistance) ??
+                      estimatedPrice ??
+                      0
+                    }
+                    isShared={isSharedRide}
+                    seatsRequested={seatsRequested}
+                    onChangeMode={(shared) => {
+                      setIsSharedRide(shared);
+                      if (!shared) setSeatsRequested(1);
+                    }}
+                    onChangeSeats={(seats) => setSeatsRequested(seats)}
+                  />
+                )}
               </View>
             )}
 

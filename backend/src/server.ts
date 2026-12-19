@@ -40,6 +40,7 @@ import {
   createRideAndInitiateEscrow,
   submitRatingLogic,
 } from './services/rideService';
+import { buildPassengerSharedSummary } from './services/sharedRideService';
 import { startCronJobs } from './jobs/reconciliationJob';
 import { startOutboxWorker } from './services/outboxWorker';
 import locationRoutes from './routes/location.routes';
@@ -1986,11 +1987,16 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         useCorporateAccount: Boolean(rideData.useCorporateAccount),
         distanceKm: incomingDistanceKm ? Number(incomingDistanceKm) : undefined,
         durationMin: incomingDurationMin ? Number(incomingDurationMin) : undefined,
-        stops: rawStops
+        stops: rawStops,
+        isShared: String(rideData?.serviceType || 'RIDE').toUpperCase() === 'RIDE' && Boolean(rideData?.isShared),
+        seatsRequested: rideData?.seatsRequested ? Number(rideData.seatsRequested) : 1
       });
 
       const ride = creationResult.ride;
       const rideId = ride.id;
+      const rideIsShared = Boolean((ride as any).isShared);
+      const rideSeatsReq = Math.max(1, Number((ride as any).seatsRequested || 1));
+      const rideSharedDisc = Number((ride as any).sharedDiscountPercent || 0);
       socket.join(rideId);
 
       console.log(`✅ [RIDE_REQUEST_SUCCESS] Corrida criada ID: ${rideId} | Status: ${ride.status} | Método: ${ride.paymentMethod} | Valor: ${ride.priceXof} XOF`);
@@ -2041,7 +2047,10 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         durationMin: syncedDuration,
         vehicleType: normalizedVehicleType,
         serviceType: ride.serviceType,
-        paymentMethod: ride.paymentMethod || 'CASH'
+        paymentMethod: ride.paymentMethod || 'CASH',
+        isShared: rideIsShared,
+        seatsRequested: rideSeatsReq,
+        sharedDiscountPercent: rideSharedDisc
       };
 
       const driverSelectFields: any = {
@@ -2050,6 +2059,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         walletBalance: true,
         isAvailable: true,
         currentRideId: true,
+        acceptsSharedRides: true,
         lastLat: true,
         lastLng: true,
         rides: {
@@ -2121,7 +2131,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
                 vehicleType: normalizedVehicleType as any,
                 isOnline: true,
                 status: 'APPROVED',
-                walletBalance: { gte: 0 }
+                walletBalance: { gte: 0 },
+                ...(rideIsShared ? { acceptsSharedRides: true } : {})
               },
               select: driverSelectFields
             })
@@ -2133,7 +2144,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
               vehicleType: normalizedVehicleType as any,
               isOnline: true,
               status: 'APPROVED',
-              walletBalance: { gte: 0 }
+              walletBalance: { gte: 0 },
+              ...(rideIsShared ? { acceptsSharedRides: true } : {})
             },
             select: driverSelectFields
           });
@@ -2164,7 +2176,8 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
               vehicleType: normalizedVehicleType as any,
               isOnline: true,
               status: 'APPROVED',
-              walletBalance: { gte: 0 }
+              walletBalance: { gte: 0 },
+              ...(rideIsShared ? { acceptsSharedRides: true } : {})
             },
             select: driverSelectFields
           });
@@ -2234,7 +2247,7 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
           if (d.deviceToken) {
             sendPushNotification(
               d.deviceToken,
-              `🚕 Nova Corrida (${syncedPrice} XOF • ${paymentPushLabel})`,
+              `${rideIsShared ? `👥 Partilhada (${rideSeatsReq}l)` : '🚕 Nova Corrida'} (${syncedPrice} XOF • ${paymentPushLabel})`,
               `Passageiro: ${passengerInfo?.fullName || 'Passageiro'} (${item.distKm.toFixed(1)} km)`,
               { type: 'NEW_RIDE_REQUEST', rideId, isQueuedOffer },
               PUSH_CHANNELS.NEW_RIDE_ALARM
@@ -2443,7 +2456,10 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         distanceKm: syncedDistance,
         durationMin: syncedDuration,
         paymentMethod: updatedRide.paymentMethod || ride.paymentMethod || 'CASH',
-        isQueuedRide
+        isQueuedRide,
+        isShared: Boolean((updatedRide as any).isShared || (ride as any).isShared),
+        seatsRequested: Math.max(1, Number((updatedRide as any).seatsRequested || (ride as any).seatsRequested || 1)),
+        sharedGroupId: (updatedRide as any).sharedGroupId || (ride as any).sharedGroupId || null
       };
 
       console.log(`🎉 [RIDE_ACCEPT_SUCCESS] Motorista ${driverId} assumiu a corrida ${rideId}`);
@@ -2456,8 +2472,14 @@ handleSocketEvent(socket, 'call:voice_chunk', async (data) => {
         `user_${passengerId}`
       ].filter(Boolean)));
 
+      const paxSharedSummary = acceptPayload.sharedGroupId
+        ? await buildPassengerSharedSummary(String(acceptPayload.sharedGroupId), ride.id).catch(() => null)
+        : null;
       if (uniquePassengerRooms.length > 0) {
-        io.to(uniquePassengerRooms).emit('ride:accepted', acceptPayload);
+        io.to(uniquePassengerRooms).emit('ride:accepted', {
+          ...acceptPayload,
+          sharedSummary: paxSharedSummary
+        });
       }
 
       const { startOtp: _dropStart, finishOtp: _dropFinish, ...driverAcceptPayload } = acceptPayload as any;

@@ -27,6 +27,7 @@ import {
   ArrowUpRight,
   Copy,
   Check,
+  Users,
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
@@ -37,6 +38,7 @@ import { useAdminSocket } from '../hooks/useAdminSocket';
 import { AdminMonitorDrawer } from '../components/AdminMonitorDrawer';
 import { RideReplayModal } from '../components/RideReplayModal';
 import { exportToExcel } from '../utils/excelExport';
+import { ActiveSharedGroupsPanel } from '../components/ActiveSharedGroupsPanel';
 import './Rides.css';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -81,6 +83,10 @@ export interface Ride {
   status: 'COMPLETED' | 'CANCELLED' | 'IN_PROGRESS' | 'SEARCHING' | 'ACCEPTED';
   createdAt: string;
   rating?: number | null;
+  isShared?: boolean;
+  seatsRequested?: number;
+  sharedDiscountPercent?: number;
+  sharedGroupId?: string | null;
 }
 
 interface KPIState {
@@ -113,6 +119,10 @@ const normalizeRideData = (raw: Record<string, any>): Ride => {
     status: raw.status || 'SEARCHING',
     createdAt: raw.createdAt || raw.created_at || new Date().toISOString(),
     rating: raw.rating ?? raw.driverRating ?? null,
+    isShared: Boolean(raw.isShared),
+    seatsRequested: raw.seatsRequested != null ? Math.max(1, Number(raw.seatsRequested)) : 1,
+    sharedDiscountPercent: raw.sharedDiscountPercent != null ? Number(raw.sharedDiscountPercent) : 0,
+    sharedGroupId: raw.sharedGroupId || null,
   };
 };
 
@@ -562,6 +572,8 @@ export function Rides() {
         </div>
       </div>
 
+      <ActiveSharedGroupsPanel />
+
       <div className="table-card-ent">
         {loading && rides.length === 0 ? (
           <div className="loading-state">
@@ -628,6 +640,26 @@ export function Rides() {
                               </div>
                               <div>
                                 <div style={{ fontWeight: 700, color: '#0f172a' }}>{ride.passengerName}</div>
+                                {ride.isShared && (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      marginTop: 2,
+                                      marginBottom: 2,
+                                      padding: '1px 7px',
+                                      borderRadius: 999,
+                                      background: '#ede9fe',
+                                      color: '#5b21b6',
+                                      fontSize: 10.5,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    <Users size={10} />
+                                    Partilhada • {ride.seatsRequested || 1}l
+                                  </span>
+                                )}
                                 {ride.passengerPhone && (
                                   <div style={{ fontSize: 11.5, color: '#64748b' }}>{ride.passengerPhone}</div>
                                 )}

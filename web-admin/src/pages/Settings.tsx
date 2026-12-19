@@ -24,7 +24,9 @@ import {
   AlertTriangle,
   Wallet,
   Radio,
+  Users,
 } from 'lucide-react';
+import { SharedRideSettingsTab } from '../components/SharedRideSettingsTab';
 import './Settings.css';
 
 interface Tariff {
@@ -57,7 +59,7 @@ interface SystemConfig {
   autoShieldEnabled?: boolean;
 }
 
-type SettingsTab = 'tariffs' | 'shield' | 'ridecheck' | 'accounts';
+type SettingsTab = 'tariffs' | 'shield' | 'ridecheck' | 'accounts' | 'shared';
 
 const DEFAULT_LOCKDOWN_MSG =
   'O Nô Bai 245 está em manutenção preventiva de segurança. Corridas em andamento continuam normalmente. Voltamos em instantes.';
@@ -383,6 +385,15 @@ export function Settings() {
         >
           {icon(Building2, { size: 16 })}
           <span>Contas Oficiais</span>
+        </button>
+
+        <button
+          type="button"
+          className={`settings-tab-btn ${activeTab === 'shared' ? 'active' : ''}`}
+          onClick={() => setActiveTab('shared')}
+        >
+          {icon(Users, { size: 16 })}
+          <span>Corridas Partilhadas</span>
         </button>
       </nav>
 
@@ -1190,6 +1201,8 @@ export function Settings() {
           </div>
         </section>
       )}
+
+      {activeTab === 'shared' && <SharedRideSettingsTab />}
     </div>
   );
 }

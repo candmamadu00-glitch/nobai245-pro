@@ -350,6 +350,10 @@ export class AdminDashboardController {
           createdAt: ride.createdAt,
           rating: passengerRating,
           otpCode: (ride as any).startOtp ?? (ride as any).otpCode ?? null,
+          isShared: Boolean((ride as any).isShared),
+          seatsRequested: Math.max(1, Number((ride as any).seatsRequested || 1)),
+          sharedDiscountPercent: Number((ride as any).sharedDiscountPercent || 0),
+          sharedGroupId: (ride as any).sharedGroupId || null,
           passenger: ride.passenger,
           driver: ride.driver
         };
