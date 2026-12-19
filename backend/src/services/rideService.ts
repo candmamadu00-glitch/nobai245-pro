@@ -1330,6 +1330,10 @@ export async function driverArrivedLogic(rideId: string, driverId: string) {
     ).catch(err => console.error('⚠️ Falha ao enviar push de chegada ao passageiro:', err));
   }
 
+  if ((updated as any).sharedGroupId) {
+    emitSharedGroupUpdate(String((updated as any).sharedGroupId)).catch(() => null);
+  }
+
   return {
     ...updated,
     passenger: updated.passenger ? { ...updated.passenger, phone: maskPhoneNumber(updated.passenger.phone) } : null
@@ -1417,6 +1421,10 @@ export async function startRideLogic(rideId: string, driverId: string, otpInput:
       { type: 'RIDE_STARTED', rideId: ride.id, status: 'IN_PROGRESS' },
       PUSH_CHANNELS.RIDE_UPDATE
     ).catch(err => console.error('❌ Erro no Push de início:', err));
+  }
+
+  if ((updatedRide as any).sharedGroupId) {
+    emitSharedGroupUpdate(String((updatedRide as any).sharedGroupId)).catch(() => null);
   }
 
   return updatedRide;

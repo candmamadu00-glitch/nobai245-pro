@@ -34,6 +34,13 @@ import { api } from '../services/api';
 import { Illustration3D } from '../components/Illustration3D';
 import { DriverSOSModal } from '../components/DriverSOSModal';
 import { RideCheckAlertModal } from '../components/RideCheckAlertModal';
+import {
+  SharedRideGroupPanel,
+  SharedOfferBadge,
+  SharedGroupPayload,
+  SharedOfferInfo,
+  SharedRidePassengerItem,
+} from '../components/SharedRideGroupPanel';
 import { useRideCheckGuard } from '../hooks/useRideCheckGuard';
 import { openExternalNavigation } from '../utils/navigationHelper';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
@@ -191,6 +198,12 @@ export interface IncomingRideData {
   durationMin?: number;
   transactionId?: string;
   stops?: any[];
+  isShared?: boolean;
+  seatsRequested?: number;
+  sharedDiscountPercent?: number;
+  sharedGroupId?: string | null;
+  sharedInfo?: SharedOfferInfo | null;
+  sharedGroup?: SharedGroupPayload | null;
 }
 
 export interface CompletedRideInfo { fareXOF: number; distanceKm: number; transactionId: string; }
@@ -437,6 +450,12 @@ export function Home() {
   const [queuedOfferData, setQueuedOfferData] = useState<IncomingRideData | null>(null);
   const [rideState, setRideState] = useState<RideState>('idle');
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
+  const [sharedGroup, setSharedGroup] = useState<SharedGroupPayload | null>(null);
+  const sharedGroupRef = useRef<SharedGroupPayload | null>(null);
+  const [isTogglingShared, setIsTogglingShared] = useState(false);
+  const [sharedModalRideId, setSharedModalRideId] = useState<string | null>(null);
+  const [sharedModalPassengerName, setSharedModalPassengerName] = useState<string | null>(null);
+  const [sharedModalPassengerPhoto, setSharedModalPassengerPhoto] = useState<string | null>(null);
   const [completedInfo, setCompletedInfo] = useState<CompletedRideInfo | null>(null);
   const [driverEta, setDriverEta] = useState<number | null>(null);
   const [remainingDistanceKm, setRemainingDistanceKm] = useState<number | null>(null);
@@ -673,6 +692,11 @@ export function Home() {
     setShowReceiptModal(false);
     setShowOtpModal(false);
     setShowFinishOtpModal(false);
+    sharedGroupRef.current = null;
+    setSharedGroup(null);
+    setSharedModalRideId(null);
+    setSharedModalPassengerName(null);
+    setSharedModalPassengerPhoto(null);
     setIsLoading(false);
     setShowNavSheet(false);
     snapToState(true);
@@ -720,6 +744,13 @@ export function Home() {
 
       if (isMountedRef.current) {
         const activeRide = response.data.ride;
+        if (activeRide?.sharedGroup && Array.isArray(activeRide.sharedGroup.rides) && activeRide.sharedGroup.rides.length > 0) {
+          sharedGroupRef.current = activeRide.sharedGroup;
+          setSharedGroup(activeRide.sharedGroup);
+        } else {
+          sharedGroupRef.current = null;
+          setSharedGroup(null);
+        }
 
         // Só reseta se o servidor respondeu HTTP 200 confirmando que NÃO há corrida ativa
         if (!activeRide || activeRide.status === 'CANCELLED' || activeRide.status === 'COMPLETED') {
@@ -793,6 +824,11 @@ export function Home() {
             distanceKm: Number(activeRide.distanceKm ?? cached?.distanceKm ?? 0),
             durationMin: Number(activeRide.durationMin ?? cached?.durationMin ?? 0),
             paymentMethod: activeRide.paymentMethod || cached?.paymentMethod || 'CASH',
+            isShared: Boolean(activeRide.isShared ?? cached?.isShared),
+            seatsRequested: Math.max(1, Number(activeRide.seatsRequested ?? cached?.seatsRequested ?? 1)),
+            sharedDiscountPercent: Number(activeRide.sharedDiscountPercent ?? cached?.sharedDiscountPercent ?? 0),
+            sharedGroupId: activeRide.sharedGroupId || cached?.sharedGroupId || null,
+            sharedGroup: activeRide.sharedGroup || null,
             serviceType: activeRide.serviceType || cached?.serviceType || 'RIDE',
             vehicleType: activeRide.vehicleType || cached?.vehicleType,
             startOtp: activeRide.startOtp || activeRide.otpPin || cached?.startOtp,
@@ -945,6 +981,25 @@ export function Home() {
       return;
     }
 
+    const currentShared = sharedGroupRef.current;
+    if (
+      data.rideId &&
+      currentShared &&
+      currentShared.rides.some((r) => r.rideId === data.rideId) &&
+      currentShared.rides.length > 1
+    ) {
+      Vibration.vibrate([0, 200, 100, 200]);
+      const cancelledPax = currentShared.rides.find((r) => r.rideId === data.rideId);
+      lastActiveRideSyncRef.current = 0;
+      await syncActiveRideWithServer();
+      Alert.alert(
+        'Passageiro Cancelou',
+        `${cancelledPax?.passengerFirstName || 'Um passageiro'} cancelou a parte dele na corrida partilhada. Os demais passageiros continuam ativos.`,
+        [{ text: 'OK', style: 'default' }]
+      );
+      return;
+    }
+
     if (!data.rideId || data.rideId === activeRideIdRef.current) {
       Vibration.vibrate([0, 300, 100, 300]);
       await resetDriverState();
@@ -961,7 +1016,7 @@ export function Home() {
         );
       }
     }
-  }, [resetDriverState]);
+  }, [resetDriverState, syncActiveRideWithServer]);
 
   const fetchTodayEarnings = useCallback(async () => {
     try {
@@ -1853,7 +1908,8 @@ export function Home() {
     const newRideId = data.rideId || (data as any).id;
 
     const isCurrentlyInRide = ['accepted', 'arrived', 'in_progress'].includes(currentRideState) || !!currentRideId;
-    if (isCurrentlyInRide) return;
+    const isIncomingSharedAdd = Boolean((data as any)?.isShared && (data as any)?.sharedInfo?.isAddingToGroup);
+    if (isCurrentlyInRide && !isIncomingSharedAdd) return;
     if (!newRideId) return;
     if (isOfferDismissed(newRideId)) return;
     if (activeOfferRideIdRef.current === String(newRideId) && offerExpiresAtRef.current && offerExpiresAtRef.current > Date.now()) {
@@ -1923,12 +1979,15 @@ export function Home() {
       : nowOffer + OFFER_DURATION_MS;
     activeOfferRideIdRef.current = String(newRideId);
     offerExpiresAtRef.current = resolvedExpiresAt;
-    incomingRideRef.current = formattedOffer;
     setTimeLeft(Math.max(1, Math.min(OFFER_DURATION_SEC, Math.ceil((resolvedExpiresAt - nowOffer) / 1000))));
-    setQueuedOfferData(null);
-    setIncomingRide(formattedOffer);
-
-    snapToState(true);
+    if (isCurrentlyInRide && isIncomingSharedAdd) {
+      setQueuedOfferData(formattedOffer);
+    } else {
+      incomingRideRef.current = formattedOffer;
+      setQueuedOfferData(null);
+      setIncomingRide(formattedOffer);
+      snapToState(true);
+    }
     Vibration.vibrate([0, 500, 200, 500], false);
   };
 
@@ -1969,6 +2028,10 @@ export function Home() {
           return updated as any;
         });
         snapToState(true);
+      } else if (data?.isShared || data?.sharedGroupId) {
+        setQueuedOfferData(null);
+        lastActiveRideSyncRef.current = 0;
+        await syncActiveRideWithServer();
       }
     } else {
       setQueuedOfferData(null);
@@ -1976,13 +2039,23 @@ export function Home() {
     }
   };
 
-  const handleRideStarted = () => {
+  const handleRideStarted = (data?: any) => {
     if (!isMountedRef.current) return;
     setIsLoading(false);
-    rideStateRef.current = 'in_progress';
-    setRideState('in_progress');
     setShowOtpModal(false);
     setShowFinishOtpModal(false);
+    setSharedModalRideId(null);
+
+    if (data?.rideId && sharedGroupRef.current && sharedGroupRef.current.rides.length > 1) {
+      lastActiveRideSyncRef.current = 0;
+      syncActiveRideWithServer();
+      if (data.rideId !== activeRideIdRef.current) {
+        return;
+      }
+    }
+
+    rideStateRef.current = 'in_progress';
+    setRideState('in_progress');
     snapToState(true);
     if (incomingRideRef.current && activeRideIdRef.current) {
       persistActiveRideState(incomingRideRef.current, 'in_progress', activeRideIdRef.current);
@@ -2005,7 +2078,29 @@ export function Home() {
       transactionId: data?.transactionId || prev?.transactionId,
     }));
 
-    if (data?.hasQueuedRide && data?.nextRideId) {
+    const finishedRideIdCheck = data?.rideId;
+    const remainingShared = sharedGroupRef.current
+      ? sharedGroupRef.current.rides.filter(
+          (r) => r.rideId !== finishedRideIdCheck && ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'].includes(r.status)
+        )
+      : [];
+
+    if (data?.hasRemainingSharedRides || remainingShared.length > 0) {
+      const nextShared = remainingShared[0];
+      if (nextShared) {
+        const nextSt: RideState =
+          nextShared.status === 'IN_PROGRESS' ? 'in_progress' :
+          nextShared.status === 'ARRIVED' ? 'arrived' : 'accepted';
+        activeRideIdRef.current = nextShared.rideId;
+        rideStateRef.current = nextSt;
+        setActiveRideId(nextShared.rideId);
+        setRideState(nextSt);
+      }
+      setShowReceiptModal(true);
+      fetchTodayEarnings();
+      lastActiveRideSyncRef.current = 0;
+      await syncActiveRideWithServer();
+    } else if (data?.hasQueuedRide && data?.nextRideId) {
       setActiveRideId(data.nextRideId);
       setRideState('accepted');
       setShowReceiptModal(false);
@@ -2115,6 +2210,29 @@ export function Home() {
     socket.on('ride:finished', handleRideFinished);
     socket.on('ride:completed', handleRideFinished);
     socket.on('ride:queued_now_active', handleQueuedNowActive);
+    const handleSharedGroupUpdated = (payload: SharedGroupPayload | null) => {
+      if (!isMountedRef.current) return;
+      if (payload && Array.isArray(payload.rides) && payload.rides.length > 0) {
+        sharedGroupRef.current = payload;
+        setSharedGroup(payload);
+        const curId = activeRideIdRef.current;
+        if (!curId || !payload.rides.some((r) => r.rideId === curId)) {
+          const first = payload.rides[0];
+          const nextSt: RideState =
+            first.status === 'IN_PROGRESS' ? 'in_progress' :
+            first.status === 'ARRIVED' ? 'arrived' : 'accepted';
+          activeRideIdRef.current = first.rideId;
+          rideStateRef.current = nextSt;
+          setActiveRideId(first.rideId);
+          setRideState(nextSt);
+        }
+      } else {
+        sharedGroupRef.current = null;
+        setSharedGroup(null);
+      }
+    };
+
+    socket.on('shared_group:updated', handleSharedGroupUpdated);
     socket.on('ride:cancelled', handleRideCancelled);
     socket.on('ride:cancelled_by_passenger', handleRideCancelled);
 
@@ -2130,6 +2248,7 @@ export function Home() {
       socket.off('ride:finished', handleRideFinished);
       socket.off('ride:completed', handleRideFinished);
       socket.off('ride:queued_now_active', handleQueuedNowActive);
+      socket.off('shared_group:updated', handleSharedGroupUpdated);
       socket.off('ride:cancelled', handleRideCancelled);
       socket.off('ride:cancelled_by_passenger', handleRideCancelled);
     };
@@ -2626,6 +2745,12 @@ export function Home() {
     };
 
     const hasOngoingRide = Boolean(prevActiveRideId && prevActiveRideId !== rideId && ['accepted', 'arrived', 'in_progress'].includes(prevRideState));
+    const wasSharedGroupAdd = Boolean(
+      hasOngoingRide &&
+      queuedOfferDataRef.current?.rideId === rideId &&
+      queuedOfferDataRef.current?.isShared &&
+      queuedOfferDataRef.current?.sharedInfo?.isAddingToGroup
+    );
     if (!hasOngoingRide) {
       activeRideIdRef.current = rideId;
       rideStateRef.current = 'accepted';
@@ -2667,6 +2792,14 @@ export function Home() {
         return Alert.alert('Aviso', response.message);
       }
 
+      if (wasSharedGroupAdd) {
+        setQueuedOfferData(null);
+        lastActiveRideSyncRef.current = 0;
+        syncActiveRideWithServer();
+        snapToState(true);
+        return;
+      }
+
       setActiveRideId(rideId);
       setRideState('accepted');
       if (queuedOfferDataRef.current) {
@@ -2681,19 +2814,85 @@ export function Home() {
   }
 
 
-  async function handleArrived() {
-    if (!activeRideId) return;
+  const handleSelectSharedRide = (item: SharedRidePassengerItem) => {
+    const mappedState: RideState =
+      item.status === 'IN_PROGRESS' ? 'in_progress' :
+      item.status === 'ARRIVED' ? 'arrived' : 'accepted';
+
+    const mappedData: IncomingRideData = {
+      rideId: item.rideId,
+      passengerId: item.passengerId,
+      passengerName: item.passengerName,
+      passengerPhone: item.passengerPhone || undefined,
+      passengerPhoto: item.passengerPhoto || undefined,
+      passengerRating: item.passengerRating,
+      pickupLat: item.originLat,
+      pickupLng: item.originLng,
+      originAddress: item.originAddress,
+      destinationLat: item.destinationLat,
+      destinationLng: item.destinationLng,
+      destinationAddress: item.destinationAddress,
+      referencePoint: item.referencePoint || '',
+      hasStartPin: item.hasStartPin,
+      hasFinishPin: false,
+      serviceType: 'RIDE',
+      paymentMethod: item.paymentMethod,
+      priceXof: item.priceXof,
+      isShared: true,
+      seatsRequested: item.seatsRequested,
+      sharedDiscountPercent: item.sharedDiscountPercent,
+      sharedGroupId: sharedGroupRef.current?.id || null,
+      sharedGroup: sharedGroupRef.current,
+    };
+
+    activeRideIdRef.current = item.rideId;
+    rideStateRef.current = mappedState;
+    incomingRideRef.current = mappedData;
+    setActiveRideId(item.rideId);
+    setRideState(mappedState);
+    setIncomingRide(mappedData);
+    persistActiveRideState(mappedData, mappedState, item.rideId);
+  };
+
+  const handleToggleSharedAccepting = async () => {
+    if (!sharedGroupRef.current || isTogglingShared) return;
+    setIsTogglingShared(true);
+    try {
+      const nextVal = !sharedGroupRef.current.acceptingMore;
+      const res = await api.patch('/rides/shared/group/toggle', { acceptingMore: nextVal });
+      if (res?.data?.group && isMountedRef.current) {
+        sharedGroupRef.current = res.data.group;
+        setSharedGroup(res.data.group);
+      }
+    } catch (err: any) {
+      Alert.alert('Aviso', err?.response?.data?.error || 'Não foi possível alterar novos embarques agora.');
+    } finally {
+      if (isMountedRef.current) setIsTogglingShared(false);
+    }
+  };
+
+  async function handleArrived(targetRideId?: any) {
+    const rideToMark = (typeof targetRideId === 'string' && targetRideId.length > 0) ? targetRideId : activeRideId;
+    if (!rideToMark) return;
     setIsLoading(true);
-    const payload = { rideId: activeRideId };
+    const payload = { rideId: rideToMark };
+
+    const afterArrived = () => {
+      if (rideToMark === activeRideIdRef.current) {
+        setRideState('arrived');
+        if (incomingRide) persistActiveRideState(incomingRide, 'arrived', rideToMark);
+        setDriverEta(null);
+      }
+      if (sharedGroupRef.current) {
+        lastActiveRideSyncRef.current = 0;
+        syncActiveRideWithServer();
+      }
+      setIsLoading(false);
+    };
 
     const processOffline = async () => {
       await saveActionToQueue('driver:arrived', payload);
-      if (isMountedRef.current) {
-        setRideState('arrived');
-        if (incomingRide) persistActiveRideState(incomingRide, 'arrived', activeRideId);
-        setDriverEta(null);
-        setIsLoading(false);
-      }
+      if (isMountedRef.current) afterArrived();
     };
 
     if (socket && socket.connected) {
@@ -2702,10 +2901,7 @@ export function Home() {
         if (err) {
           await processOffline();
         } else {
-          setRideState('arrived');
-          if (incomingRide) persistActiveRideState(incomingRide, 'arrived', activeRideId);
-          setDriverEta(null);
-          setIsLoading(false);
+          afterArrived();
         }
       });
     } else {
@@ -2713,8 +2909,10 @@ export function Home() {
     }
   }
 
+
+
   async function handleConfirmCancel(reason: string) {
-    const rideToCancel = activeRideIdRef.current || activeRideId;
+    const rideToCancel = sharedModalRideId || activeRideIdRef.current || activeRideId;
     if (!rideToCancel) return;
     setShowCancelModal(false);
     setIsChatVisible(false);
@@ -2738,7 +2936,18 @@ export function Home() {
             await saveActionToQueue('ride:cancel', { rideId: rideToCancel, userId: driver?.id, userType: 'DRIVER', reason });
           }
         }
-        await resetDriverState();
+        const hasOtherSharedRides = Boolean(
+          sharedGroupRef.current &&
+          sharedGroupRef.current.rides.some((r) => r.rideId !== rideToCancel)
+        );
+        setSharedModalRideId(null);
+        if (hasOtherSharedRides) {
+          lastActiveRideSyncRef.current = 0;
+          await syncActiveRideWithServer();
+          setIsLoading(false);
+        } else {
+          await resetDriverState();
+        }
       });
     } else {
       try {
@@ -2746,24 +2955,47 @@ export function Home() {
       } catch (httpErr) {
         await saveActionToQueue('ride:cancel', { rideId: rideToCancel, userId: driver?.id, userType: 'DRIVER', reason });
       }
-      await resetDriverState();
+      const hasOtherSharedRides = Boolean(
+        sharedGroupRef.current &&
+        sharedGroupRef.current.rides.some((r) => r.rideId !== rideToCancel)
+      );
+      setSharedModalRideId(null);
+      if (hasOtherSharedRides) {
+        lastActiveRideSyncRef.current = 0;
+        await syncActiveRideWithServer();
+        setIsLoading(false);
+      } else {
+        await resetDriverState();
+      }
     }
   }
 
-  async function handleStartRideWithOtp(otp: string) {
-    if (!activeRideId) return;
+  async function handleStartRideWithOtp(otp: string, targetRideId?: string) {
+    const rideToStart = (typeof targetRideId === 'string' && targetRideId.length > 0)
+      ? targetRideId
+      : (sharedModalRideId || activeRideId);
+    if (!rideToStart) return;
     setIsLoading(true);
-    const payload = { rideId: activeRideId, otp };
+    const payload = { rideId: rideToStart, otp };
+
+    const afterStart = () => {
+      if (rideToStart === activeRideIdRef.current) {
+        setRideState('in_progress');
+        if (incomingRide) persistActiveRideState(incomingRide, 'in_progress', rideToStart);
+      }
+      setShowOtpModal(false);
+      setShowFinishOtpModal(false);
+      setSharedModalRideId(null);
+      if (sharedGroupRef.current) {
+        lastActiveRideSyncRef.current = 0;
+        syncActiveRideWithServer();
+      }
+      setIsLoading(false);
+    };
 
     const processOfflineStart = async () => {
       await saveActionToQueue('driver:start_ride', payload);
-      if (isMountedRef.current) {
-        setRideState('in_progress');
-        setShowOtpModal(false);
-    setShowFinishOtpModal(false);
-        if (incomingRide) persistActiveRideState(incomingRide, 'in_progress', activeRideId);
-        setIsLoading(false);
-      }
+      if (isMountedRef.current) afterStart();
     };
 
     if (socket && socket.connected) {
@@ -2775,11 +3007,7 @@ export function Home() {
           Alert.alert('Erro no PIN', response.message || 'PIN incorreto. Tente novamente.');
           setIsLoading(false);
         } else {
-          setRideState('in_progress');
-          setShowOtpModal(false);
-    setShowFinishOtpModal(false);
-          if (incomingRide) persistActiveRideState(incomingRide, 'in_progress', activeRideId);
-          setIsLoading(false);
+          afterStart();
         }
       });
     } else {
@@ -2787,19 +3015,21 @@ export function Home() {
     }
   }
 
-  async function handleFinishRide(finishOtpCode?: string) {
-    if (!activeRideId) return;
+  async function handleFinishRide(finishOtpCode?: string, targetRideId?: string, rideOverride?: SharedRidePassengerItem | null) {
+    const rideToFinish = (typeof targetRideId === 'string' && targetRideId.length > 0)
+      ? targetRideId
+      : activeRideId;
+    if (!rideToFinish) return;
 
-    if (incomingRide?.serviceType === 'DELIVERY' && incomingRide?.hasFinishPin !== false && !finishOtpCode) {
+    if (!rideOverride && incomingRide?.serviceType === 'DELIVERY' && incomingRide?.hasFinishPin !== false && !finishOtpCode) {
       setShowFinishOtpModal(true);
       return;
     }
 
     setIsLoading(true);
 
-    const rideToFinish = activeRideId;
-    const fallbackLat = Number(location?.coords?.latitude || incomingRide?.destinationLat || BISSAU_CENTER_LAT);
-    const fallbackLng = Number(location?.coords?.longitude || incomingRide?.destinationLng || BISSAU_CENTER_LNG);
+    const fallbackLat = Number(location?.coords?.latitude || rideOverride?.destinationLat || incomingRide?.destinationLat || BISSAU_CENTER_LAT);
+    const fallbackLng = Number(location?.coords?.longitude || rideOverride?.destinationLng || incomingRide?.destinationLng || BISSAU_CENTER_LNG);
     const payload = {
       rideId: rideToFinish,
       dropoffLat: fallbackLat,
@@ -2807,23 +3037,28 @@ export function Home() {
       ...(finishOtpCode ? { finishOtp: finishOtpCode } : {}),
     };
 
-    const finalPrice = Number(incomingRide?.priceXof || incomingRide?.estimatedPrice || 0);
-    const paymentMethod = incomingRide?.paymentMethod || 'CASH';
+    const targetName = rideOverride?.passengerName || displayPassengerName;
+    const finalPrice = Number(rideOverride?.priceXof ?? incomingRide?.priceXof ?? incomingRide?.estimatedPrice ?? 0);
+    const paymentMethod = rideOverride?.paymentMethod || incomingRide?.paymentMethod || 'CASH';
     const fallbackTxId = incomingRide?.transactionId || `TRX-${rideToFinish.slice(0, 6).toUpperCase()}`;
 
     const openReceipt = (serverData?: any) => {
       setFinishedRideSummary({
         rideId: rideToFinish,
-        passengerName: displayPassengerName,
+        passengerName: targetName,
         totalAmount: Number(serverData?.fareXOF ?? finalPrice),
         distanceKm: Number(serverData?.distanceKm ?? incomingRide?.distanceKm ?? 0),
         paymentMethod: paymentMethod,
         transactionId: serverData?.transactionId || fallbackTxId,
       });
       setFinishedRideId(rideToFinish);
-      setFinishedTargetName(displayPassengerName);
+      setFinishedTargetName(targetName);
       setIsLoading(false);
       setShowReceiptModal(true);
+      if (sharedGroupRef.current && sharedGroupRef.current.rides.some((r) => r.rideId !== rideToFinish)) {
+        lastActiveRideSyncRef.current = 0;
+        syncActiveRideWithServer();
+      }
     };
 
     // 🛡️ FINALIZAÇÃO ENTERPRISE INSTANTÂNEA: Dispara HTTP e Socket em paralelo para o passageiro receber na hora
@@ -3699,6 +3934,49 @@ export function Home() {
                 )}
 
                 {/* BOTÕES DE AÇÃO DA CORRIDA */}
+                {sharedGroup && sharedGroup.rides.length > 0 ? (
+                  <SharedRideGroupPanel
+                    group={sharedGroup}
+                    selectedRideId={activeRideId}
+                    isLoading={isLoading}
+                    isToggling={isTogglingShared}
+                    onSelectRide={handleSelectSharedRide}
+                    onToggleAccepting={handleToggleSharedAccepting}
+                    onActionRide={(item, action) => {
+                      handleSelectSharedRide(item);
+                      if (action === 'ARRIVED') {
+                        handleArrived(item.rideId);
+                      } else if (action === 'START') {
+                        if (!item.hasStartPin) {
+                          handleStartRideWithOtp('', item.rideId);
+                        } else {
+                          setSharedModalRideId(item.rideId);
+                          setShowOtpModal(true);
+                        }
+                      } else if (action === 'FINISH') {
+                        handleFinishRide(undefined, item.rideId, item);
+                      }
+                    }}
+                    onChatRide={(item) => {
+                      handleSelectSharedRide(item);
+                      setSharedModalRideId(item.rideId);
+                      setUnreadCount(0);
+                      setIsChatVisible(true);
+                    }}
+                    onCallRide={(item) => {
+                      handleSelectSharedRide(item);
+                      setSharedModalPassengerName(item.passengerName);
+                      setSharedModalPassengerPhoto(item.passengerPhoto || null);
+                      handleCallPassenger();
+                    }}
+                    onCancelRide={(item) => {
+                      handleSelectSharedRide(item);
+                      setSharedModalRideId(item.rideId);
+                      setShowCancelModal(true);
+                    }}
+                  />
+                ) : (
+                <>
                 {rideState !== 'in_progress' && (
                   <View style={styles.actionRow}>
                     <TouchableOpacity
@@ -3777,6 +4055,8 @@ export function Home() {
                   >
                     <Text style={[styles.actionBtnText, { color: '#0F172A' }]}>{isLoading ? 'Processando...' : 'FINALIZAR E COBRAR'}</Text>
                   </TouchableOpacity>
+                )}
+                </>
                 )}
               </View>
             )}
@@ -3968,7 +4248,9 @@ export function Home() {
               <View style={styles.queuedBadge}>
                 <Ionicons name="layers-outline" size={16} color="#FFFFFF" />
                 <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 }}>
-                  PRÓXIMA CORRIDA (ADICIONAR À FILA)
+                  {activeOffer?.isShared && activeOffer?.sharedInfo?.isAddingToGroup
+                    ? 'PASSAGEIRO EXTRA NA ROTA PARTILHADA'
+                    : 'PRÓXIMA CORRIDA (ADICIONAR À FILA)'}
                 </Text>
               </View>
             )}
@@ -3977,13 +4259,23 @@ export function Home() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={activeOffer?.serviceType === 'DELIVERY' ? 'cube' : 'car-sport'} size={18} color="#EAB308" />
                 <Text style={styles.newRequestTitle}>
-                  {isRideActive ? t('queued_ride_request', 'Nova Oferta em Fila!') : t('new_ride_request', 'Nova Corrida!')}
+                  {activeOffer?.isShared
+                    ? (activeOffer?.sharedInfo?.isAddingToGroup ? 'Passageiro na Rota!' : 'Corrida Partilhada!')
+                    : (isRideActive ? t('queued_ride_request', 'Nova Oferta em Fila!') : t('new_ride_request', 'Nova Corrida!'))}
                 </Text>
               </View>
               <View style={styles.newRequestPriceBadge}>
                 <Text style={styles.newRequestPriceText}>{formatCurrency(activeOffer?.priceXof)} XOF</Text>
               </View>
             </View>
+
+            {activeOffer?.isShared && (
+              <SharedOfferBadge
+                sharedInfo={activeOffer?.sharedInfo}
+                seatsRequested={activeOffer?.seatsRequested}
+                discountPercent={activeOffer?.sharedDiscountPercent}
+              />
+            )}
 
             <View style={styles.progressBarContainer}>
               <View style={[styles.progressBarFill, { width: `${Math.max(0, Math.min(100, (timeLeft / OFFER_DURATION_SEC) * 100))}%` }]} />
@@ -4185,7 +4477,7 @@ export function Home() {
                 }}
               >
                 <Text style={styles.acceptText}>
-                  {isLoading ? 'Aceitando...' : (isRideActive ? 'Adicionar à Fila 🔄' : 'Aceitar Chamada')}
+                  {isLoading ? 'Aceitando...' : (activeOffer?.isShared && activeOffer?.sharedInfo?.isAddingToGroup ? 'Aceitar Passageiro' : (isRideActive ? 'Adicionar à Fila 🔄' : 'Aceitar Chamada'))}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -4197,14 +4489,15 @@ export function Home() {
         visible={isChatVisible}
         onClose={() => {
           setIsChatVisible(false);
+          setSharedModalRideId(null);
           setUnreadCount(0);
         }}
         socket={socket}
-        rideId={activeRideId || incomingRide?.rideId || ''}
+        rideId={sharedModalRideId || activeRideId || incomingRide?.rideId || ''}
         currentRole="driver"
         currentUserPhoto={profileImageUrl}
-        otherUserName={displayPassengerName}
-        otherUserPhoto={formatImageUrl(incomingRide?.passengerPhoto)}
+        otherUserName={sharedModalPassengerName || displayPassengerName}
+        otherUserPhoto={formatImageUrl(sharedModalPassengerPhoto || incomingRide?.passengerPhoto)}
       />
 
       <InAppCallModal
@@ -4213,8 +4506,8 @@ export function Home() {
         socket={socket}
         rideId={callRideId || activeRideId || incomingRide?.rideId || ''}
         currentRole="driver"
-        otherUserName={displayPassengerName}
-        otherUserPhoto={formatImageUrl(incomingRide?.passengerPhoto)}
+        otherUserName={sharedModalPassengerName || displayPassengerName}
+        otherUserPhoto={formatImageUrl(sharedModalPassengerPhoto || incomingRide?.passengerPhoto)}
         initialDirection={callDirection}
         callLogId={activeCallLogId}
       />
@@ -4227,7 +4520,7 @@ export function Home() {
             ? 'Solicite o código de 4 dígitos de coleta antes de iniciar a entrega.'
             : 'Solicite o código de 4 dígitos ao passageiro para iniciar a viagem com segurança.'
         }
-        onCancel={() => setShowOtpModal(false)}
+        onCancel={() => { setShowOtpModal(false); setSharedModalRideId(null); }}
         onSubmitOtp={handleStartRideWithOtp}
       />
 
@@ -4251,7 +4544,7 @@ export function Home() {
         visible={showCancelModal}
         userType="DRIVER"
         isPenaltyApplicable={false}
-        onClose={() => setShowCancelModal(false)}
+        onClose={() => { setShowCancelModal(false); setSharedModalRideId(null); }}
         onConfirm={handleConfirmCancel}
       />
     </View>

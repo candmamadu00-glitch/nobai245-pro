@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  ScrollView, Platform, StatusBar, Alert, Image 
+  ScrollView, Platform, StatusBar, Alert, Image, Switch, ActivityIndicator 
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useBilingualVoice } from '../hooks/useBilingualVoice';
+import { api } from '../services/api';
 import { getVehicle3DIconAsset, getVehicleCategoryLabel, getVehicleColorHex, resolveVehicleColorKey, VEHICLE_COLOR_OPTIONS } from '../utils/vehicleAssets';
 
 
@@ -28,6 +29,13 @@ export function VehicleSettings() {
   const isMountedRef = useRef(true);
 
   const [voiceMode, setVoiceMode] = useState<VoiceMode>('AUTO');
+  const [sharedLoading, setSharedLoading] = useState<boolean>(true);
+  const [sharedSaving, setSharedSaving] = useState<boolean>(false);
+  const [sharedAccepts, setSharedAccepts] = useState<boolean>(true);
+  const [sharedSeats, setSharedSeats] = useState<number>(4);
+  const [sharedEligible, setSharedEligible] = useState<boolean>(true);
+  const [sharedPolicyEnabled, setSharedPolicyEnabled] = useState<boolean>(true);
+  const [sharedVehicleType, setSharedVehicleType] = useState<string>(String((driver as any)?.vehicleType || 'TAXI'));
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -53,6 +61,25 @@ export function VehicleSettings() {
     }
     loadVoicePreference();
 
+    async function loadSharedPreference() {
+      try {
+        const res = await api.get('/rides/shared/preference');
+        const pref = res?.data?.preference;
+        if (pref && isMountedRef.current) {
+          setSharedVehicleType(String(pref.vehicleType || 'TAXI'));
+          setSharedAccepts(Boolean(pref.acceptsSharedRides));
+          setSharedSeats(Math.max(1, Number(pref.vehicleSeats || pref.defaultSeats || 4)));
+          setSharedEligible(pref.categoryEligible !== false);
+          setSharedPolicyEnabled(pref.policyEnabled !== false);
+        }
+      } catch (err) {
+        console.warn('[SHARED_PREF] Falha ao carregar preferencias:', err);
+      } finally {
+        if (isMountedRef.current) setSharedLoading(false);
+      }
+    }
+    loadSharedPreference();
+
     return () => {
       isMountedRef.current = false;
     };
@@ -67,6 +94,44 @@ export function VehicleSettings() {
     } catch (err) {
       console.error('❌ [VOICE_DEBUG] Erro ao salvar modo de voz:', err);
       Alert.alert('Erro', 'Não foi possível guardar a preferência de voz.');
+    }
+  };
+
+  const getMaxSeatsForVehicle = (vType: string): number => {
+    const tUpper = String(vType || '').toUpperCase();
+    if (tUpper === 'TOCA_TOCA') return 30;
+    if (tUpper === 'MOTO_CARRO') return 4;
+    if (tUpper === 'MOTO') return 1;
+    return 8;
+  };
+
+  const handleSaveSharedPreference = async (nextAccepts: boolean, nextSeats: number) => {
+    const prevAccepts = sharedAccepts;
+    const prevSeats = sharedSeats;
+    const maxCap = getMaxSeatsForVehicle(sharedVehicleType);
+    const clampedSeats = Math.max(1, Math.min(maxCap, Math.round(nextSeats)));
+
+    setSharedAccepts(nextAccepts);
+    setSharedSeats(clampedSeats);
+    setSharedSaving(true);
+    try {
+      const res = await api.patch('/rides/shared/preference', {
+        acceptsSharedRides: nextAccepts,
+        vehicleSeats: clampedSeats,
+      });
+      const pref = res?.data?.preference;
+      if (pref && isMountedRef.current) {
+        setSharedAccepts(Boolean(pref.acceptsSharedRides));
+        setSharedSeats(Math.max(1, Number(pref.vehicleSeats || clampedSeats)));
+      }
+    } catch (err: any) {
+      if (isMountedRef.current) {
+        setSharedAccepts(prevAccepts);
+        setSharedSeats(prevSeats);
+      }
+      Alert.alert('Erro', err?.response?.data?.error || 'Não foi possível salvar suas preferências de corrida partilhada.');
+    } finally {
+      if (isMountedRef.current) setSharedSaving(false);
     }
   };
 
@@ -231,6 +296,83 @@ export function VehicleSettings() {
           </View>
         </View>
 
+        {/* CARD CORRIDAS PARTILHADAS */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.iconBox, { backgroundColor: '#EDE9FE' }]}>
+              <Ionicons name="people" size={22} color="#6D28D9" />
+            </View>
+            <Text style={styles.cardTitle}>Corridas Partilhadas</Text>
+            {sharedSaving && <ActivityIndicator size="small" color="#6D28D9" style={{ marginLeft: 'auto' }} />}
+          </View>
+
+          {sharedLoading ? (
+            <ActivityIndicator size="small" color="#6D28D9" style={{ marginVertical: 12 }} />
+          ) : sharedVehicleType.toUpperCase() === 'MOTO' ? (
+            <View style={[styles.statusBox, { backgroundColor: '#F3F4F6' }]}>
+              <Ionicons name="information-circle" size={18} color="#6B7280" />
+              <Text style={[styles.statusText, { color: '#4B5563' }]}>
+                Motos realizam apenas corridas individuais por segurança.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.sharedRow}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={styles.sharedLabel}>Aceitar corridas partilhadas</Text>
+                  <Text style={styles.sharedHint}>
+                    Permite receber outros passageiros na mesma rota e aumentar seus ganhos por viagem.
+                  </Text>
+                </View>
+                <Switch
+                  value={sharedAccepts}
+                  onValueChange={(val) => handleSaveSharedPreference(val, sharedSeats)}
+                  disabled={sharedSaving || !sharedPolicyEnabled || !sharedEligible}
+                  trackColor={{ false: '#CBD5E1', true: '#C4B5FD' }}
+                  thumbColor={sharedAccepts ? '#6D28D9' : '#F8FAFC'}
+                />
+              </View>
+
+              <View style={[styles.sharedRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={styles.sharedLabel}>Lugares disponíveis p/ passageiros</Text>
+                  <Text style={styles.sharedHint}>
+                    Máximo permitido para {getVehicleCategoryLabel(sharedVehicleType)}: {getMaxSeatsForVehicle(sharedVehicleType)} lugares.
+                  </Text>
+                </View>
+                <View style={styles.stepperRow}>
+                  <TouchableOpacity
+                    style={styles.stepperBtn}
+                    onPress={() => handleSaveSharedPreference(sharedAccepts, sharedSeats - 1)}
+                    disabled={sharedSaving || sharedSeats <= 1}
+                  >
+                    <Ionicons name="remove" size={18} color={sharedSeats <= 1 ? '#CBD5E1' : '#6D28D9'} />
+                  </TouchableOpacity>
+                  <Text style={styles.stepperValue}>{sharedSeats}</Text>
+                  <TouchableOpacity
+                    style={styles.stepperBtn}
+                    onPress={() => handleSaveSharedPreference(sharedAccepts, sharedSeats + 1)}
+                    disabled={sharedSaving || sharedSeats >= getMaxSeatsForVehicle(sharedVehicleType)}
+                  >
+                    <Ionicons name="add" size={18} color={sharedSeats >= getMaxSeatsForVehicle(sharedVehicleType) ? '#CBD5E1' : '#6D28D9'} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {(!sharedPolicyEnabled || !sharedEligible) && (
+                <View style={[styles.statusBox, { backgroundColor: '#FFFBEB' }]}>
+                  <Ionicons name="time" size={18} color="#D97706" />
+                  <Text style={[styles.statusText, { color: '#92400E' }]}>
+                    {!sharedPolicyEnabled
+                      ? 'Corridas partilhadas estão temporariamente pausadas pela central.'
+                      : 'Esta categoria não está habilitada para corridas partilhadas no momento.'}
+                  </Text>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+
         {/* CARD DOCUMENTAÇÃO */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
@@ -339,4 +481,10 @@ const styles = StyleSheet.create({
   plateBadge: { backgroundColor: '#111827', color: '#FFF', fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, fontSize: 13 },
   statusBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ECFDF5', padding: 12, borderRadius: 10, marginTop: 14, gap: 8 },
   statusText: { fontSize: 12, color: '#065F46', fontWeight: '700', flex: 1 },
+  sharedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  sharedLabel: { fontSize: 14, fontWeight: '700', color: '#111827' },
+  sharedHint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F5F3FF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#DDD6FE' },
+  stepperBtn: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  stepperValue: { fontSize: 15, fontWeight: '800', color: '#5B21B6', minWidth: 20, textAlign: 'center' },
 });
