@@ -1,5 +1,5 @@
 import { finalizeRentalSettlement } from '../services/rentalSettlementService';
-import { isRentalUnlocked } from '../services/rentalSafetyService';
+import { isRentalUnlocked, maskContactAttempts } from '../services/rentalSafetyService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { getIo } from '../server';
@@ -553,7 +553,7 @@ export async function createDriverVehicle(req: any, res: Response): Promise<Resp
         isPrimary: existingCount === 0,
         isAvailable: true,
         approvalStatus: driver.status === 'APPROVED' ? 'PENDING' : 'PENDING',
-        notes: notes ? String(notes).trim().slice(0, 300) : null,
+        notes: sanitizeRentalFreeText(notes, 300),
       },
     });
 
@@ -710,7 +710,7 @@ export async function driverSendOffer(req: any, res: Response): Promise<Response
     const fuelPolicy = ['CLIENT', 'INCLUDED'].includes(String(req.body?.fuelPolicy || '').toUpperCase())
       ? String(req.body.fuelPolicy).toUpperCase()
       : request.fuelPolicy;
-    const message = req.body?.message ? String(req.body.message).trim().slice(0, 280) : null;
+    const message = sanitizeRentalFreeText(req.body?.message, 280);
     const nextRound = Math.min(request.roundsUsed + 1, request.maxRounds);
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -1032,7 +1032,7 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
           days: safeDays,
           fuelPolicy: safeFuel,
           withDriver: true,
-          notes: notes ? String(notes).trim().slice(0, 400) : null,
+          notes: sanitizeRentalFreeText(notes, 400),
           referenceDailyXof: refDaily,
           referenceTotalXof: refTotal,
           minAllowedTotalXof: minAllowed,
@@ -1056,7 +1056,7 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
           vehicleId: targetVehicle?.id || null,
           amountXof: chosenOffer,
           fuelPolicy: safeFuel,
-          message: notes ? String(notes).trim().slice(0, 280) : null,
+          message: sanitizeRentalFreeText(notes, 280),
           roundNumber: 1,
           status: 'ACTIVE',
         },
@@ -1156,7 +1156,7 @@ export async function passengerCounterOffer(req: any, res: Response): Promise<Re
     const fuelPolicy = ['CLIENT', 'INCLUDED'].includes(String(req.body?.fuelPolicy || '').toUpperCase())
       ? String(req.body.fuelPolicy).toUpperCase()
       : request.fuelPolicy;
-    const message = req.body?.message ? String(req.body.message).trim().slice(0, 280) : null;
+    const message = sanitizeRentalFreeText(req.body?.message, 280);
     const targetDriverId = req.body?.driverId && UUID_RE.test(String(req.body.driverId))
       ? String(req.body.driverId)
       : request.lastOfferDriverId || request.targetDriverId;
@@ -1373,15 +1373,42 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
 }
 
 // ---------- ADMIN ----------
+
+function sanitizeRentalFreeText(raw: unknown, maxLen: number): string | null {
+  if (raw === null || raw === undefined) return null;
+  const trimmed = String(raw).trim().slice(0, maxLen);
+  if (!trimmed) return null;
+  return maskContactAttempts(trimmed).sanitized.trim().slice(0, maxLen) || null;
+}
 export async function adminOverview(_req: Request, res: Response): Promise<Response> {
   try {
     await expireStaleRequests();
     const config = await ensureRentalSeed();
-    const [openCount, negCount, acceptedCount, completedCount, pendingVehicles, approvedVehicles, catalogCount] = await Promise.all([
+    const [
+      openCount,
+      negCount,
+      awaitingPaymentCount,
+      confirmedCount,
+      inProgressCount,
+      disputedCount,
+      acceptedCount,
+      completedCount,
+      bypassCount,
+      flaggedMessagesCount,
+      pendingVehicles,
+      approvedVehicles,
+      catalogCount,
+    ] = await Promise.all([
       prisma.rentalRequest.count({ where: { status: 'OPEN' } }),
       prisma.rentalRequest.count({ where: { status: 'NEGOTIATING' } }),
+      prisma.rentalRequest.count({ where: { status: 'AWAITING_PAYMENT' } }),
+      prisma.rentalRequest.count({ where: { status: 'CONFIRMED' } }),
+      prisma.rentalRequest.count({ where: { status: 'IN_PROGRESS' } }),
+      prisma.rentalRequest.count({ where: { status: 'DISPUTED' } }),
       prisma.rentalRequest.count({ where: { status: 'ACCEPTED' } }),
       prisma.rentalRequest.count({ where: { status: 'COMPLETED' } }),
+      prisma.rentalRequest.count({ where: { bypassReportCount: { gt: 0 } } }),
+      prisma.rentalMessage.count({ where: { flaggedBypass: true } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'PENDING' } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'APPROVED' } }),
       prisma.vehicleCatalogModel.count({ where: { isActive: true } }),
@@ -1391,7 +1418,21 @@ export async function adminOverview(_req: Request, res: Response): Promise<Respo
       config,
       bodyStyles: BODY_STYLE_META,
       regions: REGIONS_LIST,
-      stats: { openCount, negCount, acceptedCount, completedCount, pendingVehicles, approvedVehicles, catalogCount },
+      stats: {
+        openCount,
+        negCount,
+        awaitingPaymentCount,
+        confirmedCount,
+        inProgressCount,
+        disputedCount,
+        acceptedCount,
+        completedCount,
+        bypassCount,
+        flaggedMessagesCount,
+        pendingVehicles,
+        approvedVehicles,
+        catalogCount,
+      },
     });
   } catch (err) {
     console.error('[ADM_RENTAL_OVERVIEW_ERR]', err);
@@ -1554,11 +1595,25 @@ export async function adminUpdateVehicleStatus(req: Request, res: Response): Pro
 export async function adminListRequests(_req: Request, res: Response): Promise<Response> {
   try {
     await expireStaleRequests();
-    const rows = await prisma.rentalRequest.findMany({
-      include: { offers: { orderBy: { createdAt: 'asc' } } },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+    const [recentRows, alertRows] = await Promise.all([
+      prisma.rentalRequest.findMany({
+        include: { offers: { orderBy: { createdAt: 'asc' } } },
+        orderBy: { createdAt: 'desc' },
+        take: 150,
+      }),
+      prisma.rentalRequest.findMany({
+        where: { OR: [{ status: 'DISPUTED' }, { bypassReportCount: { gt: 0 } }] },
+        include: { offers: { orderBy: { createdAt: 'asc' } } },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ]);
+    const mergedMap = new Map<string, any>();
+    for (const row of [...alertRows, ...recentRows]) {
+      if (!mergedMap.has(row.id)) mergedMap.set(row.id, row);
+    }
+    const rows = Array.from(mergedMap.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
     const items = await hydrateRequests(rows, { role: 'ADMIN' });
     return res.json({ success: true, items });
   } catch (err) {
