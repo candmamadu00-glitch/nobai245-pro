@@ -984,6 +984,12 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
         actorId: String(req.user?.id || ''),
       });
       if (!result.ok) return res.status(result.statusCode).json({ success: false, error: result.error });
+      emitSocket('admin_dashboard', 'rental:updated', {
+        requestId,
+        decision,
+        event: 'RELEASED',
+        updatedAt: new Date().toISOString(),
+      });
       return res.json({ success: true, decision, payoutAmountXof: result.payoutAmountXof || 0 });
     }
 
@@ -1034,10 +1040,13 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
             description: `Estorno administrativo do aluguel ${row.code}`,
           },
         });
-        await tx.companyWallet.updateMany({
+        const cwPax = await tx.companyWallet.updateMany({
           where: { id: COMPANY_WALLET_ID, balance: { gte: refundPax } },
           data: { balance: { decrement: refundPax }, version: { increment: 1 } },
         });
+        if (cwPax.count === 0) {
+          console.warn('[ADM_RNT_REFUND_CW_PAX_SKIP]', { requestId: row.id, code: row.code, refundPax });
+        }
       }
 
       if (refundDrvComm > 0 && row.acceptedDriverId) {
@@ -1065,10 +1074,13 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
             description: `Devolução de comissão reservada - aluguel ${row.code}`,
           },
         });
-        await tx.companyWallet.updateMany({
+        const cwDrv = await tx.companyWallet.updateMany({
           where: { id: COMPANY_WALLET_ID, balance: { gte: refundDrvComm } },
           data: { balance: { decrement: refundDrvComm }, version: { increment: 1 } },
         });
+        if (cwDrv.count === 0) {
+          console.warn('[ADM_RNT_REFUND_CW_DRV_SKIP]', { requestId: row.id, code: row.code, refundDrvComm });
+        }
       }
 
       return true;
@@ -1096,6 +1108,13 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
         updatedAt: new Date().toISOString(),
       });
     }
+    emitSocket('admin_dashboard', 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: 'CANCELLED',
+      event: 'REFUNDED',
+      updatedAt: new Date().toISOString(),
+    });
     return res.json({ success: true, decision, refundPaxXof: refundPax, refundDriverCommXof: refundDrvComm });
   } catch (err) {
     console.error('[ADM_RNT_RESOLVE_ERR]', err);
