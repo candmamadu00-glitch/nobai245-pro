@@ -25,6 +25,7 @@ import { SafetyCenter } from './src/screens/SafetyCenter';
 import { StoreDeliveries } from './src/screens/StoreDeliveries';
 import { Notifications as NotificationsScreen } from './src/screens/Notifications';
 import { RentalsDriver } from './src/screens/RentalsDriver';
+import { RentalAlertOverlay } from './src/components/RentalAlertOverlay';
 import { ForgotPassword } from './src/screens/ForgotPassword';
 // 📍 IMPORTAÇÃO DA TELA DE MAPEAMENTO DE BAIRROS
 import CollectorScreen from './src/screens/CollectorScreen';
@@ -61,6 +62,14 @@ if (Platform.OS === 'android') {
     name: 'Mensagens do Chat',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+
+  Notifications.setNotificationChannelAsync('ride-updates', {
+    name: 'Atualizações e Aluguéis',
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 150, 250],
+    sound: 'default',
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
 }
@@ -141,6 +150,27 @@ function AppContent() {
       }, 150);
     };
 
+    const openRentalsScreen = (rentalId?: string | null) => {
+      const targetParams = {
+        focusRequestId: rentalId || undefined,
+        openedAt: Date.now(),
+      };
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('RentalsDriver', targetParams);
+        return;
+      }
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        if (navigationRef.isReady()) {
+          clearInterval(timer);
+          navigationRef.navigate('RentalsDriver', targetParams);
+        } else if (attempts >= 20) {
+          clearInterval(timer);
+        }
+      }, 150);
+    };
+
     const handleNotificationTap = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const reqId = response.notification?.request?.identifier || '';
@@ -150,6 +180,12 @@ function AppContent() {
       const data: any = response.notification?.request?.content?.data || {};
       if (data?.type === 'NEW_RIDE_REQUEST') {
         wakeDriverForRideOffer();
+      } else if (
+        data?.type === 'RENTAL_NEW_REQUEST' ||
+        data?.type === 'RENTAL_UPDATE' ||
+        Boolean(data?.rentalId)
+      ) {
+        openRentalsScreen(data?.rentalId ? String(data.rentalId) : null);
       } else if (data?.type === 'CHAT_MESSAGE' && data?.rideId) {
         if (navigationRef.isReady()) {
           navigationRef.navigate('Home', { activeRideId: data.rideId, openChat: true });
@@ -168,6 +204,19 @@ function AppContent() {
         const data: any = notification.request.content.data || {};
         if (data?.type === 'NEW_RIDE_REQUEST') {
           wakeDriverForRideOffer();
+        } else if (
+          data?.type === 'RENTAL_NEW_REQUEST' ||
+          data?.type === 'RENTAL_UPDATE' ||
+          Boolean(data?.rentalId)
+        ) {
+          DeviceEventEmitter.emit('nobai:rental-push-incoming', {
+            requestId: data?.rentalId ? String(data.rentalId) : undefined,
+            code: data?.code,
+            status: data?.status,
+            event: data?.event || (data?.type === 'RENTAL_NEW_REQUEST' ? 'NEW_REQUEST' : 'UPDATED'),
+            title: notification.request.content.title || undefined,
+            summary: notification.request.content.body || undefined,
+          });
         } else if (
           data?.type === 'ADMIN_BROADCAST' ||
           data?.type === 'BROADCAST_MESSAGE' ||
@@ -205,7 +254,15 @@ function AppContent() {
     );
   }
 
+  const navigateToRentals = (rentalId?: string) => {
+    const params = { focusRequestId: rentalId || undefined, openedAt: Date.now() };
+    if (navigationRef.isReady()) {
+      navigationRef.navigate('RentalsDriver', params);
+    }
+  };
+
   return (
+    <>
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {driver ? (
         <>
@@ -231,6 +288,14 @@ function AppContent() {
         </>
       )}
     </Stack.Navigator>
+    {driver ? (
+      <RentalAlertOverlay
+        enabled={Boolean(driver)}
+        onOpenRental={navigateToRentals}
+        getCurrentRouteName={() => (navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined)}
+      />
+    ) : null}
+    </>
   );
 }
 

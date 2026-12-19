@@ -131,11 +131,35 @@ function emitSocket(room: string, event: string, payload: any) {
   } catch {}
 }
 
-function pushToTokens(tokens: Array<string | null | undefined>, title: string, body: string, data: Record<string, any>) {
+function emitRentalSocket(
+  role: 'DRIVER' | 'PASSENGER',
+  userId: string,
+  event: string,
+  payload: any
+) {
+  if (!userId) return;
+  const prefix = role === 'DRIVER' ? 'driver' : 'passenger';
+  try {
+    const io = getIo();
+    if (!io) return;
+    io.to(userId)
+      .to(`${prefix}_${userId}`)
+      .to(`${prefix}:${userId}`)
+      .emit(event, payload);
+  } catch {}
+}
+
+function pushToTokens(
+  tokens: Array<string | null | undefined>,
+  title: string,
+  body: string,
+  data: Record<string, any>,
+  channelId: string = PUSH_CHANNELS.RIDE_UPDATE
+) {
   const unique = Array.from(new Set(tokens.filter((t): t is string => Boolean(t && String(t).trim()))));
   if (unique.length === 0) return;
   try {
-    const payloads = unique.map((to) => ({ to, title, body, data }));
+    const payloads = unique.map((to) => ({ to, title, body, data, channelId }));
     Promise.resolve(sendPushNotification(payloads as any)).catch(() => {});
   } catch {}
 }
@@ -696,12 +720,22 @@ export async function driverSendOffer(req: any, res: Response): Promise<Response
     });
 
     const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
-    emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId: request.id, status: updated.status });
+    const offerDriverName = driver.fullName.split(' ')[0];
+    emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: updated.status,
+      event: 'OFFER',
+      amountXof,
+      title: `Nova contraproposta (${request.code})`,
+      summary: `${offerDriverName} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
+      updatedAt: new Date().toISOString(),
+    });
     pushToTokens(
       [passenger?.deviceToken],
       `Nova contraproposta (${request.code})`,
-      `${driver.fullName.split(' ')[0]} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      `${offerDriverName} propôs ${amountXof.toLocaleString('pt-BR')} XOF para o seu aluguel.`,
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: updated.status, event: 'OFFER' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'DRIVER', userId: driver.id });
@@ -783,13 +817,22 @@ export async function driverAcceptRequest(req: any, res: Response): Promise<Resp
     }
 
     const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
-    emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId: request.id, status: 'ACCEPTED' });
+    emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: 'ACCEPTED',
+      event: 'ACCEPTED',
+      finalPriceXof: finalPrice,
+      title: `Aluguel confirmado! (${request.code})`,
+      summary: `Proposta de ${finalPrice.toLocaleString('pt-BR')} XOF aceita. Toque para ver os contatos.`,
+      updatedAt: new Date().toISOString(),
+    });
     emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
     pushToTokens(
       [passenger?.deviceToken],
       `Aluguel confirmado! (${request.code})`,
       `Proposta de ${finalPrice.toLocaleString('pt-BR')} XOF aceita. Abra o app para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'ACCEPTED', event: 'ACCEPTED' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'DRIVER', userId: driver.id });
@@ -815,7 +858,22 @@ export async function driverDeclineRequest(req: any, res: Response): Promise<Res
         where: { id: requestId },
         data: { status: 'DECLINED', cancelReason: req.body?.reason ? String(req.body.reason).slice(0, 200) : 'Recusado pelo proprietário' },
       });
-      emitSocket(`passenger_${request.passengerId}`, 'rental:updated', { requestId, status: 'DECLINED' });
+      const passenger = await prisma.passenger.findUnique({ where: { id: request.passengerId }, select: { deviceToken: true } });
+      emitRentalSocket('PASSENGER', request.passengerId, 'rental:updated', {
+        requestId,
+        code: request.code,
+        status: 'DECLINED',
+        event: 'DECLINED',
+        title: `Pedido recusado (${request.code})`,
+        summary: 'O proprietário não está disponível para esta data. Você pode tentar outro veículo.',
+        updatedAt: new Date().toISOString(),
+      });
+      pushToTokens(
+        [passenger?.deviceToken],
+        `Pedido recusado (${request.code})`,
+        'O proprietário não está disponível para esta data. Abra o app para ver outras opções.',
+        { type: 'RENTAL_UPDATE', rentalId: requestId, code: request.code, status: 'DECLINED', event: 'DECLINED' }
+      );
     }
     return res.json({ success: true });
   } catch (err) {
@@ -830,11 +888,33 @@ export async function driverCompleteRequest(req: any, res: Response): Promise<Re
   try {
     const requestId = String(req.params.id || '');
     if (!UUID_RE.test(requestId)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
+    const reqInfo = await prisma.rentalRequest.findUnique({
+      where: { id: requestId },
+      select: { id: true, code: true, passengerId: true },
+    });
     const updated = await prisma.rentalRequest.updateMany({
       where: { id: requestId, acceptedDriverId: driver.id, status: 'ACCEPTED' },
       data: { status: 'COMPLETED', completedAt: new Date() },
     });
     if (updated.count === 0) return res.status(400).json({ success: false, error: 'Aluguel não encontrado ou já concluído.' });
+    if (reqInfo?.passengerId) {
+      const passenger = await prisma.passenger.findUnique({ where: { id: reqInfo.passengerId }, select: { deviceToken: true } });
+      emitRentalSocket('PASSENGER', reqInfo.passengerId, 'rental:updated', {
+        requestId,
+        code: reqInfo.code,
+        status: 'COMPLETED',
+        event: 'COMPLETED',
+        title: `Aluguel concluído (${reqInfo.code})`,
+        summary: 'Seu aluguel foi marcado como concluído. Obrigado por usar o Nô Bai 245!',
+        updatedAt: new Date().toISOString(),
+      });
+      pushToTokens(
+        [passenger?.deviceToken],
+        `Aluguel concluído (${reqInfo.code})`,
+        'Seu aluguel foi marcado como concluído pelo proprietário.',
+        { type: 'RENTAL_UPDATE', rentalId: requestId, code: reqInfo.code, status: 'COMPLETED', event: 'COMPLETED' }
+      );
+    }
     emitSocket('admin_dashboard', 'rental:completed', { requestId });
     return res.json({ success: true });
   } catch (err) {
@@ -975,14 +1055,31 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
       });
     });
 
+    const newReqPayload = {
+      requestId: created!.id,
+      code: created!.code,
+      status: created!.status,
+      event: 'NEW_REQUEST',
+      requestMode: targetVehicle ? 'DIRECT' : 'OPEN',
+      bodyStyle,
+      regionName: safeRegionName,
+      days: safeDays,
+      offerXof: chosenOffer,
+      title: targetVehicle
+        ? `Novo pedido de aluguel (${created!.code})`
+        : `Aluguel ${bodyStyle} (${safeRegionName})`,
+      summary: `${safeRegionName} • ${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF`,
+      updatedAt: new Date().toISOString(),
+    };
+
     if (targetVehicle) {
       const d = await prisma.driver.findUnique({ where: { id: targetVehicle.driverId }, select: { deviceToken: true } });
-      emitSocket(`driver_${targetVehicle.driverId}`, 'rental:new_request', { requestId: created!.id });
+      emitRentalSocket('DRIVER', targetVehicle.driverId, 'rental:new_request', newReqPayload);
       pushToTokens(
         [d?.deviceToken],
-        `Novo pedido de aluguel (${created!.code})`,
-        `${safeRegionName} • ${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF`,
-        { type: 'RENTAL_UPDATE', rentalId: created!.id }
+        newReqPayload.title,
+        newReqPayload.summary,
+        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
       );
     } else {
       const matchingDrivers = await prisma.driver.findMany({
@@ -997,12 +1094,12 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
         select: { id: true, deviceToken: true },
         take: 40,
       });
-      matchingDrivers.forEach((d) => emitSocket(`driver_${d.id}`, 'rental:new_request', { requestId: created!.id }));
+      matchingDrivers.forEach((d) => emitRentalSocket('DRIVER', d.id, 'rental:new_request', newReqPayload));
       pushToTokens(
         matchingDrivers.map((d) => d.deviceToken),
-        `Aluguel ${bodyStyle} (${safeRegionName})`,
+        newReqPayload.title,
         `${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF. Responda agora.`,
-        { type: 'RENTAL_UPDATE', rentalId: created!.id }
+        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
       );
     }
 
@@ -1084,12 +1181,21 @@ export async function passengerCounterOffer(req: any, res: Response): Promise<Re
 
     if (targetDriverId) {
       const d = await prisma.driver.findUnique({ where: { id: targetDriverId }, select: { deviceToken: true } });
-      emitSocket(`driver_${targetDriverId}`, 'rental:updated', { requestId: request.id, status: updated.status });
+      emitRentalSocket('DRIVER', targetDriverId, 'rental:updated', {
+        requestId: request.id,
+        code: request.code,
+        status: updated.status,
+        event: 'COUNTER',
+        amountXof,
+        title: `Contraproposta recebida (${request.code})`,
+        summary: `Passageiro propôs ${amountXof.toLocaleString('pt-BR')} XOF.`,
+        updatedAt: new Date().toISOString(),
+      });
       pushToTokens(
         [d?.deviceToken],
         `Contraproposta recebida (${request.code})`,
         `Passageiro propôs ${amountXof.toLocaleString('pt-BR')} XOF.`,
-        { type: 'RENTAL_UPDATE', rentalId: request.id }
+        { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: updated.status, event: 'COUNTER' }
       );
     }
 
@@ -1160,13 +1266,22 @@ export async function passengerAcceptOffer(req: any, res: Response): Promise<Res
     if (!updated) return res.status(409).json({ success: false, error: 'Conflito ao aceitar oferta.' });
 
     const d = await prisma.driver.findUnique({ where: { id: chosenOffer.driverId }, select: { deviceToken: true } });
-    emitSocket(`driver_${chosenOffer.driverId}`, 'rental:updated', { requestId: request.id, status: 'ACCEPTED' });
+    emitRentalSocket('DRIVER', chosenOffer.driverId, 'rental:updated', {
+      requestId: request.id,
+      code: request.code,
+      status: 'ACCEPTED',
+      event: 'ACCEPTED',
+      finalPriceXof: finalPrice,
+      title: `Proposta aceita! (${request.code})`,
+      summary: `Aluguel fechado por ${finalPrice.toLocaleString('pt-BR')} XOF. Toque para ver os contatos.`,
+      updatedAt: new Date().toISOString(),
+    });
     emitSocket('admin_dashboard', 'rental:accepted', { requestId: request.id, code: request.code, finalPriceXof: finalPrice });
     pushToTokens(
       [d?.deviceToken],
       `Proposta aceita! (${request.code})`,
       `O passageiro fechou o aluguel por ${finalPrice.toLocaleString('pt-BR')} XOF. Abra para ver os contatos.`,
-      { type: 'RENTAL_UPDATE', rentalId: request.id }
+      { type: 'RENTAL_UPDATE', rentalId: request.id, code: request.code, status: 'ACCEPTED', event: 'ACCEPTED' }
     );
 
     const [hydrated] = await hydrateRequests([updated], { role: 'PASSENGER', userId: passenger.id });
@@ -1195,8 +1310,27 @@ export async function passengerCancelRequest(req: any, res: Response): Promise<R
         cancelReason: req.body?.reason ? String(req.body.reason).slice(0, 200) : 'Cancelado pelo passageiro',
       },
     });
-    if (reqRow.acceptedDriverId) emitSocket(`driver_${reqRow.acceptedDriverId}`, 'rental:updated', { requestId, status: 'CANCELLED' });
-    if (reqRow.targetDriverId) emitSocket(`driver_${reqRow.targetDriverId}`, 'rental:updated', { requestId, status: 'CANCELLED' });
+    const driverIds = Array.from(new Set([reqRow.acceptedDriverId, reqRow.targetDriverId].filter(Boolean) as string[]));
+    if (driverIds.length > 0) {
+      const drivers = await prisma.driver.findMany({ where: { id: { in: driverIds } }, select: { id: true, deviceToken: true } });
+      driverIds.forEach((drvId) => {
+        emitRentalSocket('DRIVER', drvId, 'rental:updated', {
+          requestId,
+          code: reqRow.code,
+          status: 'CANCELLED',
+          event: 'CANCELLED',
+          title: `Pedido cancelado (${reqRow.code})`,
+          summary: 'O passageiro cancelou esta solicitação de aluguel.',
+          updatedAt: new Date().toISOString(),
+        });
+      });
+      pushToTokens(
+        drivers.map((drv) => drv.deviceToken),
+        `Pedido cancelado (${reqRow.code})`,
+        'O passageiro cancelou esta solicitação de aluguel.',
+        { type: 'RENTAL_UPDATE', rentalId: requestId, code: reqRow.code, status: 'CANCELLED', event: 'CANCELLED' }
+      );
+    }
     return res.json({ success: true });
   } catch (err) {
     console.error('[PAX_CANCEL_ERR]', err);

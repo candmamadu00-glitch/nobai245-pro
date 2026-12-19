@@ -16,7 +16,7 @@ import {
   StatusBar,
   DeviceEventEmitter,
 } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
 import { Vehicle3DPreview } from '../components/Vehicle3DPreview';
@@ -80,6 +80,10 @@ function round500(n: number): number {
 
 export function RentalsPassenger() {
   const navigation = useNavigation<any>();
+  const route = useRoute() as any;
+  const pendingFocusRef = useRef(null as null | { id: string; handled: boolean; fetched: boolean });
+  const lastOpenedAtRef = useRef(0);
+  const [focusTick, setFocusTick] = useState(0);
   const [tab, setTab] = useState<'explore' | 'negotiations' | 'confirmed'>('explore');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -191,12 +195,48 @@ export function RentalsPassenger() {
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('nobai:notifications-incoming', () => loadAll(true));
+    const rentalSub = DeviceEventEmitter.addListener('nobai:rental-updated', () => loadAll(true));
     const timer = setInterval(() => loadAll(true), 30000);
     return () => {
       sub.remove();
+      rentalSub.remove();
       clearInterval(timer);
     };
   }, [loadAll]);
+
+  const routeParams = route?.params || {};
+  const focusOpenedAt = Number(routeParams.openedAt || 0);
+  const focusRequestId = routeParams.focusRequestId ? String(routeParams.focusRequestId) : '';
+
+  useEffect(() => {
+    if (!focusOpenedAt && !focusRequestId) return;
+    if (focusOpenedAt && lastOpenedAtRef.current === focusOpenedAt) return;
+    lastOpenedAtRef.current = focusOpenedAt || Date.now();
+    pendingFocusRef.current = { id: focusRequestId, handled: false, fetched: false };
+    loadAll(true).finally(() => {
+      if (pendingFocusRef.current) {
+        pendingFocusRef.current.fetched = true;
+        setFocusTick((n) => n + 1);
+      }
+    });
+  }, [focusOpenedAt, focusRequestId, loadAll]);
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending || pending.handled || !pending.fetched) return;
+    if (pending.id) {
+      const found = requests.find((r) => String(r.id) === pending.id);
+      if (found) {
+        setTab(['ACCEPTED', 'COMPLETED'].includes(found.status) ? 'confirmed' : 'negotiations');
+        pending.handled = true;
+        return;
+      }
+    }
+    const hasConfirmed = requests.some((r) => ['ACCEPTED', 'COMPLETED'].includes(r.status));
+    const hasActive = requests.some((r) => ['OPEN', 'NEGOTIATING'].includes(r.status));
+    setTab(hasConfirmed && !hasActive ? 'confirmed' : 'negotiations');
+    pending.handled = true;
+  }, [requests, focusTick]);
 
   const activeRequests = useMemo(
     () => requests.filter((r) => ['OPEN', 'NEGOTIATING'].includes(r.status)),
