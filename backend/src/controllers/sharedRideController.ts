@@ -11,6 +11,9 @@ import {
 export const getSharedPolicy = async (_req: Request, res: Response): Promise<void> => {
   try {
     const policy = await getSharedRidePolicy();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.json({ success: true, policy });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'Erro ao carregar politica de corrida partilhada.' });
@@ -209,6 +212,9 @@ export const updateSharedPolicyAdmin = async (req: Request, res: Response): Prom
     });
 
     const policy = await getSharedRidePolicy();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.json({ success: true, policy });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'Erro ao atualizar regras de corrida partilhada.' });

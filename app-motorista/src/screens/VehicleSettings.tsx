@@ -34,7 +34,7 @@ export function VehicleSettings() {
   const [sharedAccepts, setSharedAccepts] = useState<boolean>(true);
   const [sharedSeats, setSharedSeats] = useState<number>(4);
   const [sharedEligible, setSharedEligible] = useState<boolean>(true);
-  const [sharedPolicyEnabled, setSharedPolicyEnabled] = useState<boolean>(true);
+  const [sharedPolicyEnabled, setSharedPolicyEnabled] = useState<boolean>(false);
   const [sharedVehicleType, setSharedVehicleType] = useState<string>(String((driver as any)?.vehicleType || 'TAXI'));
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function VehicleSettings() {
           setSharedAccepts(Boolean(pref.acceptsSharedRides));
           setSharedSeats(Math.max(1, Number(pref.vehicleSeats || pref.defaultSeats || 4)));
           setSharedEligible(pref.categoryEligible !== false);
-          setSharedPolicyEnabled(pref.policyEnabled !== false);
+          setSharedPolicyEnabled(pref.policyEnabled === true);
         }
       } catch (err) {
         console.warn('[SHARED_PREF] Falha ao carregar preferencias:', err);
@@ -296,7 +296,8 @@ export function VehicleSettings() {
           </View>
         </View>
 
-        {/* CARD CORRIDAS PARTILHADAS */}
+        {/* CARD CORRIDAS PARTILHADAS (oculto enquanto desativado na central) */}
+        {!sharedLoading && sharedPolicyEnabled && (
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={[styles.iconBox, { backgroundColor: '#EDE9FE' }]}>
@@ -372,6 +373,7 @@ export function VehicleSettings() {
             </>
           )}
         </View>
+        )}
 
         {/* CARD DOCUMENTAÇÃO */}
         <View style={styles.card}>

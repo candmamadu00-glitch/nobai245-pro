@@ -89,6 +89,8 @@ export const SharedRideSelector: React.FC<SharedRideSelectorProps> = ({
   onChangeMode,
   onChangeSeats,
 }) => {
+  if (!policy || !policy.enabled) return null;
+
   const cat = normalizeCategoryForShared(vehicleType);
   if (cat === 'MOTO') {
     return (
@@ -100,8 +102,6 @@ export const SharedRideSelector: React.FC<SharedRideSelectorProps> = ({
       </View>
     );
   }
-
-  if (!policy || !policy.enabled) return null;
   const allowed = Array.isArray(policy.allowedCategories)
     ? policy.allowedCategories.map((c) => normalizeCategoryForShared(c))
     : [];

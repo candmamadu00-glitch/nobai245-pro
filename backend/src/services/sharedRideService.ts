@@ -13,7 +13,7 @@ export interface SharedRidePolicy {
 }
 
 export const DEFAULT_SHARED_POLICY: SharedRidePolicy = {
-  enabled: true,
+  enabled: false,
   discountPercent: 35,
   maxSeatsPerBooking: 3,
   maxPickupDetourKm: 1.8,

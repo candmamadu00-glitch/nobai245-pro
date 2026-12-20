@@ -23,25 +23,33 @@ const icon = (Comp: any, props: any) => React.createElement(Comp, props);
 
 export function SharedRideSettingsTab() {
   const [policy, setPolicy] = useState<SharedPolicyState>({
-    enabled: true,
-    discountPercent: 25,
-    maxSeatsPerBooking: 2,
-    maxPickupDetourKm: 1.5,
-    maxDetourMinutes: 8,
-    waitLimitMinutes: 4,
-    allowedCategories: ['TAXI', 'PARTICULAR', 'MOTO_CARRO', 'TOCA_TOCA'],
+    enabled: false,
+    discountPercent: 35,
+    maxSeatsPerBooking: 3,
+    maxPickupDetourKm: 1.8,
+    maxDetourMinutes: 10,
+    waitLimitMinutes: 3,
+    allowedCategories: ['TAXI', 'PARTICULAR'],
   });
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadPolicy = async () => {
     setLoading(true);
+    setHasLoaded(false);
     setFeedback(null);
     try {
-      const res = await api.get('/admin/settings/shared-rides');
+      const res = await api.get('/admin/settings/shared-rides', {
+        params: { _t: Date.now() },
+      });
       if (res?.data?.policy) {
-        setPolicy(res.data.policy);
+        setPolicy({
+          ...res.data.policy,
+          enabled: Boolean(res.data.policy.enabled),
+        });
+        setHasLoaded(true);
       }
     } catch (err: any) {
       setFeedback({
@@ -69,12 +77,16 @@ export function SharedRideSettingsTab() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasLoaded) return;
     setSaving(true);
     setFeedback(null);
     try {
       const res = await api.put('/admin/settings/shared-rides', policy);
       if (res?.data?.policy) {
-        setPolicy(res.data.policy);
+        setPolicy({
+          ...res.data.policy,
+          enabled: Boolean(res.data.policy.enabled),
+        });
       }
       setFeedback({
         type: 'success',
@@ -299,7 +311,7 @@ export function SharedRideSettingsTab() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || !hasLoaded}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -310,8 +322,8 @@ export function SharedRideSettingsTab() {
               background: '#6d28d9',
               color: '#fff',
               fontWeight: 700,
-              cursor: 'pointer',
-              opacity: saving ? 0.7 : 1,
+              cursor: saving || !hasLoaded ? 'not-allowed' : 'pointer',
+              opacity: saving || !hasLoaded ? 0.6 : 1,
             }}
           >
             {icon(Save, { size: 15 })}
