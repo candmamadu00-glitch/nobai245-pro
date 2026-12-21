@@ -159,7 +159,7 @@ export function VehicleSettings() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFF" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
       {/* HEADER */}
       <View style={[styles.header, { paddingTop: dynamicTopPadding }]}>
@@ -168,7 +168,7 @@ export function VehicleSettings() {
           style={styles.backButton}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={24} color="#059669" />
+          <Ionicons name="arrow-back" size={24} color="#34D399" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('driver_settings_title', 'Configurações do Motorista')}</Text>
         <View style={{ width: 40 }} />
@@ -185,7 +185,7 @@ export function VehicleSettings() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.iconBox}>
-              <Ionicons name="volume-high" size={22} color="#059669" />
+              <Ionicons name="volume-high" size={22} color="#34D399" />
             </View>
             <Text style={styles.cardTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
           </View>
@@ -206,7 +206,7 @@ export function VehicleSettings() {
                   <Ionicons
                     name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                     size={22}
-                    color={isSelected ? '#059669' : '#9CA3AF'}
+                    color={isSelected ? '#00E0A4' : '#64748B'}
                   />
                   <View style={styles.textContainer}>
                     <Text style={[styles.optionLabel, isSelected && styles.optionLabelSelected]}>
@@ -223,7 +223,7 @@ export function VehicleSettings() {
                     onPress={() => handleTestVoice(opt.key)}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="play-circle" size={18} color="#059669" />
+                    <Ionicons name="play-circle" size={18} color="#34D399" />
                     <Text style={styles.testBtnText}>{t('test_voice_btn', 'Testar Voz')}</Text>
                   </TouchableOpacity>
                 )}
@@ -236,7 +236,7 @@ export function VehicleSettings() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.iconBox}>
-              <Ionicons name="car" size={22} color="#059669" />
+              <Ionicons name="car" size={22} color="#34D399" />
             </View>
             <Text style={styles.cardTitle}>{t('vehicle_data_title', 'Dados do Veículo')}</Text>
           </View>
@@ -277,7 +277,7 @@ export function VehicleSettings() {
                          borderRadius: 6,
                          backgroundColor: getVehicleColorHex(rawColor),
                          borderWidth: 1,
-                         borderColor: '#CBD5E1',
+                         borderColor: 'rgba(148, 163, 184, 0.24)',
                          marginRight: 6,
                        }}
                      />
@@ -300,19 +300,19 @@ export function VehicleSettings() {
         {!sharedLoading && sharedPolicyEnabled && (
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.iconBox, { backgroundColor: '#EDE9FE' }]}>
-              <Ionicons name="people" size={22} color="#6D28D9" />
+            <View style={[styles.iconBox, { backgroundColor: '#1E1535' }]}>
+              <Ionicons name="people" size={22} color="#A78BFA" />
             </View>
             <Text style={styles.cardTitle}>Corridas Partilhadas</Text>
-            {sharedSaving && <ActivityIndicator size="small" color="#6D28D9" style={{ marginLeft: 'auto' }} />}
+            {sharedSaving && <ActivityIndicator size="small" color="#A78BFA" style={{ marginLeft: 'auto' }} />}
           </View>
 
           {sharedLoading ? (
-            <ActivityIndicator size="small" color="#6D28D9" style={{ marginVertical: 12 }} />
+            <ActivityIndicator size="small" color="#A78BFA" style={{ marginVertical: 12 }} />
           ) : sharedVehicleType.toUpperCase() === 'MOTO' ? (
-            <View style={[styles.statusBox, { backgroundColor: '#F3F4F6' }]}>
-              <Ionicons name="information-circle" size={18} color="#6B7280" />
-              <Text style={[styles.statusText, { color: '#4B5563' }]}>
+            <View style={[styles.statusBox, { backgroundColor: '#162238' }]}>
+              <Ionicons name="information-circle" size={18} color="#94A3B8" />
+              <Text style={[styles.statusText, { color: '#CBD5E1' }]}>
                 Motos realizam apenas corridas individuais por segurança.
               </Text>
             </View>
@@ -329,8 +329,8 @@ export function VehicleSettings() {
                   value={sharedAccepts}
                   onValueChange={(val) => handleSaveSharedPreference(val, sharedSeats)}
                   disabled={sharedSaving || !sharedPolicyEnabled || !sharedEligible}
-                  trackColor={{ false: '#CBD5E1', true: '#C4B5FD' }}
-                  thumbColor={sharedAccepts ? '#6D28D9' : '#F8FAFC'}
+                  trackColor={{ false: '#334155', true: 'rgba(167, 139, 250, 0.45)' }}
+                  thumbColor={sharedAccepts ? '#A78BFA' : '#94A3B8'}
                 />
               </View>
 
@@ -347,7 +347,7 @@ export function VehicleSettings() {
                     onPress={() => handleSaveSharedPreference(sharedAccepts, sharedSeats - 1)}
                     disabled={sharedSaving || sharedSeats <= 1}
                   >
-                    <Ionicons name="remove" size={18} color={sharedSeats <= 1 ? '#CBD5E1' : '#6D28D9'} />
+                    <Ionicons name="remove" size={18} color={sharedSeats <= 1 ? '#475569' : '#A78BFA'} />
                   </TouchableOpacity>
                   <Text style={styles.stepperValue}>{sharedSeats}</Text>
                   <TouchableOpacity
@@ -355,15 +355,15 @@ export function VehicleSettings() {
                     onPress={() => handleSaveSharedPreference(sharedAccepts, sharedSeats + 1)}
                     disabled={sharedSaving || sharedSeats >= getMaxSeatsForVehicle(sharedVehicleType)}
                   >
-                    <Ionicons name="add" size={18} color={sharedSeats >= getMaxSeatsForVehicle(sharedVehicleType) ? '#CBD5E1' : '#6D28D9'} />
+                    <Ionicons name="add" size={18} color={sharedSeats >= getMaxSeatsForVehicle(sharedVehicleType) ? '#475569' : '#A78BFA'} />
                   </TouchableOpacity>
                 </View>
               </View>
 
               {(!sharedPolicyEnabled || !sharedEligible) && (
-                <View style={[styles.statusBox, { backgroundColor: '#FFFBEB' }]}>
-                  <Ionicons name="time" size={18} color="#D97706" />
-                  <Text style={[styles.statusText, { color: '#92400E' }]}>
+                <View style={[styles.statusBox, { backgroundColor: '#241D0F' }]}>
+                  <Ionicons name="time" size={18} color="#FACC15" />
+                  <Text style={[styles.statusText, { color: '#FDE68A' }]}>
                     {!sharedPolicyEnabled
                       ? 'Corridas partilhadas estão temporariamente pausadas pela central.'
                       : 'Esta categoria não está habilitada para corridas partilhadas no momento.'}
@@ -379,7 +379,7 @@ export function VehicleSettings() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.iconBox}>
-              <Ionicons name="document-text" size={22} color="#059669" />
+              <Ionicons name="document-text" size={22} color="#34D399" />
             </View>
             <Text style={styles.cardTitle}>{t('documentation_title', 'Documentação')}</Text>
           </View>
@@ -392,7 +392,7 @@ export function VehicleSettings() {
           </View>
 
           <View style={styles.statusBox}>
-            <Ionicons name="checkmark-circle" size={20} color="#059669" />
+            <Ionicons name="checkmark-circle" size={20} color="#34D399" />
             <Text style={styles.statusText}>{t('docs_verified_approved', 'Documentos verificados e aprovados pela central.')}</Text>
           </View>
         </View>
@@ -403,23 +403,23 @@ export function VehicleSettings() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F4F5' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   header: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     justifyContent: 'space-between', 
     paddingHorizontal: 16, 
     paddingBottom: 14, 
-    backgroundColor: '#FFF', 
+    backgroundColor: '#0C1424', 
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
     elevation: 2 
   },
   backButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
   content: { padding: 16 },
   card: { 
-    backgroundColor: '#FFF', 
+    backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', 
     padding: 20, 
     borderRadius: 16, 
     marginBottom: 16, 
@@ -430,46 +430,46 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  cardSubtitle: { fontSize: 12, color: '#6B7280', marginBottom: 14 },
-  iconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#ECFDF5', justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#111827' },
+  cardSubtitle: { fontSize: 12, color: '#94A3B8', marginBottom: 14 },
+  iconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#0E2421', justifyContent: 'center', alignItems: 'center', marginRight: 10 },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: '#F8FAFC' },
   voiceOptionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#0C1424',
     padding: 12,
     borderRadius: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: 'rgba(148, 163, 184, 0.18)',
   },
   voiceOptionCardSelected: {
-    borderColor: '#059669',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#00E0A4',
+    backgroundColor: '#0E2421',
   },
   touchArea: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   textContainer: { marginLeft: 10, flex: 1 },
-  optionLabel: { color: '#374151', fontSize: 13, fontWeight: '600' },
-  optionLabelSelected: { color: '#065F46', fontWeight: '800' },
-  optionSub: { color: '#6B7280', fontSize: 11, marginTop: 2 },
+  optionLabel: { color: '#E2E8F0', fontSize: 13, fontWeight: '600' },
+  optionLabelSelected: { color: '#34D399', fontWeight: '800' },
+  optionSub: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
   testBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: '#0E2421',
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#059669',
+    borderColor: 'rgba(0, 224, 164, 0.5)',
     gap: 4,
   },
-  testBtnText: { fontSize: 11, fontWeight: '700', color: '#059669' },
+  testBtnText: { fontSize: 11, fontWeight: '700', color: '#34D399' },
   vehiclePreviewContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.16)',
     borderRadius: 12,
     paddingVertical: 12,
   },
@@ -477,16 +477,16 @@ const styles = StyleSheet.create({
     width: 140,
     height: 90,
   },
-  infoRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontSize: 13, color: '#6B7280', fontWeight: '600' },
-  value: { fontSize: 14, color: '#111827', fontWeight: '700' },
-  plateBadge: { backgroundColor: '#111827', color: '#FFF', fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, fontSize: 13 },
-  statusBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ECFDF5', padding: 12, borderRadius: 10, marginTop: 14, gap: 8 },
-  statusText: { fontSize: 12, color: '#065F46', fontWeight: '700', flex: 1 },
-  sharedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  sharedLabel: { fontSize: 14, fontWeight: '700', color: '#111827' },
-  sharedHint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F5F3FF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#DDD6FE' },
-  stepperBtn: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  stepperValue: { fontSize: 15, fontWeight: '800', color: '#5B21B6', minWidth: 20, textAlign: 'center' },
+  infoRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.14)', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
+  value: { fontSize: 14, color: '#F8FAFC', fontWeight: '700' },
+  plateBadge: { backgroundColor: '#060B14', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.45)', color: '#FACC15', fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, fontSize: 13 },
+  statusBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E2421', padding: 12, borderRadius: 10, marginTop: 14, gap: 8 },
+  statusText: { fontSize: 12, color: '#6EE7B7', fontWeight: '700', flex: 1 },
+  sharedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.14)' },
+  sharedLabel: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  sharedHint: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#1E1535', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(167, 139, 250, 0.35)' },
+  stepperBtn: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#0C1424', alignItems: 'center', justifyContent: 'center' },
+  stepperValue: { fontSize: 15, fontWeight: '800', color: '#C4B5FD', minWidth: 20, textAlign: 'center' },
 });

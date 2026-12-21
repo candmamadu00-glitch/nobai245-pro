@@ -243,13 +243,13 @@ const activeSocket = socket?.connected ? socket : null;
   const getStatusBadge = (status: TicketStatus | string) => {
     switch (status) {
       case 'OPEN':
-        return { label: t('status_open', 'Aberto'), bg: '#FEF3C7', text: '#D97706' };
+        return { label: t('status_open', 'Aberto'), bg: '#241D0F', text: '#FACC15' };
       case 'IN_PROGRESS':
-        return { label: t('status_in_review', 'Em Análise'), bg: '#E0F2FE', text: '#0284C7' };
+        return { label: t('status_in_review', 'Em Análise'), bg: '#0C1A28', text: '#38BDF8' };
       case 'RESOLVED':
-        return { label: t('status_resolved', 'Resolvido'), bg: '#D1FAE5', text: '#059669' };
+        return { label: t('status_resolved', 'Resolvido'), bg: '#0E2421', text: '#34D399' };
       default:
-        return { label: t('status_closed', 'Fechado'), bg: '#F3F4F6', text: '#6B7280' };
+        return { label: t('status_closed', 'Fechado'), bg: '#162238', text: '#94A3B8' };
     }
   };
 
@@ -264,26 +264,26 @@ const activeSocket = socket?.connected ? socket : null;
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
       
       {/* CABEÇALHO DA TELA PRINCIPAL */}
       <View style={[styles.header, { paddingTop: dynamicTopPadding }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="arrow-back" size={24} color="#1F2937" />
+          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('driver_support_title', 'Suporte ao Motorista')}</Text>
         <TouchableOpacity onPress={() => setIsCreateModalOpen(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="add-circle-outline" size={26} color="#059669" />
+          <Ionicons name="add-circle-outline" size={26} color="#00E0A4" />
         </TouchableOpacity>
       </View>
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#059669" />
+          <ActivityIndicator size="large" color="#00E0A4" />
         </View>
       ) : tickets.length === 0 ? (
         <View style={styles.centerContainer}>
-          <Ionicons name="headset-outline" size={56} color="#D1D5DB" />
+          <Ionicons name="headset-outline" size={56} color="#475569" />
           <Text style={styles.emptyTitle}>{t('no_open_tickets', 'Nenhum chamado aberto')}</Text>
           <Text style={styles.emptySubtitle}>
             Precisa de ajuda com repasses, taxas ou viagens? Abra um chamado abaixo.
@@ -343,7 +343,7 @@ const activeSocket = socket?.connected ? socket : null;
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>{t('new_support_ticket', 'Novo Chamado de Suporte')}</Text>
                 <TouchableOpacity onPress={() => setIsCreateModalOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <Ionicons name="close" size={24} color="#6B7280" />
+                  <Ionicons name="close" size={24} color="#94A3B8" />
                 </TouchableOpacity>
               </View>
 
@@ -370,10 +370,10 @@ const activeSocket = socket?.connected ? socket : null;
 
               {rideId && (
                 <View style={styles.rideBadgeContainer}>
-                  <Ionicons name="car-outline" size={16} color="#059669" />
+                  <Ionicons name="car-outline" size={16} color="#34D399" />
                   <Text style={styles.rideBadgeText}>Vinculado à corrida #{rideId.slice(-6)}</Text>
                   <TouchableOpacity onPress={() => setRideId(null)}>
-                    <Ionicons name="close-circle" size={16} color="#9CA3AF" />
+                    <Ionicons name="close-circle" size={16} color="#94A3B8" />
                   </TouchableOpacity>
                 </View>
               )}
@@ -382,7 +382,7 @@ const activeSocket = socket?.connected ? socket : null;
               <TextInput
                 style={styles.textArea}
                 placeholder={t('explain_issue_ph', 'Explique detalhadamente o que ocorreu...')}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#94A3B8"
                 multiline
                 numberOfLines={4}
                 value={description}
@@ -408,11 +408,11 @@ const activeSocket = socket?.connected ? socket : null;
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.container}
         >
-          <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" translucent />
+          <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
           <View style={[styles.header, { paddingTop: dynamicTopPadding }]}>
             <TouchableOpacity onPress={() => setSelectedTicket(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={24} color="#1F2937" />
+              <Ionicons name="close" size={24} color="#F8FAFC" />
             </TouchableOpacity>
             <Text style={styles.headerTitle} numberOfLines={1}>
               {selectedTicket ? getCategoryLabel(selectedTicket.category) : 'Suporte'}
@@ -430,7 +430,7 @@ const activeSocket = socket?.connected ? socket : null;
               return (
                 <View style={[styles.messageBubble, isMe ? styles.myMessage : styles.theirMessage]}>
                   <Text style={isMe ? styles.myMessageText : styles.theirMessageText}>{item.message}</Text>
-                  <Text style={[styles.messageTime, isMe ? { color: '#D1FAE5' } : { color: '#9CA3AF' }]}>
+                  <Text style={[styles.messageTime, isMe ? { color: '#D1FAE5' } : { color: '#94A3B8' }]}>
                     {new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </Text>
                 </View>
@@ -439,9 +439,9 @@ const activeSocket = socket?.connected ? socket : null;
           />
 
           {(selectedTicket?.status === 'RESOLVED' || selectedTicket?.status === 'CLOSED') ? (
-            <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#F3F4F6' }]}>
-              <Ionicons name="lock-closed-outline" size={16} color="#6B7280" style={{ marginRight: 6 }} />
-              <Text style={{ color: '#4B5563', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
+            <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#0C1424' }]}>
+              <Ionicons name="lock-closed-outline" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
+              <Text style={{ color: '#CBD5E1', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
                 Chamado encerrado pelo suporte. Para novo atendimento, abra outro chamado.
               </Text>
             </View>
@@ -450,7 +450,7 @@ const activeSocket = socket?.connected ? socket : null;
               <TextInput
                 style={styles.chatInput}
                 placeholder={t('write_message_ph', 'Escreva uma mensagem...')}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#94A3B8"
                 value={inputMessage}
                 onChangeText={setInputMessage}
                 multiline
@@ -475,7 +475,7 @@ const floatingShadow = {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   header: {
     flexDirection: 'row',
@@ -483,88 +483,88 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingBottom: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
-  headerTitle: { fontSize: 17, fontWeight: 'bold', color: '#1F2937' },
-  emptyTitle: { fontSize: 18, fontWeight: 'bold', color: '#374151', marginTop: 12 },
-  emptySubtitle: { fontSize: 13, color: '#6B7280', textAlign: 'center', marginTop: 6, marginBottom: 20 },
-  createButton: { backgroundColor: '#059669', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, ...floatingShadow },
+  headerTitle: { fontSize: 17, fontWeight: 'bold', color: '#F8FAFC' },
+  emptyTitle: { fontSize: 18, fontWeight: 'bold', color: '#F8FAFC', marginTop: 12 },
+  emptySubtitle: { fontSize: 13, color: '#94A3B8', textAlign: 'center', marginTop: 6, marginBottom: 20 },
+  createButton: { backgroundColor: '#00A87E', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, ...floatingShadow },
   createButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
   ticketCard: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E',
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     ...floatingShadow,
   },
   ticketHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  ticketCategory: { fontSize: 15, fontWeight: 'bold', color: '#1F2937' },
+  ticketCategory: { fontSize: 15, fontWeight: 'bold', color: '#F8FAFC' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
   statusText: { fontSize: 11, fontWeight: 'bold' },
-  rideRefText: { fontSize: 11, color: '#059669', fontWeight: '600', marginTop: 4 },
-  ticketDescription: { fontSize: 13, color: '#4B5563', marginVertical: 8 },
+  rideRefText: { fontSize: 11, color: '#34D399', fontWeight: '600', marginTop: 4 },
+  ticketDescription: { fontSize: 13, color: '#CBD5E1', marginVertical: 8 },
   ticketFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  ticketDate: { fontSize: 12, color: '#9CA3AF' },
-  chatLink: { fontSize: 12, color: '#059669', fontWeight: 'bold' },
+  ticketDate: { fontSize: 12, color: '#94A3B8' },
+  chatLink: { fontSize: 12, color: '#34D399', fontWeight: 'bold' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'rgba(6, 11, 20, 0.78)',
   },
-  modalContent: { backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '90%' },
+  modalContent: { backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '90%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2937' },
-  label: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 8 },
+  modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#F8FAFC' },
+  label: { fontSize: 13, fontWeight: '600', color: '#CBD5E1', marginBottom: 8 },
   categoryContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  categoryChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#F9FAFB' },
-  categoryChipActive: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
-  categoryChipText: { fontSize: 12, color: '#4B5563' },
-  categoryChipTextActive: { color: '#059669', fontWeight: 'bold' },
+  categoryChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', backgroundColor: '#0C1424' },
+  categoryChipActive: { borderColor: '#00E0A4', backgroundColor: '#0E2421' },
+  categoryChipText: { fontSize: 12, color: '#CBD5E1' },
+  categoryChipTextActive: { color: '#34D399', fontWeight: 'bold' },
   rideBadgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0E2421',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     marginBottom: 16,
   },
-  rideBadgeText: { fontSize: 12, color: '#047857', flex: 1, fontWeight: '500' },
+  rideBadgeText: { fontSize: 12, color: '#6EE7B7', flex: 1, fontWeight: '500' },
   textArea: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: 10,
     padding: 12,
     textAlignVertical: 'top',
     marginBottom: 20,
     fontSize: 14,
     minHeight: 90,
-    backgroundColor: '#F9FAFB',
-    color: '#1F2937',
+    backgroundColor: '#0C1424',
+    color: '#F8FAFC',
   },
-  submitButton: { backgroundColor: '#059669', paddingVertical: 14, borderRadius: 12, alignItems: 'center', ...floatingShadow },
+  submitButton: { backgroundColor: '#00A87E', paddingVertical: 14, borderRadius: 12, alignItems: 'center', ...floatingShadow },
   submitButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
   messageBubble: { maxWidth: '80%', padding: 12, borderRadius: 12, marginBottom: 10 },
-  myMessage: { alignSelf: 'flex-end', backgroundColor: '#059669', borderBottomRightRadius: 2 },
-  theirMessage: { alignSelf: 'flex-start', backgroundColor: '#E5E7EB', borderBottomLeftRadius: 2 },
+  myMessage: { alignSelf: 'flex-end', backgroundColor: '#065F46', borderBottomRightRadius: 2 },
+  theirMessage: { alignSelf: 'flex-start', backgroundColor: '#162238', borderBottomLeftRadius: 2 },
   myMessageText: { color: '#FFF', fontSize: 14 },
-  theirMessageText: { color: '#1F2937', fontSize: 14 },
+  theirMessageText: { color: '#F8FAFC', fontSize: 14 },
   messageTime: { fontSize: 10, marginTop: 4, alignSelf: 'flex-end' },
   inputContainer: {
     flexDirection: 'row',
     paddingHorizontal: 12,
     paddingTop: 12,
-    backgroundColor: '#FFF',
+    backgroundColor: '#0C1424',
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: 'rgba(148, 163, 184, 0.16)',
     alignItems: 'center',
     gap: 8,
   },
-  chatInput: { flex: 1, borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, minHeight: 40, maxHeight: 100, backgroundColor: '#F9FAFB', color: '#1F2937' },
-  sendButton: { backgroundColor: '#059669', width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', ...floatingShadow },
+  chatInput: { flex: 1, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, minHeight: 40, maxHeight: 100, backgroundColor: '#111A2E', color: '#F8FAFC' },
+  sendButton: { backgroundColor: '#00A87E', width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', ...floatingShadow },
 });
