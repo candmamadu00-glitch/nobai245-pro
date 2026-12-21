@@ -151,7 +151,7 @@ export function SafetyCenter() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" />
 
       {/* HERO BANNER PADRÃO 99 + IDENTIDADE GUINÉ-BISSAU */}
       <View style={[styles.heroBanner, { paddingTop: topPad }]}>
@@ -212,7 +212,7 @@ export function SafetyCenter() {
 
         {loading ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color="#059669" />
+            <ActivityIndicator size="large" color="#00E0A4" />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
@@ -282,10 +282,10 @@ export function SafetyCenter() {
                     <Text style={styles.toolSub}>Toque para ligar (112)</Text>
                   </View>
                   <TouchableOpacity
-                    style={[styles.pillBtn, { backgroundColor: '#FEE2E2' }]}
+                    style={[styles.pillBtn, { backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.45)' }]}
                     onPress={() => Linking.openURL('tel:112').catch(() => {})}
                   >
-                    <Text style={[styles.pillBtnText, { color: '#DC2626' }]}>Ligar 112</Text>
+                    <Text style={[styles.pillBtnText, { color: '#F87171' }]}>Ligar 112</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -308,7 +308,7 @@ export function SafetyCenter() {
             {activeTab === 'CONTACTS' && (
               <>
                 <View style={styles.infoBanner}>
-                  <Ionicons name="shield-checkmark" size={24} color="#059669" />
+                  <Ionicons name="shield-checkmark" size={24} color="#34D399" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.bannerTitle}>Rede de Contatos de Confiança</Text>
                     <Text style={styles.bannerSub}>
@@ -333,7 +333,7 @@ export function SafetyCenter() {
                           <Text style={styles.cardSub}>{c.phone} {c.relationship ? '• ' + c.relationship : ''}</Text>
                         </View>
                         <TouchableOpacity onPress={() => handleDeleteContact(c.id)} style={{ padding: 6 }}>
-                          <Ionicons name="trash-outline" size={20} color="#EF4444" />
+                          <Ionicons name="trash-outline" size={20} color="#F87171" />
                         </TouchableOpacity>
                       </View>
                       <View style={styles.actionRow}>
@@ -342,7 +342,7 @@ export function SafetyCenter() {
                           <Text style={styles.waBtnText}>Enviar Localização GPS</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL('tel:' + c.phone).catch(() => {})}>
-                          <Ionicons name="call" size={16} color="#0F172A" />
+                          <Ionicons name="call" size={16} color="#F8FAFC" />
                           <Text style={styles.callBtnText}>Ligar</Text>
                         </TouchableOpacity>
                       </View>
@@ -355,7 +355,7 @@ export function SafetyCenter() {
             {activeTab === 'BLOCKS' && (
               <>
                 <View style={styles.infoBanner}>
-                  <Ionicons name="ban" size={24} color="#D97706" />
+                  <Ionicons name="ban" size={24} color="#FACC15" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.bannerTitle}>Passageiros Bloqueados</Text>
                     <Text style={styles.bannerSub}>
@@ -407,8 +407,8 @@ export function SafetyCenter() {
             <TextInput
               style={styles.input}
               placeholder="Ex: Bacar Camará"
-              placeholderTextColor="#64748B"
-              selectionColor="#059669"
+              placeholderTextColor="#94A3B8"
+              selectionColor="#00E0A4"
               value={name}
               onChangeText={setName}
             />
@@ -417,8 +417,8 @@ export function SafetyCenter() {
             <TextInput
               style={styles.input}
               placeholder="Ex: 955123456"
-              placeholderTextColor="#64748B"
-              selectionColor="#059669"
+              placeholderTextColor="#94A3B8"
+              selectionColor="#00E0A4"
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -428,8 +428,8 @@ export function SafetyCenter() {
             <TextInput
               style={styles.input}
               placeholder="Ex: Irmão, Mãe, Amigo"
-              placeholderTextColor="#64748B"
-              selectionColor="#059669"
+              placeholderTextColor="#94A3B8"
+              selectionColor="#00E0A4"
               value={relationship}
               onChangeText={setRelationship}
             />
@@ -454,9 +454,9 @@ export function SafetyCenter() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   heroBanner: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#060B14',
     paddingHorizontal: 20,
     paddingBottom: 24,
   },
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   heroSub: { fontSize: 13.5, color: '#CBD5E1', lineHeight: 19 },
   sheetContainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0C1424', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.16)',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     overflow: 'hidden',
@@ -504,29 +504,29 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 10,
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
   tabBtn: {
     flex: 1,
     paddingVertical: 9,
     borderRadius: 99,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     alignItems: 'center',
   },
-  tabBtnActive: { backgroundColor: '#0F172A' },
-  tabText: { fontSize: 12.5, fontWeight: '800', color: '#475569' },
-  tabTextActive: { color: '#FFFFFF' },
+  tabBtnActive: { backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.5)' },
+  tabText: { fontSize: 12.5, fontWeight: '800', color: '#94A3B8' },
+  tabTextActive: { color: '#34D399' },
   centerBox: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scrollBody: { padding: 18, paddingBottom: 40 },
-  sectionHeading: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 12 },
+  sectionHeading: { fontSize: 18, fontWeight: '900', color: '#F8FAFC', marginBottom: 12 },
   toolRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'rgba(148, 163, 184, 0.14)',
     gap: 12,
   },
   toolCircle: {
@@ -537,32 +537,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toolInfo: { flex: 1 },
-  toolTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  toolSub: { fontSize: 12.5, color: '#64748B', marginTop: 2 },
+  toolTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC' },
+  toolSub: { fontSize: 12.5, color: '#94A3B8', marginTop: 2 },
   pillBtn: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 99,
   },
-  pillBtnText: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
-  pillBtnActive: { backgroundColor: '#ECFDF5' },
-  pillBtnActiveText: { fontSize: 12.5, fontWeight: '800', color: '#059669' },
+  pillBtnText: { fontSize: 12.5, fontWeight: '800', color: '#E2E8F0' },
+  pillBtnActive: { backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.4)' },
+  pillBtnActiveText: { fontSize: 12.5, fontWeight: '800', color: '#34D399' },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0E2421',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: 'rgba(0, 224, 164, 0.4)',
     borderRadius: 16,
     padding: 14,
     marginBottom: 14,
   },
-  bannerTitle: { fontSize: 14.5, fontWeight: '800', color: '#065F46', marginBottom: 2 },
-  bannerSub: { fontSize: 12.5, color: '#047857', lineHeight: 17 },
+  bannerTitle: { fontSize: 14.5, fontWeight: '800', color: '#34D399', marginBottom: 2 },
+  bannerSub: { fontSize: 12.5, color: '#6EE7B7', lineHeight: 17 },
   primaryBtn: {
-    backgroundColor: '#059669',
+    backgroundColor: '#00A87E',
     borderRadius: 16,
     paddingVertical: 15,
     flexDirection: 'row',
@@ -570,20 +570,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     marginBottom: 14,
-    shadowColor: '#059669',
+    shadowColor: '#00A87E',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
     shadowRadius: 10,
     elevation: 6,
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14.5 },
-  emptyText: { textAlign: 'center', color: '#64748B', marginTop: 24, fontSize: 14 },
+  emptyText: { textAlign: 'center', color: '#94A3B8', marginTop: 24, fontSize: 14 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 12,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
@@ -592,8 +592,8 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 3 },
-  cardSub: { fontSize: 12.5, color: '#64748B', lineHeight: 17 },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginBottom: 3 },
+  cardSub: { fontSize: 12.5, color: '#94A3B8', lineHeight: 17 },
   actionRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   waBtn: {
     flex: 1,
@@ -608,30 +608,30 @@ const styles = StyleSheet.create({
   waBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
   callBtn: {
     paddingHorizontal: 14,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     paddingVertical: 10,
     borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
   },
-  callBtnText: { color: '#0F172A', fontWeight: '700', fontSize: 12.5 },
+  callBtnText: { color: '#F8FAFC', fontWeight: '700', fontSize: 12.5 },
   unblockBtn: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#241D0F',
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: 'rgba(250, 204, 21, 0.45)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  unblockBtnText: { color: '#92400E', fontWeight: '800', fontSize: 12 },
+  unblockBtnText: { color: '#FDE68A', fontWeight: '800', fontSize: 12 },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.68)',
+    backgroundColor: 'rgba(6, 11, 20, 0.78)',
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 22,
@@ -642,30 +642,30 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 99,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: 'rgba(148, 163, 184, 0.4)',
     alignSelf: 'center',
     marginBottom: 14,
   },
-  modalTitle: { fontSize: 19, fontWeight: '900', color: '#0F172A', marginBottom: 4 },
-  modalSub: { fontSize: 13, color: '#64748B', marginBottom: 16 },
-  inputLabel: { fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 6, marginLeft: 2 },
+  modalTitle: { fontSize: 19, fontWeight: '900', color: '#F8FAFC', marginBottom: 4 },
+  modalSub: { fontSize: 13, color: '#94A3B8', marginBottom: 16 },
+  inputLabel: { fontSize: 12, fontWeight: '800', color: '#CBD5E1', marginBottom: 6, marginLeft: 2 },
   input: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#0C1424',
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
     marginBottom: 13,
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: '#F8FAFC',
   },
   cancelBtn: {
     paddingVertical: 12,
     borderRadius: 14,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     alignItems: 'center',
   },
-  cancelBtnText: { color: '#475569', fontWeight: '800', fontSize: 14 },
+  cancelBtnText: { color: '#CBD5E1', fontWeight: '800', fontSize: 14 },
 });

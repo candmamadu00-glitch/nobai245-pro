@@ -408,7 +408,7 @@ export function Register() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.primaryDark} translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           
@@ -460,7 +460,7 @@ export function Register() {
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleNextStep}>
                   <Text style={styles.primaryBtnText}>{t('continue_btn', 'Continuar')}</Text>
-                  <Feather name="arrow-right" size={18} color="#0F2537" />
+                  <Feather name="arrow-right" size={18} color="#0B1220" />
                 </TouchableOpacity>
               </>
             )}
@@ -483,11 +483,11 @@ export function Register() {
                 </View>
 
                 <Text style={styles.inputLabel}>{t('document_number_label', 'Número do Documento')}</Text>
-                <TextInput style={styles.input} placeholder={`Número do ${documentType === 'BI' ? 'B.I.' : 'Documento'}`} placeholderTextColor={theme.colors.textLight} value={documentNumber} onChangeText={setDocumentNumber} autoCapitalize="characters" />
+                <TextInput style={styles.input} placeholder={`Número do ${documentType === 'BI' ? 'B.I.' : 'Documento'}`} placeholderTextColor="#94A3B8" value={documentNumber} onChangeText={setDocumentNumber} autoCapitalize="characters" />
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleNextStep}>
                   <Text style={styles.primaryBtnText}>{t('continue_btn', 'Continuar')}</Text>
-                  <Feather name="arrow-right" size={18} color="#0F2537" />
+                  <Feather name="arrow-right" size={18} color="#0B1220" />
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(1)}>
@@ -520,11 +520,11 @@ export function Register() {
                   <View style={styles.prefixBadge}>
                     <Text style={styles.prefixText}>🇬🇼 +245</Text>
                   </View>
-                  <TextInput style={styles.inputPhoneFlex} placeholder="Ex: 955800991" placeholderTextColor={theme.colors.textLight} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={9} />
+                  <TextInput style={styles.inputPhoneFlex} placeholder="Ex: 955800991" placeholderTextColor="#94A3B8" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={9} />
                 </View>
 
                 <Text style={styles.inputLabel}>{t('create_secure_password', 'Crie uma Senha Segura')}</Text>
-                <TextInput style={styles.input} placeholder={t('your_password_ph', 'Sua senha')} placeholderTextColor={theme.colors.textLight} value={password} onChangeText={setPassword} secureTextEntry />
+                <TextInput style={styles.input} placeholder={t('your_password_ph', 'Sua senha')} placeholderTextColor="#94A3B8" value={password} onChangeText={setPassword} secureTextEntry />
 
                 <View style={styles.privacyContainer}>
                   <TouchableOpacity 
@@ -542,10 +542,10 @@ export function Register() {
                 </View>
 
                 <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.7 }]} onPress={handleNextStep} disabled={loading}>
-                  {loading ? <ActivityIndicator color="#0F2537" /> : (
+                  {loading ? <ActivityIndicator color="#0B1220" /> : (
                     <>
                       <Text style={styles.primaryBtnText}>{t('complete_registration_btn', 'Concluir Cadastro ✅')}</Text>
-                      <Feather name="check" size={18} color="#0F2537" />
+                      <Feather name="check" size={18} color="#0B1220" />
                     </>
                   )}
                 </TouchableOpacity>
@@ -561,7 +561,7 @@ export function Register() {
                 <Text style={styles.sectionTitle}>{t('step4_sms_verification', '4. Verificação por SMS')}</Text>
                 <Text style={styles.otpSubtitle}>
                   Enviamos um código de verificação de 6 dígitos para o número{' '}
-                  <Text style={{ fontWeight: '800', color: theme.colors.textPrimary }}>+245 {phone}</Text>
+                  <Text style={{ fontWeight: '800', color: '#F8FAFC' }}>+245 {phone}</Text>
                 </Text>
 
                 <Text style={styles.inputLabel}>{t('sms_code_6_digits', 'Código de 6 dígitos')}</Text>
@@ -569,7 +569,7 @@ export function Register() {
                   style={styles.otpInput} 
                   autoFocus
                   placeholder="000000" 
-                  placeholderTextColor={theme.colors.textLight} 
+                  placeholderTextColor="#94A3B8" 
                   value={otpCode} 
                   onChangeText={setOtpCode} 
                   keyboardType="number-pad" 
@@ -587,7 +587,7 @@ export function Register() {
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.7 }]} onPress={handleRegister} disabled={loading}>
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.primaryBtnText}>{t('finish_registration_btn', 'Finalizar Cadastro ✅')}</Text>}
+                  {loading ? <ActivityIndicator color="#0B1220" /> : <Text style={styles.primaryBtnText}>{t('finish_registration_btn', 'Finalizar Cadastro ✅')}</Text>}
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(3)}>
@@ -610,7 +610,7 @@ export function Register() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.primaryDark },
+  container: { flex: 1, backgroundColor: '#060B14' },
   scrollContainer: { 
     flexGrow: 1, 
     padding: 20, 
@@ -621,64 +621,64 @@ const styles = StyleSheet.create({
   appTitle: { fontSize: 26, fontWeight: '900', color: '#FFF' },
   appSubtitle: { fontSize: 13, color: '#94A3B8', marginTop: 2, fontWeight: '600' },
   formCard: { 
-    backgroundColor: theme.colors.surfaceWhite, 
+    backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', 
     padding: 22, 
     borderRadius: theme.borderRadius.xl, 
     ...theme.shadows.floating 
   },
   progressContainer: { marginBottom: 20 },
-  progressBarBg: { height: 6, backgroundColor: '#E2E8F0', borderRadius: 3, overflow: 'hidden', marginBottom: 6 },
-  progressBarFill: { height: '100%', backgroundColor: theme.colors.accentOrange },
-  stepText: { fontSize: 12, color: theme.colors.textSecondary, fontWeight: '700', textAlign: 'right' },
-  sectionTitle: { fontSize: 17, fontWeight: '900', color: theme.colors.textPrimary, marginBottom: 16 },
-  otpSubtitle: { fontSize: 13, color: theme.colors.textSecondary, marginBottom: 16, lineHeight: 18 },
-  inputLabel: { fontSize: 13, fontWeight: '700', color: theme.colors.textPrimary, marginBottom: 6 },
+  progressBarBg: { height: 6, backgroundColor: '#162238', borderRadius: 3, overflow: 'hidden', marginBottom: 6 },
+  progressBarFill: { height: '100%', backgroundColor: '#00E0A4' },
+  stepText: { fontSize: 12, color: '#94A3B8', fontWeight: '700', textAlign: 'right' },
+  sectionTitle: { fontSize: 17, fontWeight: '900', color: '#F8FAFC', marginBottom: 16 },
+  otpSubtitle: { fontSize: 13, color: '#94A3B8', marginBottom: 16, lineHeight: 18 },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', marginBottom: 6 },
   typeScroll: { flexDirection: 'row', marginBottom: 16 },
-  typeBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#F1F5F9', marginRight: 8, borderWidth: 1, borderColor: theme.colors.border },
-  typeBadgeActive: { backgroundColor: theme.colors.primaryDark, borderColor: theme.colors.primaryDark },
-  typeBadgeText: { fontSize: 12, fontWeight: '700', color: theme.colors.textSecondary },
-  typeBadgeTextActive: { color: '#FFF' },
+  typeBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#0C1424', marginRight: 8, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)' },
+  typeBadgeActive: { backgroundColor: '#0E2421', borderColor: '#00E0A4' },
+  typeBadgeText: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
+  typeBadgeTextActive: { color: '#34D399' },
   docTypeContainer: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  docTypeButton: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center' },
-  docTypeText: { fontSize: 12, fontWeight: '700', color: theme.colors.textSecondary },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1.5, borderColor: theme.colors.border, borderRadius: theme.borderRadius.md, paddingHorizontal: 14, height: 50, fontSize: 14, fontWeight: '600', color: theme.colors.textPrimary, marginBottom: 14 },
-  otpInput: { backgroundColor: '#F8FAFC', borderWidth: 2, borderColor: theme.colors.accentOrange, borderRadius: theme.borderRadius.md, textAlign: 'center', height: 56, fontSize: 24, fontWeight: '900', letterSpacing: 8, color: theme.colors.textPrimary, marginBottom: 14 },
+  docTypeButton: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: '#0C1424', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', alignItems: 'center' },
+  docTypeText: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
+  input: { backgroundColor: '#0C1424', borderWidth: 1.5, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: theme.borderRadius.md, paddingHorizontal: 14, height: 50, fontSize: 14, fontWeight: '600', color: '#F8FAFC', marginBottom: 14 },
+  otpInput: { backgroundColor: '#241D0F', borderWidth: 2, borderColor: 'rgba(250, 204, 21, 0.55)', borderRadius: theme.borderRadius.md, textAlign: 'center', height: 56, fontSize: 24, fontWeight: '900', letterSpacing: 8, color: '#FACC15', marginBottom: 14 },
   resendBtn: { alignItems: 'center', marginBottom: 14, paddingVertical: 8 },
-  resendText: { fontSize: 13, fontWeight: '800', color: theme.colors.primaryBlue },
+  resendText: { fontSize: 13, fontWeight: '800', color: '#38BDF8' },
   row: { flexDirection: 'row' },
-  inputPhoneContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1.5, borderColor: theme.colors.border, borderRadius: theme.borderRadius.md, marginBottom: 14, paddingHorizontal: 12, height: 50 },
-  prefixBadge: { backgroundColor: '#E2E8F0', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginRight: 8 },
-  prefixText: { fontSize: 13, fontWeight: '800', color: theme.colors.textPrimary },
-  inputPhoneFlex: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.colors.textPrimary, height: '100%' },
+  inputPhoneContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0C1424', borderWidth: 1.5, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: theme.borderRadius.md, marginBottom: 14, paddingHorizontal: 12, height: 50 },
+  prefixBadge: { backgroundColor: '#162238', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginRight: 8 },
+  prefixText: { fontSize: 13, fontWeight: '800', color: '#F8FAFC' },
+  inputPhoneFlex: { flex: 1, fontSize: 14, fontWeight: '600', color: '#F8FAFC', height: '100%' },
   photoGrid: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  photoBox: { flex: 1, height: 90, backgroundColor: '#F8FAFC', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5E1', borderRadius: theme.borderRadius.md, justifyContent: 'center', alignItems: 'center' },
-  photoBoxSuccess: { borderStyle: 'solid', borderColor: theme.colors.emeraldGreen, backgroundColor: '#ECFDF5' },
-  photoBoxText: { fontSize: 11, color: theme.colors.textPrimary, fontWeight: '700', marginTop: 4 },
+  photoBox: { flex: 1, height: 90, backgroundColor: '#0C1424', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(148, 163, 184, 0.35)', borderRadius: theme.borderRadius.md, justifyContent: 'center', alignItems: 'center' },
+  photoBoxSuccess: { borderStyle: 'solid', borderColor: '#00E0A4', backgroundColor: '#0E2421' },
+  photoBoxText: { fontSize: 11, color: '#CBD5E1', fontWeight: '700', marginTop: 4 },
   previewImg: { width: '100%', height: '100%', borderRadius: theme.borderRadius.md, resizeMode: 'cover' },
   privacyContainer: { flexDirection: 'row', alignItems: 'center', marginVertical: 14 },
-  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginRight: 8, backgroundColor: '#F8FAFC' },
-  checkboxActive: { backgroundColor: theme.colors.emeraldGreen, borderColor: theme.colors.emeraldGreen },
-  privacyText: { fontSize: 13, color: theme.colors.textSecondary, flex: 1 },
-  privacyLink: { color: theme.colors.primaryBlue, fontWeight: '800', textDecorationLine: 'underline' },
+  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: 'rgba(148, 163, 184, 0.45)', alignItems: 'center', justifyContent: 'center', marginRight: 8, backgroundColor: '#0C1424' },
+  checkboxActive: { backgroundColor: '#00A87E', borderColor: '#00E0A4' },
+  privacyText: { fontSize: 13, color: '#94A3B8', flex: 1 },
+  privacyLink: { color: '#38BDF8', fontWeight: '800', textDecorationLine: 'underline' },
   primaryBtn: { 
     flexDirection: 'row', 
-    backgroundColor: theme.colors.accentYellow, 
+    backgroundColor: '#FACC15', 
     height: 52, 
     borderRadius: theme.borderRadius.md, 
     justifyContent: 'center', 
     alignItems: 'center', 
     gap: 8,
     marginTop: 8,
-    shadowColor: theme.colors.accentYellow, 
+    shadowColor: '#FACC15', 
     shadowOffset: { width: 0, height: 4 }, 
     shadowOpacity: 0.3, 
     shadowRadius: 8, 
     elevation: 4 
   },
-  primaryBtnText: { color: '#0F2537', fontSize: 15, fontWeight: '900', textTransform: 'uppercase' },
+  primaryBtnText: { color: '#0B1220', fontSize: 15, fontWeight: '900', textTransform: 'uppercase' },
   secondaryBtn: { height: 44, justifyContent: 'center', alignItems: 'center', marginTop: 4 },
-  secondaryBtnText: { color: theme.colors.textSecondary, fontSize: 14, fontWeight: '700' },
+  secondaryBtnText: { color: '#94A3B8', fontSize: 14, fontWeight: '700' },
   loginLink: { marginTop: 20, alignItems: 'center' },
-  loginText: { color: theme.colors.textSecondary, fontSize: 13 },
-  loginTextBold: { color: theme.colors.accentOrange, fontWeight: '800' },
+  loginText: { color: '#94A3B8', fontSize: 13 },
+  loginTextBold: { color: '#FACC15', fontWeight: '800' },
 });
