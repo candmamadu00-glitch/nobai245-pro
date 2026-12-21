@@ -140,9 +140,9 @@ export function RentalChatModal({
           <Ionicons
             name={unlocked ? 'shield-checkmark' : 'lock-closed'}
             size={15}
-            color={unlocked ? '#007A5B' : '#92400E'}
+            color={unlocked ? '#34D399' : '#FBBF24'}
           />
-          <Text style={[st.shieldText, { color: unlocked ? '#007A5B' : '#92400E' }]}>
+          <Text style={[st.shieldText, { color: unlocked ? '#6EE7B7' : '#FDE68A' }]}>
             {unlocked
               ? 'Reserva garantida pelo Nô Bai 245. Contatos oficiais liberados.'
               : 'Por segurança e garantia da reserva, telefones, WhatsApp e links são ocultados até a confirmação.'}
@@ -151,7 +151,7 @@ export function RentalChatModal({
 
         {warning && (
           <View style={st.warnBanner}>
-            <Ionicons name="alert-circle" size={15} color="#B91C1C" />
+            <Ionicons name="alert-circle" size={15} color="#F87171" />
             <Text style={st.warnText}>{warning}</Text>
           </View>
         )}
@@ -177,7 +177,7 @@ export function RentalChatModal({
               if (m.senderRole === 'SYSTEM') {
                 return (
                   <View key={m.id} style={st.sysBubble}>
-                    <Ionicons name="shield-outline" size={13} color="#475569" />
+                    <Ionicons name="shield-outline" size={13} color="#94A3B8" />
                     <Text style={st.sysText}>{m.content}</Text>
                   </View>
                 );
@@ -229,9 +229,9 @@ export function RentalChatModal({
             style={[st.sendBtn, (!draft.trim() || sending) && { opacity: 0.45 }]}
           >
             {sending ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color="#05221B" />
             ) : (
-              <Ionicons name="send" size={17} color="#FFFFFF" />
+              <Ionicons name="send" size={17} color="#05221B" />
             )}
           </TouchableOpacity>
         </View>
@@ -241,7 +241,7 @@ export function RentalChatModal({
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F9' },
+  root: { flex: 1, backgroundColor: '#070C17' },
   header: {
     backgroundColor: '#0B1220',
     paddingTop: Platform.OS === 'ios' ? 54 : 38,
@@ -250,12 +250,21 @@ const st = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
   },
   iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -263,11 +272,13 @@ const st = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(245,158,11,0.18)',
+    backgroundColor: '#241D0F',
+    borderWidth: 1,
+    borderColor: 'rgba(234, 179, 8, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  headerTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
   headerSub: { color: '#94A3B8', fontSize: 12, marginTop: 1 },
   shieldBar: {
     flexDirection: 'row',
@@ -276,70 +287,86 @@ const st = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: 'rgba(148, 163, 184, 0.18)',
   },
-  shieldBarLocked: { backgroundColor: '#FFFBEB' },
-  shieldBarOpen: { backgroundColor: '#ECFDF5' },
+  shieldBarLocked: { backgroundColor: '#241D0F' },
+  shieldBarOpen: { backgroundColor: '#0E2421' },
   shieldText: { fontSize: 11.5, fontWeight: '600', flex: 1, lineHeight: 15 },
   warnBanner: {
     margin: 10,
     marginBottom: 0,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#26141A',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.45)',
     borderRadius: 10,
     padding: 9,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
-  warnText: { fontSize: 11.5, color: '#991B1B', fontWeight: '700', flex: 1 },
+  warnText: { fontSize: 11.5, color: '#FCA5A5', fontWeight: '700', flex: 1 },
   list: { flex: 1 },
   listContent: { padding: 14, gap: 8 },
   empty: { alignItems: 'center', paddingVertical: 44, paddingHorizontal: 24 },
-  emptyTitle: { fontSize: 15, fontWeight: '800', color: '#0B1220', marginTop: 10 },
-  emptySub: { fontSize: 12.5, color: '#64748B', textAlign: 'center', marginTop: 4, lineHeight: 18 },
+  emptyTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginTop: 10 },
+  emptySub: { fontSize: 12.5, color: '#94A3B8', textAlign: 'center', marginTop: 4, lineHeight: 18 },
   sysBubble: {
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 999,
     marginVertical: 4,
   },
-  sysText: { fontSize: 11, color: '#334155', fontWeight: '600' },
+  sysText: { fontSize: 11, color: '#CBD5E1', fontWeight: '600' },
   bubble: {
     maxWidth: '82%',
     borderRadius: 16,
     paddingVertical: 9,
     paddingHorizontal: 12,
   },
-  bubbleMine: { alignSelf: 'flex-end', backgroundColor: '#0B1220', borderBottomRightRadius: 4 },
+  bubbleMine: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 168, 126, 0.45)',
+    borderBottomRightRadius: 4,
+  },
   bubblePeer: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#162238',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
   },
   bubbleText: { fontSize: 14, lineHeight: 19 },
-  bubbleTextMine: { color: '#FFFFFF' },
-  bubbleTextPeer: { color: '#0B1220' },
+  bubbleTextMine: { color: '#F8FAFC' },
+  bubbleTextPeer: { color: '#F8FAFC' },
   bubbleMeta: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6, marginTop: 4 },
-  sanitizedTag: { fontSize: 10, color: '#B45309', fontWeight: '700' },
-  timeText: { fontSize: 10, color: '#64748B' },
-  quickRow: { maxHeight: 40, borderTopWidth: 1, borderTopColor: '#E2E8F0', backgroundColor: '#FFFFFF', paddingVertical: 6 },
+  sanitizedTag: { fontSize: 10, color: '#FBBF24', fontWeight: '700' },
+  timeText: { fontSize: 10, color: '#94A3B8' },
+  quickRow: {
+    maxHeight: 42,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(148, 163, 184, 0.18)',
+    backgroundColor: '#0B1220',
+    paddingVertical: 6,
+  },
   quickChip: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 4,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
-  quickText: { fontSize: 11.5, color: '#0B1220', fontWeight: '600' },
+  quickText: { fontSize: 11.5, color: '#E2E8F0', fontWeight: '600' },
   composer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -347,27 +374,34 @@ const st = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 8,
     paddingBottom: Platform.OS === 'ios' ? 28 : 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0B1220',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: 'rgba(148, 163, 184, 0.18)',
   },
   input: {
     flex: 1,
-    backgroundColor: '#F4F6F9',
+    backgroundColor: '#162238',
     borderRadius: 22,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#0B1220',
+    color: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
   },
   sendBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
     backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#00A87E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.34,
+    shadowRadius: 8,
+    elevation: 6,
   },
 });

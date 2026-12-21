@@ -59,7 +59,7 @@ export function RentalProgressBar({ status }: RentalProgressBarProps) {
                     st.label,
                     done && st.labelDone,
                     current && st.labelCurrent,
-                    isDisputed && { color: '#B45309' },
+                    isDisputed && { color: '#FDE68A' },
                   ]}
                   numberOfLines={1}
                 >
@@ -75,7 +75,7 @@ export function RentalProgressBar({ status }: RentalProgressBarProps) {
       </View>
       {isDisputed && (
         <View style={st.disputeNote}>
-          <Ionicons name="alert-circle" size={13} color="#B45309" />
+          <Ionicons name="alert-circle" size={13} color="#FBBF24" />
           <Text style={st.disputeText}>Em revisão pelo suporte Nô Bai 245</Text>
         </View>
       )}

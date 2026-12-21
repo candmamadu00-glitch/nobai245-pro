@@ -100,7 +100,7 @@ export function RentalPinModal({
               style={[st.btnOk, !ready && { opacity: 0.45 }]}
             >
               {loading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color="#05221B" />
               ) : (
                 <Text style={st.btnOkText}>Confirmar Retirada</Text>
               )}
