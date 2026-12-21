@@ -688,7 +688,7 @@ export function RentalsPassenger() {
                 style={st.openCtaCard}
               >
                 <View style={st.openCtaIcon}>
-                  <Ionicons name="add-circle" size={24} color="#0F2537" />
+                  <Ionicons name="add-circle" size={24} color="#EAB308" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={st.openCtaTitle}>
@@ -698,7 +698,7 @@ export function RentalsPassenger() {
                     Diga seu valor e receba propostas de vários motoristas em tempo real.
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#0F2537" />
+                <Ionicons name="chevron-forward" size={20} color="#FACC15" />
               </TouchableOpacity>
 
               {/* Lista de veículos aprovados na vitrine */}
@@ -729,7 +729,7 @@ export function RentalsPassenger() {
                     <View key={v.id} style={st.card}>
                       <View style={st.vehStage}>
                         <View style={st.privacyBadge}>
-                          <Ionicons name="lock-closed-outline" size={11} color="#475569" />
+                          <Ionicons name="lock-closed-outline" size={11} color="#CBD5E1" />
                           <Text style={st.privacyText}>{v.plateMasked}</Text>
                         </View>
                         <Vehicle3DPreview bodyStyle={v.bodyStyle} color={v.color} width={232} height={118} />
@@ -752,7 +752,7 @@ export function RentalsPassenger() {
 
                       <View style={st.tagsWrap}>
                         <View style={st.tag}>
-                          <Ionicons name="people-outline" size={12} color="#0F2537" />
+                          <Ionicons name="people-outline" size={12} color="#CBD5E1" />
                           <Text style={st.tagText}>{v.seats} lugares</Text>
                         </View>
                         <View style={st.tag}>
@@ -760,11 +760,11 @@ export function RentalsPassenger() {
                           <Text style={st.tagText}>{v.hasAirConditioning ? 'Com AC' : 'Sem AC'}</Text>
                         </View>
                         <View style={st.tag}>
-                          <Ionicons name="flame-outline" size={12} color="#0F2537" />
+                          <Ionicons name="flame-outline" size={12} color="#CBD5E1" />
                           <Text style={st.tagText}>{v.fuelPolicy === 'INCLUDED' ? 'Comb. incluso' : 'Comb. cliente'}</Text>
                         </View>
                         <View style={st.tag}>
-                          <Ionicons name="person-outline" size={12} color="#0F2537" />
+                          <Ionicons name="person-outline" size={12} color="#CBD5E1" />
                           <Text style={st.tagText}>Com motorista</Text>
                         </View>
                       </View>
@@ -828,19 +828,19 @@ export function RentalsPassenger() {
                     {/* 4 tags obrigatórias */}
                     <View style={st.tagsWrap}>
                       <View style={st.tag}>
-                        <Ionicons name="location-outline" size={12} color="#0F2537" />
+                        <Ionicons name="location-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.regionName}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="calendar-outline" size={12} color="#0F2537" />
+                        <Ionicons name="calendar-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.days} dia(s) • {formatShortDate(req.startDate)}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="flame-outline" size={12} color="#0F2537" />
+                        <Ionicons name="flame-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.fuelPolicy === 'INCLUDED' ? 'Comb. incluso' : 'Comb. cliente'}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="person-outline" size={12} color="#0F2537" />
+                        <Ionicons name="person-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>Com motorista</Text>
                       </View>
                     </View>
@@ -885,7 +885,7 @@ export function RentalsPassenger() {
                               </TouchableOpacity>
                               {req.roundsUsed < req.maxRounds && (
                                 <TouchableOpacity onPress={() => openCounter(req, off)} style={st.btnCounter}>
-                                  <Ionicons name="swap-horizontal" size={15} color="#0F2537" />
+                                  <Ionicons name="swap-horizontal" size={15} color="#FACC15" />
                                   <Text style={st.btnCounterText}>Contrapropor</Text>
                                 </TouchableOpacity>
                               )}
@@ -898,7 +898,7 @@ export function RentalsPassenger() {
                     <View style={st.offerBtns}>
                       {((req.offers || []).length > 0 || req.targetDriverId || req.lastOfferDriverId) && (
                         <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatBtn}>
-                          <Ionicons name="chatbubble-ellipses-outline" size={15} color="#0B1220" />
+                          <Ionicons name="chatbubble-ellipses-outline" size={15} color="#F8FAFC" />
                           <Text style={st.escChatBtnText}>Chat</Text>
                         </TouchableOpacity>
                       )}
@@ -1060,7 +1060,7 @@ export function RentalsPassenger() {
                         ) : null}
                         {req.status !== 'COMPLETED' && (
                           <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatBtn}>
-                            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#0B1220" />
+                            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#F8FAFC" />
                             <Text style={st.escChatBtnText}>{unlocked ? 'Chat' : 'Chat protegido'}</Text>
                           </TouchableOpacity>
                         )}
@@ -1174,7 +1174,7 @@ export function RentalsPassenger() {
                 {targetVehicle ? `Negociar ${targetVehicle.brand} ${targetVehicle.model}` : 'Publicar Pedido de Aluguel'}
               </Text>
               <TouchableOpacity onPress={() => setCreateVisible(false)}>
-                <Ionicons name="close" size={24} color="#0F2537" />
+                <Ionicons name="close" size={24} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
 
@@ -1291,7 +1291,7 @@ export function RentalsPassenger() {
                       }}
                       style={st.stepBtn}
                     >
-                      <Ionicons name="remove" size={18} color="#0F2537" />
+                      <Ionicons name="remove" size={18} color="#F8FAFC" />
                     </TouchableOpacity>
                     <Text style={st.stepVal}>{reqDays}d</Text>
                     <TouchableOpacity
@@ -1302,7 +1302,7 @@ export function RentalsPassenger() {
                       }}
                       style={st.stepBtn}
                     >
-                      <Ionicons name="add" size={18} color="#0F2537" />
+                      <Ionicons name="add" size={18} color="#F8FAFC" />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -1312,11 +1312,11 @@ export function RentalsPassenger() {
                     <Text style={st.fLabel}>Lugares mín.</Text>
                     <View style={st.stepper}>
                       <TouchableOpacity onPress={() => setReqMinSeats((p) => Math.max(1, p - 1))} style={st.stepBtn}>
-                        <Ionicons name="remove" size={18} color="#0F2537" />
+                        <Ionicons name="remove" size={18} color="#F8FAFC" />
                       </TouchableOpacity>
                       <Text style={st.stepVal}>{reqMinSeats}</Text>
                       <TouchableOpacity onPress={() => setReqMinSeats((p) => Math.min(60, p + 1))} style={st.stepBtn}>
-                        <Ionicons name="add" size={18} color="#0F2537" />
+                        <Ionicons name="add" size={18} color="#F8FAFC" />
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -1408,7 +1408,7 @@ export function RentalsPassenger() {
             <View style={st.modalHeader}>
               <Text style={st.modalTitle}>Enviar Contraproposta</Text>
               <TouchableOpacity onPress={() => setCounterReq(null)}>
-                <Ionicons name="close" size={24} color="#0F2537" />
+                <Ionicons name="close" size={24} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
             {counterReq && (

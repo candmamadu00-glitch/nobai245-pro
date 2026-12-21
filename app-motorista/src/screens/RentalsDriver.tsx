@@ -413,7 +413,7 @@ export function RentalsDriver() {
 
   return (
     <View style={st.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0B1D2C" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#0B1220" translucent />
 
       {/* Header premium */}
       <View style={st.header}>
@@ -452,7 +452,7 @@ export function RentalsDriver() {
 
       {loading ? (
         <View style={st.center}>
-          <ActivityIndicator size="large" color="#0F2537" />
+          <ActivityIndicator size="large" color="#00A87E" />
           <Text style={st.loadingText}>Carregando aluguéis...</Text>
         </View>
       ) : (
@@ -514,19 +514,19 @@ export function RentalsDriver() {
                     {/* 4 tags obrigatórias */}
                     <View style={st.tagsWrap}>
                       <View style={st.tag}>
-                        <Ionicons name="location-outline" size={12} color="#0F2537" />
+                        <Ionicons name="location-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.regionName}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="calendar-outline" size={12} color="#0F2537" />
+                        <Ionicons name="calendar-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.days} dia(s) • {formatShortDate(req.startDate)}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="flame-outline" size={12} color="#0F2537" />
+                        <Ionicons name="flame-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>{req.fuelPolicy === 'INCLUDED' ? 'Comb. incluso' : 'Comb. cliente'}</Text>
                       </View>
                       <View style={st.tag}>
-                        <Ionicons name="person-outline" size={12} color="#0F2537" />
+                        <Ionicons name="person-outline" size={12} color="#CBD5E1" />
                         <Text style={st.tagText}>Com motorista</Text>
                       </View>
                     </View>
@@ -556,11 +556,11 @@ export function RentalsDriver() {
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity onPress={() => openCounterModal(req)} style={st.btnCounter}>
-                        <Ionicons name="swap-horizontal" size={16} color="#0F2537" />
+                        <Ionicons name="swap-horizontal" size={16} color="#FACC15" />
                         <Text style={st.btnCounterText}>Contrapropor</Text>
                       </TouchableOpacity>
                       <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatIconBtn}>
-                        <Ionicons name="chatbubble-ellipses-outline" size={18} color="#0B1220" />
+                        <Ionicons name="chatbubble-ellipses-outline" size={18} color="#F8FAFC" />
                       </TouchableOpacity>
                       {req.requestMode === 'DIRECT' && (
                         <TouchableOpacity onPress={() => handleDecline(req)} style={st.btnDecline}>
@@ -618,7 +618,7 @@ export function RentalsDriver() {
                     <Text style={st.confirmedLine}>Local: {req.pickupAddress}</Text>
                     <Text style={st.confirmedLine}>Início: {formatShortDate(req.startDate)} • {req.days} dia(s) • {req.fuelPolicy === 'INCLUDED' ? 'Combustível incluso' : 'Combustível do cliente'}</Text>
 
-                    <View style={[st.pricePanel, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
+                    <View style={[st.pricePanel, { backgroundColor: '#0E2421', borderColor: 'rgba(0, 168, 126, 0.45)' }]}>
                       <View>
                         <Text style={st.priceLabel}>Valor acordado</Text>
                         <Text style={[st.priceBig, { color: '#047857' }]}>{formatXof(finalPrice)}</Text>
@@ -695,7 +695,7 @@ export function RentalsDriver() {
                       ) : null}
                       {req.status !== 'COMPLETED' && (
                         <TouchableOpacity onPress={() => setChatReq(req)} style={st.escChatBtn}>
-                          <Ionicons name="chatbubble-ellipses-outline" size={15} color="#0B1220" />
+                          <Ionicons name="chatbubble-ellipses-outline" size={15} color="#F8FAFC" />
                           <Text style={st.escChatBtnText}>{unlocked ? 'Chat' : 'Chat protegido'}</Text>
                         </TouchableOpacity>
                       )}
@@ -725,13 +725,13 @@ export function RentalsDriver() {
             <View>
               <TouchableOpacity onPress={() => setAddOpen(true)} style={st.newVehBanner}>
                 <View style={st.newVehIcon}>
-                  <Ionicons name="add-circle" size={24} color="#0F2537" />
+                  <Ionicons name="add-circle" size={24} color="#EAB308" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={st.newVehTitle}>Adicionar veículo à frota</Text>
                   <Text style={st.newVehSub}>Tem mais de um carro, SUV, Van ou Minibus? Cadastre todos aqui.</Text>
                 </View>
-                <Feather name="chevron-right" size={20} color="#0F2537" />
+                <Feather name="chevron-right" size={20} color="#FACC15" />
               </TouchableOpacity>
 
               {vehicles.length === 0 ? (
@@ -845,7 +845,7 @@ export function RentalsDriver() {
             <View style={st.modalHeader}>
               <Text style={st.modalTitle}>Enviar Contraproposta</Text>
               <TouchableOpacity onPress={() => setOfferModalReq(null)}>
-                <Ionicons name="close" size={24} color="#0F2537" />
+                <Ionicons name="close" size={24} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
 
@@ -928,7 +928,7 @@ export function RentalsDriver() {
             <View style={st.modalHeader}>
               <Text style={st.modalTitle}>Cadastrar Veículo para Aluguel</Text>
               <TouchableOpacity onPress={() => setAddOpen(false)}>
-                <Ionicons name="close" size={24} color="#0F2537" />
+                <Ionicons name="close" size={24} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
@@ -1064,9 +1064,9 @@ const st = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1078,73 +1078,91 @@ const st = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 13,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.3)',
   },
-  escChatBtnText: { color: '#0B1220', fontSize: 12.5, fontWeight: '700' },
+  escChatBtnText: { color: '#F8FAFC', fontSize: 12.5, fontWeight: '700' },
   escAlertBox: {
     marginTop: 10,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: '#241D0F',
     borderWidth: 1,
-    borderColor: '#FCD34D',
+    borderColor: 'rgba(234, 179, 8, 0.5)',
     borderRadius: 12,
     padding: 11,
     gap: 8,
   },
-  escAlertText: { fontSize: 12, color: '#78350F', lineHeight: 17, fontWeight: '600' },
+  escAlertText: { fontSize: 12, color: '#FDE68A', lineHeight: 17, fontWeight: '600' },
   escCashHoldBtn: {
     backgroundColor: '#00A87E',
-    borderRadius: 11,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.45)',
+    borderRadius: 12,
     paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    shadowColor: '#00A87E',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.34,
+    shadowRadius: 10,
+    elevation: 6,
   },
-  escCashHoldBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  escCashHoldBtnText: { color: '#05221B', fontSize: 13, fontWeight: '900' },
   escPinActionBox: {
     marginTop: 10,
-    backgroundColor: '#F0FDF9',
+    backgroundColor: '#0E2421',
     borderWidth: 1,
-    borderColor: '#99F6E4',
+    borderColor: 'rgba(0, 168, 126, 0.45)',
     borderRadius: 12,
     padding: 11,
     gap: 6,
   },
-  escPinActionTitle: { fontSize: 13, fontWeight: '800', color: '#0B1220' },
-  escPinActionSub: { fontSize: 12, color: '#334155', lineHeight: 17 },
+  escPinActionTitle: { fontSize: 13, fontWeight: '800', color: '#F8FAFC' },
+  escPinActionSub: { fontSize: 12, color: '#CBD5E1', lineHeight: 17 },
   escPinBtn: {
     marginTop: 4,
-    backgroundColor: '#0B1220',
-    borderRadius: 11,
+    backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.45)',
+    borderRadius: 12,
     paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
+    shadowColor: '#00A87E',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.34,
+    shadowRadius: 10,
+    elevation: 6,
   },
-  escPinBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  escPinBtnText: { color: '#05221B', fontSize: 13.5, fontWeight: '900' },
   escInProgBox: {
     marginTop: 10,
-    backgroundColor: '#CCFBF1',
+    backgroundColor: '#0E2926',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 212, 191, 0.4)',
     borderRadius: 10,
     padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
-  escInProgText: { color: '#115E59', fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 16 },
+  escInProgText: { color: '#5EEAD4', fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 16 },
   escDisputeBox: {
     marginTop: 10,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#26141A',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.45)',
     borderRadius: 10,
     padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
-  escDisputeText: { color: '#991B1B', fontSize: 12, fontWeight: '700', flex: 1 },
+  escDisputeText: { color: '#FCA5A5', fontSize: 12, fontWeight: '700', flex: 1 },
   escDisputeLink: {
     marginTop: 8,
     flexDirection: 'row',
@@ -1153,27 +1171,36 @@ const st = StyleSheet.create({
     gap: 5,
     paddingVertical: 6,
   },
-  escDisputeLinkText: { color: '#991B1B', fontSize: 12, fontWeight: '700' },
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  escDisputeLinkText: { color: '#F87171', fontSize: 12, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: '#070C17' },
   header: {
-    backgroundColor: '#0B1D2C',
+    backgroundColor: '#0B1220',
     paddingTop: TOP_PAD,
     paddingHorizontal: 14,
     paddingBottom: 14,
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.16)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.42,
+    shadowRadius: 16,
+    elevation: 10,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerKicker: { fontSize: 10.5, fontWeight: '800', color: '#EAB308', letterSpacing: 0.8 },
-  headerTitle: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
+  headerTitle: { fontSize: 19, fontWeight: '900', color: '#F8FAFC' },
   addHeaderBtn: {
     width: 38,
     height: 38,
@@ -1181,86 +1208,124 @@ const st = StyleSheet.create({
     backgroundColor: '#EAB308',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  tabBar: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12, padding: 4, gap: 4 },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: '#070C17',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
   tabItem: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
   tabItemActive: { backgroundColor: '#EAB308' },
-  tabText: { fontSize: 11.5, fontWeight: '800', color: '#CBD5E1' },
-  tabTextActive: { color: '#0F2537' },
+  tabText: { fontSize: 11.5, fontWeight: '800', color: '#94A3B8' },
+  tabTextActive: { color: '#0B1220' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  loadingText: { fontSize: 13, color: '#64748B', fontWeight: '700' },
+  loadingText: { fontSize: 13, color: '#94A3B8', fontWeight: '700' },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 20,
     padding: 28,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     marginTop: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '900', color: '#0F2537', marginTop: 10, textAlign: 'center' },
-  emptySub: { fontSize: 12.5, color: '#64748B', textAlign: 'center', marginTop: 6, lineHeight: 18 },
-  emptyBtn: { marginTop: 14, backgroundColor: '#0F2537', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
-  emptyBtnText: { color: '#EAB308', fontWeight: '800', fontSize: 13 },
+  emptyTitle: { fontSize: 16, fontWeight: '900', color: '#F8FAFC', marginTop: 10, textAlign: 'center' },
+  emptySub: { fontSize: 12.5, color: '#94A3B8', textAlign: 'center', marginTop: 6, lineHeight: 18 },
+  emptyBtn: {
+    marginTop: 14,
+    backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.45)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+    shadowColor: '#00A87E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  emptyBtnText: { color: '#05221B', fontWeight: '900', fontSize: 13 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.34,
+    shadowRadius: 10,
+    elevation: 6,
   },
   cardTop: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   previewBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0B1220',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.18)',
     padding: 2,
   },
   badgeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  reqCode: { fontSize: 12, fontWeight: '900', color: '#0F2537' },
+  reqCode: { fontSize: 12, fontWeight: '900', color: '#F8FAFC' },
   statusBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 99 },
   statusText: { fontSize: 10.5, fontWeight: '800' },
-  reqTitle: { fontSize: 14.5, fontWeight: '900', color: '#0F2537', marginTop: 3 },
-  reqSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  turnHint: { fontSize: 11, fontWeight: '700', color: '#D97706', marginTop: 3 },
+  reqTitle: { fontSize: 14.5, fontWeight: '900', color: '#F8FAFC', marginTop: 3 },
+  reqSub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  turnHint: { fontSize: 11, fontWeight: '700', color: '#FBBF24', marginTop: 3 },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     borderRadius: 99,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  tagText: { fontSize: 11, fontWeight: '700', color: '#0F2537' },
+  tagText: { fontSize: 11, fontWeight: '700', color: '#E2E8F0' },
   noteBox: {
     marginTop: 8,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: '#241D0F',
     borderRadius: 10,
     padding: 8,
     fontSize: 12,
-    color: '#78350F',
+    color: '#FDE68A',
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: 'rgba(234, 179, 8, 0.45)',
   },
   pricePanel: {
     marginTop: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0B1220',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     padding: 11,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  priceLabel: { fontSize: 10.5, fontWeight: '700', color: '#64748B' },
-  priceBig: { fontSize: 18, fontWeight: '900', color: '#0F2537' },
-  priceRef: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  priceNet: { fontSize: 12, fontWeight: '800', color: '#059669', marginTop: 2 },
+  priceLabel: { fontSize: 10.5, fontWeight: '700', color: '#94A3B8' },
+  priceBig: { fontSize: 18, fontWeight: '900', color: '#F8FAFC' },
+  priceRef: { fontSize: 11, fontWeight: '700', color: '#94A3B8' },
+  priceNet: { fontSize: 12, fontWeight: '800', color: '#34D399', marginTop: 2 },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   btnAccept: {
     flex: 1,
@@ -1268,7 +1333,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#059669',
+    backgroundColor: '#047857',
     paddingVertical: 11,
     borderRadius: 12,
   },
@@ -1278,7 +1343,9 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#0F2537',
+    backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.28)',
     paddingVertical: 10,
     borderRadius: 12,
   },
@@ -1288,7 +1355,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#15803D',
     paddingVertical: 10,
     borderRadius: 12,
   },
@@ -1299,83 +1366,147 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#FEF08A',
+    backgroundColor: '#2B2512',
     paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#EAB308',
   },
-  btnCounterText: { color: '#0F2537', fontWeight: '900', fontSize: 13 },
+  btnCounterText: { color: '#FACC15', fontWeight: '900', fontSize: 13 },
   btnDecline: {
     width: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#26141A',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: 'rgba(248, 113, 113, 0.48)',
   },
-  confirmedLine: { fontSize: 12.5, color: '#334155', marginTop: 3 },
+  confirmedLine: { fontSize: 12.5, color: '#CBD5E1', marginTop: 3 },
   newVehBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#FEF08A',
+    backgroundColor: '#242010',
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1.5,
-    borderColor: '#EAB308',
+    borderColor: 'rgba(234, 179, 8, 0.65)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  newVehIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  newVehTitle: { fontSize: 14, fontWeight: '900', color: '#0F2537' },
-  newVehSub: { fontSize: 11.5, color: '#334155', marginTop: 1 },
+  newVehIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#0B1220',
+    borderWidth: 1,
+    borderColor: 'rgba(234, 179, 8, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newVehTitle: { fontSize: 14, fontWeight: '900', color: '#FACC15' },
+  newVehSub: { fontSize: 11.5, color: '#CBD5E1', marginTop: 1 },
   garageStage: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0B1220',
     borderRadius: 14,
     alignItems: 'center',
     paddingVertical: 6,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.18)',
   },
-  garageFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  switchLbl: { fontSize: 12.5, fontWeight: '700', color: '#334155' },
-  delBtn: { padding: 8, borderRadius: 10, backgroundColor: '#FEF2F2' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.62)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 28 },
+  garageFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(148, 163, 184, 0.16)',
+  },
+  switchLbl: { fontSize: 12.5, fontWeight: '700', color: '#CBD5E1' },
+  delBtn: {
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: '#26141A',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.4)',
+  },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.72)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: '#0B1220',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1.5,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    padding: 18,
+    paddingBottom: 28,
+  },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  modalTitle: { fontSize: 17, fontWeight: '900', color: '#0F2537' },
-  modalSub: { fontSize: 13, fontWeight: '700', color: '#334155' },
-  modalRange: { fontSize: 11.5, color: '#64748B', marginTop: 2, marginBottom: 12 },
-  modalStage: { backgroundColor: '#0B1D2C', borderRadius: 16, alignItems: 'center', paddingVertical: 8, marginBottom: 12 },
+  modalTitle: { fontSize: 17, fontWeight: '900', color: '#F8FAFC' },
+  modalSub: { fontSize: 13, fontWeight: '700', color: '#CBD5E1' },
+  modalRange: { fontSize: 11.5, color: '#94A3B8', marginTop: 2, marginBottom: 12 },
+  modalStage: {
+    backgroundColor: '#070C17',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderRadius: 16,
+    alignItems: 'center',
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
   quickPctRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
-  quickChip: { backgroundColor: '#F1F5F9', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, borderWidth: 1, borderColor: '#CBD5E1' },
-  quickChipText: { fontSize: 12, fontWeight: '800', color: '#0F2537' },
-  fLabel: { fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 5 },
+  quickChip: {
+    backgroundColor: '#162238',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 99,
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+  },
+  quickChipText: { fontSize: 12, fontWeight: '800', color: '#F8FAFC' },
+  fLabel: { fontSize: 12, fontWeight: '800', color: '#CBD5E1', marginBottom: 5 },
   fInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#162238',
     borderWidth: 1.2,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14.5,
-    color: '#0F2537',
+    color: '#F8FAFC',
     marginBottom: 10,
   },
   selChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 99,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
-  selChipActive: { backgroundColor: '#0F2537', borderColor: '#0F2537' },
-  selChipText: { fontSize: 12, fontWeight: '700', color: '#334155' },
-  selChipTextActive: { color: '#EAB308' },
+  selChipActive: { backgroundColor: '#00A87E', borderColor: '#00A87E' },
+  selChipText: { fontSize: 12, fontWeight: '700', color: '#CBD5E1' },
+  selChipTextActive: { color: '#05221B', fontWeight: '900' },
   acRowModal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  submitBtn: { backgroundColor: '#0F2537', borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
-  submitBtnText: { color: '#EAB308', fontSize: 14.5, fontWeight: '900' },
+  submitBtn: {
+    backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.45)',
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 4,
+    shadowColor: '#00A87E',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.36,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  submitBtnText: { color: '#05221B', fontSize: 14.5, fontWeight: '900' },
 });
