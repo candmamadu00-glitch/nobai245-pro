@@ -139,8 +139,8 @@ const STATUS_STEPS = [
 
 const CUSTOMER_ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309' },
-  AWAITING_STORE: { label: 'Aguardando Loja', bg: '#DBEAFE', fg: '#0038A8' },
-  PREPARING: { label: 'Em Preparo', bg: '#E0F2FE', fg: '#0369A1' },
+  AWAITING_STORE: { label: 'Aguardando Loja', bg: '#0E2421', fg: '#34D399' },
+  PREPARING: { label: 'Em Preparo', bg: '#0C1A28', fg: '#7DD3FC' },
   READY_FOR_PICKUP: { label: 'Pronto p/ Coleta', bg: '#FEF9C3', fg: '#A16207' },
   DRIVER_ASSIGNED: { label: 'Motoboy a Caminho', bg: '#E0E7FF', fg: '#4338CA' },
   OUT_FOR_DELIVERY: { label: 'Em Rota até Vocé', bg: '#F3E8FF', fg: '#7E22CE' },
@@ -1292,7 +1292,7 @@ export function MarketplaceHub() {
           <View style={{ flex: 1 }}>
             <View style={styles.roleBadgeRow}>
               <View style={styles.customerModeBadge}>
-                <Ionicons name="bag-handle" size={11} color="#0038A8" />
+                <Ionicons name="bag-handle" size={11} color="#34D399" />
                 <Text style={styles.customerModeBadgeText}>ÁREA DO CLIENTE • COMPRAS</Text>
               </View>
             </View>
@@ -1307,7 +1307,7 @@ export function MarketplaceHub() {
               <Text style={styles.bbLocationText} numberOfLines={1}>
                 Entregar em: {selectedArea.name}
               </Text>
-              <Ionicons name="chevron-down" size={13} color="#E0F2FE" />
+              <Ionicons name="chevron-down" size={13} color="#CBD5E1" />
             </TouchableOpacity>
           </View>
 
@@ -1315,7 +1315,7 @@ export function MarketplaceHub() {
             style={styles.bbMerchantPill}
             onPress={() => navigation.navigate('MerchantPortal')}
           >
-            <Ionicons name="storefront" size={15} color="#0038A8" />
+            <Ionicons name="storefront" size={15} color="#0B1220" />
             <Text style={styles.bbMerchantPillText}>
               {myOwnedStores.length > 0 ? 'Painel Vendedor' : 'Vender no App'}
             </Text>
@@ -1340,14 +1340,14 @@ export function MarketplaceHub() {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <Text style={{ fontSize: 17, fontWeight: '900', color: '#0F172A' }}>
+                <Text style={{ fontSize: 17, fontWeight: '900', color: '#F8FAFC' }}>
                   Onde entregar sua encomenda?
                 </Text>
                 <TouchableOpacity
                   onPress={() => setAddressModalOpen(false)}
                   style={{ padding: 6, borderRadius: 99, backgroundColor: '#F1F5F9' }}
                 >
-                  <Ionicons name="close" size={20} color="#0F172A" />
+                  <Ionicons name="close" size={20} color="#F8FAFC" />
                 </TouchableOpacity>
               </View>
 
@@ -1381,7 +1381,7 @@ export function MarketplaceHub() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: '#162238',
                   borderWidth: 1,
                   borderColor: '#CBD5E1',
                   borderRadius: 12,
@@ -1389,9 +1389,9 @@ export function MarketplaceHub() {
                   marginBottom: 12,
                 }}
               >
-                <Ionicons name="search" size={18} color="#64748B" />
+                <Ionicons name="search" size={18} color="#94A3B8" />
                 <TextInput
-                  style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' }}
+                  style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 8, fontSize: 14, color: '#F8FAFC' }}
                   placeholder="Digite bairro, mercado, hospital, escola ou Plus Code..."
                   placeholderTextColor="#94A3B8"
                   value={landmarkQuery}
@@ -1407,17 +1407,17 @@ export function MarketplaceHub() {
               <ScrollView showsVerticalScrollIndicator={false}>
                 {searchingLandmarks && (
                   <View style={{ paddingVertical: 14, alignItems: 'center' }}>
-                    <ActivityIndicator color="#0038A8" />
+                    <ActivityIndicator color="#00E0A4" />
                   </View>
                 )}
 
                 {landmarkQuery.trim().length >= 2 && !searchingLandmarks && (
                   <View style={{ marginBottom: 14 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0038A8', marginBottom: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#34D399', marginBottom: 8 }}>
                       Resultados no Mapa Nô Bai ({landmarkResults.length})
                     </Text>
                     {landmarkResults.length === 0 ? (
-                      <Text style={{ fontSize: 12.5, color: '#64748B', paddingVertical: 8 }}>
+                      <Text style={{ fontSize: 12.5, color: '#94A3B8', paddingVertical: 8 }}>
                         Nenhum ponto encontrado com esse nome. Selecione um bairro abaixo e descreva a referéncia.
                       </Text>
                     ) : (
@@ -1448,10 +1448,10 @@ export function MarketplaceHub() {
                         >
                           <Ionicons name="pin" size={18} color="#EA580C" />
                           <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
+                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#F8FAFC' }}>
                               {item.name || item.title}
                             </Text>
-                            <Text style={{ fontSize: 11.5, color: '#64748B' }}>
+                            <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>
                               {item.neighborhood || 'Bissau'} {item.referenceNotes ? `• ${item.referenceNotes}` : ''}
                             </Text>
                           </View>
@@ -1461,7 +1461,7 @@ export function MarketplaceHub() {
                   </View>
                 )}
 
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#475569', marginBottom: 8 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', marginBottom: 8 }}>
                   Bairros Principais de Bissau (17 zonas)
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 20 }}>
@@ -1502,7 +1502,7 @@ export function MarketplaceHub() {
           />
           <Text style={styles.noticeText}>{bannerNotice.text}</Text>
           <TouchableOpacity onPress={() => setBannerNotice(null)}>
-            <Ionicons name="close" size={18} color="#0F172A" />
+            <Ionicons name="close" size={18} color="#F8FAFC" />
           </TouchableOpacity>
         </View>
       )}
@@ -1515,7 +1515,7 @@ export function MarketplaceHub() {
             <View style={styles.ownerStoreBanner}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={styles.ownerBannerIcon}>
-                  <Ionicons name="shield-checkmark" size={20} color="#0038A8" />
+                  <Ionicons name="shield-checkmark" size={20} color="#34D399" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.ownerBannerTitle}>
@@ -1558,7 +1558,7 @@ export function MarketplaceHub() {
                 style={{
                   height: 8,
                   borderRadius: 99,
-                  backgroundColor: DEPARTMENTS.find((d) => d.id === activeStore.vertical)?.accent || '#0038A8',
+                  backgroundColor: DEPARTMENTS.find((d) => d.id === activeStore.vertical)?.accent || '#00A87E',
                   marginBottom: 14,
                   opacity: 0.85,
                 }}
@@ -1581,7 +1581,7 @@ export function MarketplaceHub() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.storeHeroName}>{activeStore.name}</Text>
                   <View style={styles.verifiedBadge}>
-                    <Ionicons name="shield-checkmark" size={12} color="#0038A8" />
+                    <Ionicons name="shield-checkmark" size={12} color="#34D399" />
                     <Text style={styles.verifiedBadgeText}>Verificada</Text>
                   </View>
                   {(() => {
@@ -1679,7 +1679,7 @@ export function MarketplaceHub() {
                 <Ionicons
                   name={isStoreFavorite(activeStore.id) ? 'heart' : 'heart-outline'}
                   size={22}
-                  color={isStoreFavorite(activeStore.id) ? '#E11D48' : '#0038A8'}
+                  color={isStoreFavorite(activeStore.id) ? '#FB7185' : '#34D399'}
                 />
               </TouchableOpacity>
             </View>
@@ -1690,7 +1690,7 @@ export function MarketplaceHub() {
               <TextInput
                 style={styles.searchInput}
                 placeholder={`Buscar no cardápio / catálogo de ${activeStore.name}...`}
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#94A3B8"
                 value={storeProductSearch}
                 onChangeText={setStoreProductSearch}
               />
@@ -1728,7 +1728,7 @@ export function MarketplaceHub() {
           )}
 
           {loadingStoreDetail ? (
-            <ActivityIndicator size="large" color="#0038A8" style={{ marginTop: 30 }} />
+            <ActivityIndicator size="large" color="#00E0A4" style={{ marginTop: 30 }} />
           ) : filteredProducts.length === 0 ? (
             <View style={styles.emptyBox}>
               <Illustration3D type="store" size={48} />
@@ -1812,7 +1812,7 @@ export function MarketplaceHub() {
                           <Ionicons
                             name={favProd ? 'heart' : 'heart-outline'}
                             size={20}
-                            color={favProd ? '#E11D48' : '#64748B'}
+                            color={favProd ? '#FB7185' : '#94A3B8'}
                           />
                         </TouchableOpacity>
                       </View>
@@ -1907,11 +1907,11 @@ export function MarketplaceHub() {
 
           {/* BARRA DE BUSCA MODERNA */}
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={19} color="#0038A8" />
+            <Ionicons name="search" size={19} color="#34D399" />
             <TextInput
               style={styles.searchInput}
               placeholder="Buscar restaurante, prato, remédio, iPhone ou loja..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -1983,10 +1983,10 @@ export function MarketplaceHub() {
                         </Text>
                       </View>
                     </View>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#F8FAFC' }} numberOfLines={1}>
                       {product.name}
                     </Text>
-                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
+                    <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }} numberOfLines={1}>
                       {store.name}
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
@@ -2088,7 +2088,7 @@ export function MarketplaceHub() {
                   <Ionicons
                     name={f.icon as any}
                     size={14}
-                    color={active ? '#FFFFFF' : '#0038A8'}
+                    color={active ? '#00E0A4' : '#34D399'}
                   />
                   <Text style={[styles.pillFilterText, active && { color: '#FFFFFF' }]}>
                     {f.label}
@@ -2097,7 +2097,7 @@ export function MarketplaceHub() {
               );
             })}
             <TouchableOpacity style={styles.pillFilter} onPress={() => setTermsModalOpen(true)}>
-              <Ionicons name="shield-checkmark-outline" size={14} color="#0038A8" />
+              <Ionicons name="shield-checkmark-outline" size={14} color="#34D399" />
               <Text style={styles.pillFilterText}>Garantia Nô Bai</Text>
             </TouchableOpacity>
           </ScrollView>
@@ -2150,7 +2150,7 @@ export function MarketplaceHub() {
           </View>
 
           {loadingStores ? (
-            <ActivityIndicator size="large" color="#0038A8" style={{ marginVertical: 30 }} />
+            <ActivityIndicator size="large" color="#00E0A4" style={{ marginVertical: 30 }} />
           ) : displayStores.length === 0 ? (
             <View style={styles.emptyBox}>
               <Illustration3D type="store" size={50} />
@@ -2245,7 +2245,7 @@ export function MarketplaceHub() {
                         <Ionicons
                           name={fav ? 'heart' : 'heart-outline'}
                           size={20}
-                          color={fav ? '#E11D48' : '#64748B'}
+                          color={fav ? '#FB7185' : '#94A3B8'}
                         />
                       </TouchableOpacity>
                     </View>
@@ -2270,7 +2270,7 @@ export function MarketplaceHub() {
           </Text>
           {favoriteStores.length === 0 ? (
             <View style={[styles.emptyBox, { marginBottom: 18 }]}>
-              <Ionicons name="heart-outline" size={34} color="#0038A8" />
+              <Ionicons name="heart-outline" size={34} color="#34D399" />
               <Text style={styles.emptyTitle}>Nenhuma loja favoritada ainda</Text>
               <Text style={styles.emptySub}>
                 Toque no ícone de coração em qualquer restaurante ou loja para salvar aqui.
@@ -2307,7 +2307,7 @@ export function MarketplaceHub() {
           </Text>
           {favoriteProducts.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Ionicons name="bookmark-outline" size={34} color="#0038A8" />
+              <Ionicons name="bookmark-outline" size={34} color="#34D399" />
               <Text style={styles.emptyTitle}>Nenhum produto favoritado ainda</Text>
               <Text style={styles.emptySub}>
                 Salve pratos, remédios ou itens favoritos para adicioná-los direto à sacola.
@@ -2453,7 +2453,7 @@ export function MarketplaceHub() {
 
               <View
                 style={{
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: '#162238',
                   borderRadius: 14,
                   padding: 12,
                   borderWidth: 1,
@@ -2467,13 +2467,13 @@ export function MarketplaceHub() {
                       <Ionicons
                         name={selectedArea.source === 'GPS' ? 'navigate-circle' : 'location'}
                         size={17}
-                        color={selectedArea.source === 'GPS' ? '#15803D' : '#0038A8'}
+                        color={selectedArea.source === 'GPS' ? '#4ADE80' : '#34D399'}
                       />
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A', flex: 1 }} numberOfLines={1}>
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#F8FAFC', flex: 1 }} numberOfLines={1}>
                         {selectedArea.name}
                       </Text>
                     </View>
-                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                    <Text style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2 }}>
                       {selectedArea.subtitle || 'Coordenada calibrada em Bissau'}
                     </Text>
                   </View>
@@ -2539,7 +2539,7 @@ export function MarketplaceHub() {
 
               {savedAddresses.length > 0 && (
                 <View style={{ marginBottom: 10 }}>
-                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 6 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#94A3B8', marginBottom: 6 }}>
                     Endereços Salvos (1 toque):
                   </Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -2882,18 +2882,18 @@ export function MarketplaceHub() {
                     </View>
                   </View>
 
-                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 10, gap: 4 }}>
+                  <View style={{ backgroundColor: '#0C1424', borderRadius: 10, padding: 10, marginBottom: 10, gap: 4 }}>
                     {(ord.items || []).map((it: any, idx: number) => (
-                      <Text key={idx} style={{ fontSize: 12.5, color: '#0F172A', fontWeight: '600' }}>
+                      <Text key={idx} style={{ fontSize: 12.5, color: '#F8FAFC', fontWeight: '600' }}>
                         {it.quantity}x {it.productName} {it.notes ? `(${it.notes})` : ''}
                       </Text>
                     ))}
                     {!!ord.deliveryAddress && (
-                      <Text style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                      <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 4 }}>
                         Entrega: {ord.deliveryAddress}
                       </Text>
                     )}
-                    <Text style={{ fontSize: 12, color: '#475569' }}>
+                    <Text style={{ fontSize: 12, color: '#94A3B8' }}>
                       Pagamento: {ord.paymentMethod === 'CASH' ? 'Dinheiro na entrega' : ord.paymentMethod === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'}
                     </Text>
                   </View>
@@ -2913,7 +2913,7 @@ export function MarketplaceHub() {
                             <Text
                               style={[
                                 styles.timelineLabel,
-                                done && { color: '#0F172A', fontWeight: '700' },
+                                done && { color: '#F8FAFC', fontWeight: '700' },
                               ]}
                             >
                               {st.label}
@@ -3747,9 +3747,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: '#FACC15',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(254, 240, 138, 0.85)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
+    shadowColor: '#EAB308',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   bbMerchantPillText: {
     fontSize: 12,
@@ -3976,8 +3983,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   pillFilterActive: {
-    backgroundColor: '#0C1424',
-    borderColor: '#00A87E',
+    backgroundColor: '#0E2421',
+    borderColor: '#00E0A4',
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   pillFilterText: {
     fontSize: 12.5,
@@ -4179,8 +4191,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   chipBtnActive: {
-    backgroundColor: '#0C1424',
-    borderColor: '#00A87E',
+    backgroundColor: '#0E2421',
+    borderColor: '#00E0A4',
   },
   chipText: {
     fontSize: 12.5,
@@ -4258,9 +4270,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.55)',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
+    shadowColor: '#00A87E',
+    shadowOpacity: 0.36,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   addBtnText: {
     fontSize: 12.5,
@@ -4379,16 +4398,23 @@ const styles = StyleSheet.create({
     color: '#34D399',
   },
   applyCouponBtn: {
-    backgroundColor: '#0C1424',
+    backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.55)',
     paddingHorizontal: 16,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#00A87E',
+    shadowOpacity: 0.34,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   applyCouponBtnText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '900',
+    color: '#05221B',
   },
 
   /* PEDIDOS & HISTÓRICO */
@@ -4408,7 +4434,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   segmentedBtnActive: {
-    backgroundColor: '#0C1424',
+    backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: '#00A87E',
   },
   segmentedText: {
     fontSize: 13,
@@ -4758,12 +4786,19 @@ const styles = StyleSheet.create({
   },
   primaryCtaBtn: {
     backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.55)',
     paddingHorizontal: 18,
     paddingVertical: 13,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
+    shadowColor: '#00A87E',
+    shadowOpacity: 0.38,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 6,
   },
   primaryCtaBtnText: {
     fontSize: 14,
