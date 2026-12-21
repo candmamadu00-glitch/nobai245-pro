@@ -281,10 +281,10 @@ export function HelpCenter() {
 
   function getStatusBadge(status: Ticket['status']) {
     switch (status) {
-      case 'OPEN': return { label: t('status_open', 'Aberto'), bg: '#FEF3C7', color: '#92400E' };
-      case 'IN_PROGRESS': return { label: t('status_progress', 'Em Análise'), bg: '#E0F2FE', color: '#0369A1' };
-      case 'RESOLVED': return { label: t('status_resolved', 'Resolvido'), bg: '#DCFCE7', color: '#15803D' };
-      default: return { label: t('status_closed', 'Fechado'), bg: '#F1F5F9', color: '#64748B' };
+      case 'OPEN': return { label: t('status_open', 'Aberto'), bg: '#241D0F', color: '#FACC15' };
+      case 'IN_PROGRESS': return { label: t('status_progress', 'Em Análise'), bg: '#0C1A28', color: '#38BDF8' };
+      case 'RESOLVED': return { label: t('status_resolved', 'Resolvido'), bg: '#0E2421', color: '#34D399' };
+      default: return { label: t('status_closed', 'Fechado'), bg: '#162238', color: '#94A3B8' };
     }
   }
 
@@ -298,7 +298,7 @@ export function HelpCenter() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" translucent />
+        <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
         {/* HEADER DA TELA PRINCIPAL */}
         <View style={[styles.header, { paddingTop: dynamicTopPadding }]}>
@@ -308,7 +308,7 @@ export function HelpCenter() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <Ionicons name="arrow-back" size={24} color="#0F172A" />
+            <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t('help_center', 'Central de Ajuda')}</Text>
           <View style={{ width: 40 }} />
@@ -319,7 +319,7 @@ export function HelpCenter() {
           contentContainerStyle={{ paddingBottom: dynamicBottomPadding + 20 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#EAB308']} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FACC15" colors={['#FACC15']} />}
         >
           <Text style={styles.sectionTitle}>{t('how_can_we_help', 'Como podemos ajudar?')}</Text>
           
@@ -331,7 +331,7 @@ export function HelpCenter() {
                 onPress={() => handleOpenCreateModal(cat)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.categoryIconBg, { backgroundColor: '#F8FAFC' }]}>
+                <View style={[styles.categoryIconBg, { backgroundColor: '#162238' }]}>
                   <Ionicons name={cat === 'LOST_ITEM' ? 'briefcase-outline' : cat === 'CHARGE_DISPUTE' ? 'card-outline' : cat === 'CONDUCT_REPORT' ? 'alert-circle-outline' : 'help-circle-outline'} size={24} color="#0F172A" />
                 </View>
                 <Text style={styles.categoryTitle}>{getCategoryLabel(cat)}</Text>
@@ -342,7 +342,7 @@ export function HelpCenter() {
           <Text style={styles.sectionTitle}>{t('your_tickets', 'Seus Chamados')}</Text>
           
           {loading ? (
-            <ActivityIndicator color="#EAB308" style={{ marginTop: 20 }} size="large" />
+            <ActivityIndicator color="#FACC15" style={{ marginTop: 20 }} size="large" />
           ) : tickets.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyText}>{t('no_tickets', 'Nenhum chamado aberto recentemente.')}</Text>
@@ -392,7 +392,7 @@ export function HelpCenter() {
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="close" size={28} color="#0F172A" />
+                  <Ionicons name="close" size={28} color="#F8FAFC" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>{t('ticket_number', 'Chamado')} #{activeTicket?.id.substring(0,6).toUpperCase()}</Text>
                 <View style={{ width: 40 }} />
@@ -425,9 +425,9 @@ export function HelpCenter() {
               </ScrollView>
 
               {(activeTicket?.status === 'RESOLVED' || activeTicket?.status === 'CLOSED') ? (
-                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#F8FAFC' }]}>
-                  <Ionicons name="lock-closed-outline" size={16} color="#64748B" style={{ marginRight: 6 }} />
-                  <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
+                <View style={[styles.inputContainer, { paddingBottom: dynamicBottomPadding, justifyContent: 'center', backgroundColor: '#0C1424' }]}>
+                  <Ionicons name="lock-closed-outline" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
+                  <Text style={{ color: '#CBD5E1', fontSize: 13, fontWeight: '600', textAlign: 'center', flex: 1 }}>
                     Chamado encerrado pelo suporte. Para novo atendimento, abra outro chamado.
                   </Text>
                 </View>
@@ -448,9 +448,9 @@ export function HelpCenter() {
                     activeOpacity={0.85}
                   >
                     {isSendingReply ? (
-                      <ActivityIndicator size="small" color="#FFF" />
+                      <ActivityIndicator size="small" color="#0B1220" />
                     ) : (
-                      <Ionicons name="send" size={18} color="#FFF" />
+                      <Ionicons name="send" size={18} color="#0B1220" />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -483,7 +483,7 @@ export function HelpCenter() {
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       activeOpacity={0.7}
                     >
-                      <Ionicons name="close" size={24} color="#64748B" />
+                      <Ionicons name="close" size={24} color="#CBD5E1" />
                     </TouchableOpacity>
                   </View>
 
@@ -532,7 +532,7 @@ export function HelpCenter() {
                     activeOpacity={0.85}
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator color="#0F172A" />
+                      <ActivityIndicator color="#0B1220" />
                     ) : (
                       <Text style={styles.submitButtonText}>{t('send_ticket_btn', 'Enviar Chamado')}</Text>
                     )}
@@ -549,38 +549,38 @@ export function HelpCenter() {
 
 const styles = StyleSheet.create({
   keyboardContainer: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   header: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     justifyContent: 'space-between', 
     paddingHorizontal: 20, 
     paddingBottom: 14, 
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0'
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)'
   },
   backButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
   content: { flex: 1, paddingHorizontal: 20 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 14, marginTop: 16 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#F8FAFC', marginBottom: 14, marginTop: 16 },
   categoriesGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 12 },
-  categoryCard: { width: '48%', backgroundColor: 'rgba(255, 255, 255, 0.92)', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', marginBottom: 12 },
+  categoryCard: { width: '48%', backgroundColor: '#111A2E', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', marginBottom: 12 },
   categoryIconBg: { width: 42, height: 42, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
-  categoryTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
-  emptyCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#CBD5E1' },
-  emptyText: { color: '#64748B', fontSize: 13, marginTop: 8 },
-  ticketCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#CBD5E1' },
+  categoryTitle: { fontSize: 13, fontWeight: '700', color: '#F8FAFC', marginBottom: 4 },
+  emptyCard: { backgroundColor: '#111A2E', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' },
+  emptyText: { color: '#94A3B8', fontSize: 13, marginTop: 8 },
+  ticketCard: { backgroundColor: '#111A2E', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' },
   ticketHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  ticketCategory: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  ticketCategory: { fontSize: 14, fontWeight: '800', color: '#F8FAFC' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   statusBadgeText: { fontSize: 11, fontWeight: '800' },
-  ticketDescription: { fontSize: 13, color: '#64748B', marginBottom: 10, lineHeight: 18 },
-  ticketFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 },
-  ticketDate: { fontSize: 11, color: '#64748B' },
-  viewChatText: { fontSize: 12, fontWeight: '800', color: '#D97706' },
+  ticketDescription: { fontSize: 13, color: '#94A3B8', marginBottom: 10, lineHeight: 18 },
+  ticketFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)', paddingTop: 10 },
+  ticketDate: { fontSize: 11, color: '#94A3B8' },
+  viewChatText: { fontSize: 12, fontWeight: '800', color: '#FACC15' },
   
-  chatContainer: { flex: 1, backgroundColor: '#F8FAFC' },
+  chatContainer: { flex: 1, backgroundColor: '#060B14' },
   chatHeader: { 
     flexDirection: 'row', 
     alignItems: 'center', 
@@ -588,42 +588,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, 
     paddingBottom: 14, 
     borderBottomWidth: 1, 
-    borderBottomColor: '#E2E8F0', 
-    backgroundColor: 'rgba(255, 255, 255, 0.92)' 
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)', 
+    backgroundColor: '#0C1424' 
   },
   chatBody: { flex: 1, padding: 16 },
   chatBubble: { maxWidth: '80%', padding: 12, borderRadius: 16, marginBottom: 12 },
-  chatBubbleRight: { alignSelf: 'flex-end', backgroundColor: '#EAB308', borderBottomRightRadius: 4 },
-  chatBubbleLeft: { alignSelf: 'flex-start', backgroundColor: 'rgba(255, 255, 255, 0.92)', borderWidth: 1, borderColor: '#CBD5E1', borderBottomLeftRadius: 4 },
-  chatBubbleTextRight: { color: '#0F172A', fontSize: 14, fontWeight: '500' },
-  chatBubbleTextLeft: { color: '#334155', fontSize: 14, fontWeight: '500' },
-  adminLabel: { fontSize: 11, fontWeight: '800', color: '#0284C7', marginBottom: 4 },
+  chatBubbleRight: { alignSelf: 'flex-end', backgroundColor: '#FACC15', borderBottomRightRadius: 4 },
+  chatBubbleLeft: { alignSelf: 'flex-start', backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)', borderBottomLeftRadius: 4 },
+  chatBubbleTextRight: { color: '#0B1220', fontSize: 14, fontWeight: '500' },
+  chatBubbleTextLeft: { color: '#E2E8F0', fontSize: 14, fontWeight: '500' },
+  adminLabel: { fontSize: 11, fontWeight: '800', color: '#38BDF8', marginBottom: 4 },
   inputContainer: { 
     flexDirection: 'row', 
     paddingHorizontal: 12, 
     paddingTop: 10, 
-    backgroundColor: 'rgba(255, 255, 255, 0.92)', 
+    backgroundColor: '#0C1424', 
     borderTopWidth: 1, 
-    borderTopColor: '#E2E8F0', 
+    borderTopColor: 'rgba(148, 163, 184, 0.16)', 
     alignItems: 'center' 
   },
   chatInput: { 
     flex: 1, 
-    backgroundColor: '#F8FAFC', 
+    backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', 
     borderRadius: 20, 
     paddingHorizontal: 16, 
     paddingTop: 10, 
     paddingBottom: 10, 
     minHeight: 42, 
     maxHeight: 100, 
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontSize: 14 
   },
-  sendBtn: { backgroundColor: '#EAB308', width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
+  sendBtn: { backgroundColor: '#FACC15', width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
   
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.32)', justifyContent: 'flex-end' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(6, 11, 20, 0.78)', justifyContent: 'flex-end' },
   modalContent: { 
-    backgroundColor: 'rgba(255, 255, 255, 0.92)', 
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)', 
     borderTopLeftRadius: 24, 
     borderTopRightRadius: 24, 
     paddingHorizontal: 22, 
@@ -635,15 +635,15 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  inputLabel: { fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 8 },
-  noRidesText: { fontSize: 12, color: '#64748B', marginBottom: 16, fontStyle: 'italic' },
-  rideCard: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: 'rgba(255, 255, 255, 0.92)', marginRight: 8, minWidth: 140 },
-  rideCardSelected: { borderColor: '#EAB308', backgroundColor: '#FEF9C3' },
-  rideDate: { fontWeight: '800', fontSize: 12, color: '#0F172A' },
-  rideDriver: { fontSize: 11, color: '#64748B', marginTop: 2 },
-  textArea: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 14, padding: 12, fontSize: 14, color: '#0F172A', minHeight: 100, marginBottom: 18 },
-  submitButton: { backgroundColor: '#EAB308', paddingVertical: 15, borderRadius: 14, alignItems: 'center' },
-  submitButtonText: { color: '#0F172A', fontWeight: '800', fontSize: 15 },
-  buttonDisabled: { backgroundColor: '#CBD5E1', opacity: 0.7 }
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', marginBottom: 8 },
+  noRidesText: { fontSize: 12, color: '#94A3B8', marginBottom: 16, fontStyle: 'italic' },
+  rideCard: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)', backgroundColor: '#0C1424', marginRight: 8, minWidth: 140 },
+  rideCardSelected: { borderColor: '#FACC15', backgroundColor: '#241D0F' },
+  rideDate: { fontWeight: '800', fontSize: 12, color: '#F8FAFC' },
+  rideDriver: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
+  textArea: { backgroundColor: '#0C1424', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: 14, padding: 12, fontSize: 14, color: '#F8FAFC', minHeight: 100, marginBottom: 18 },
+  submitButton: { backgroundColor: '#FACC15', paddingVertical: 15, borderRadius: 14, alignItems: 'center' },
+  submitButtonText: { color: '#0B1220', fontWeight: '800', fontSize: 15 },
+  buttonDisabled: { backgroundColor: '#334155', opacity: 0.7 }
 });
