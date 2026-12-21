@@ -1,5 +1,5 @@
 import { finalizeRentalSettlement } from '../services/rentalSettlementService';
-import { isRentalUnlocked, maskContactAttempts } from '../services/rentalSafetyService';
+import { generatePickupPin, isRentalUnlocked, maskContactAttempts } from '../services/rentalSafetyService';
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { getIo } from '../server';
@@ -1412,11 +1412,19 @@ export async function adminOverview(_req: Request, res: Response): Promise<Respo
       disputedCount,
       acceptedCount,
       completedCount,
+      cancelledCount,
+      expiredCount,
       bypassCount,
       flaggedMessagesCount,
       pendingVehicles,
       approvedVehicles,
+      rejectedVehicles,
+      pausedVehicles,
+      totalVehicles,
       catalogCount,
+      escrowAgg,
+      completedAgg,
+      auditLogsCount,
     ] = await Promise.all([
       prisma.rentalRequest.count({ where: { status: 'OPEN' } }),
       prisma.rentalRequest.count({ where: { status: 'NEGOTIATING' } }),
@@ -1426,11 +1434,27 @@ export async function adminOverview(_req: Request, res: Response): Promise<Respo
       prisma.rentalRequest.count({ where: { status: 'DISPUTED' } }),
       prisma.rentalRequest.count({ where: { status: 'ACCEPTED' } }),
       prisma.rentalRequest.count({ where: { status: 'COMPLETED' } }),
+      prisma.rentalRequest.count({ where: { status: 'CANCELLED' } }),
+      prisma.rentalRequest.count({ where: { status: 'EXPIRED' } }),
       prisma.rentalRequest.count({ where: { bypassReportCount: { gt: 0 } } }),
       prisma.rentalMessage.count({ where: { flaggedBypass: true } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'PENDING' } }),
       prisma.rentalVehicle.count({ where: { approvalStatus: 'APPROVED' } }),
+      prisma.rentalVehicle.count({ where: { approvalStatus: 'REJECTED' } }),
+      prisma.rentalVehicle.count({ where: { isAvailable: false } }),
+      prisma.rentalVehicle.count(),
       prisma.vehicleCatalogModel.count({ where: { isActive: true } }),
+      prisma.rentalRequest.aggregate({
+        where: { status: { in: ['CONFIRMED', 'IN_PROGRESS', 'DISPUTED'] } },
+        _sum: { amountPaidXof: true, commissionHeldXof: true },
+      }),
+      prisma.rentalRequest.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { finalPriceXof: true, commissionAmountXof: true },
+      }),
+      prisma.adminAuditLog.count({
+        where: { targetType: { in: ['RENTAL_REQUEST', 'RENTAL_VEHICLE', 'RENTAL_CATALOG', 'RENTAL_CONFIG'] } },
+      }),
     ]);
     return res.json({
       success: true,
@@ -1446,11 +1470,21 @@ export async function adminOverview(_req: Request, res: Response): Promise<Respo
         disputedCount,
         acceptedCount,
         completedCount,
+        cancelledCount,
+        expiredCount,
         bypassCount,
         flaggedMessagesCount,
         pendingVehicles,
         approvedVehicles,
+        rejectedVehicles,
+        pausedVehicles,
+        totalVehicles,
         catalogCount,
+        escrowHeldXof: Number(escrowAgg._sum.amountPaidXof || 0),
+        commissionHeldXof: Number(escrowAgg._sum.commissionHeldXof || 0),
+        completedGmvXof: Number(completedAgg._sum.finalPriceXof || 0),
+        completedCommissionXof: Number(completedAgg._sum.commissionAmountXof || 0),
+        auditLogsCount,
       },
     });
   } catch (err) {
@@ -1463,6 +1497,29 @@ export async function adminUpdateConfig(req: Request, res: Response): Promise<Re
   try {
     await ensureRentalSeed();
     const b = req.body || {};
+
+    let safeCategoryPrices: Record<string, { bissauDailyPriceXof?: number; regionsDailyPriceXof?: number }> | undefined;
+    if (b.categoryPricesJson !== undefined) {
+      if (b.categoryPricesJson === null) {
+        safeCategoryPrices = {};
+      } else if (typeof b.categoryPricesJson === 'object' && !Array.isArray(b.categoryPricesJson)) {
+        const cleaned: Record<string, { bissauDailyPriceXof?: number; regionsDailyPriceXof?: number }> = {};
+        for (const key of Object.keys(b.categoryPricesJson)) {
+          const upperKey = key.toUpperCase();
+          if (!VALID_BODY_STYLES.has(upperKey)) continue;
+          const entry = b.categoryPricesJson[key];
+          if (!entry || typeof entry !== 'object') continue;
+          const bPrice = Number(entry.bissauDailyPriceXof);
+          const rPrice = Number(entry.regionsDailyPriceXof);
+          const outEntry: { bissauDailyPriceXof?: number; regionsDailyPriceXof?: number } = {};
+          if (Number.isFinite(bPrice) && bPrice >= 5000) outEntry.bissauDailyPriceXof = roundTo500(bPrice);
+          if (Number.isFinite(rPrice) && rPrice >= 5000) outEntry.regionsDailyPriceXof = roundTo500(rPrice);
+          if (Object.keys(outEntry).length > 0) cleaned[upperKey] = outEntry;
+        }
+        safeCategoryPrices = cleaned;
+      }
+    }
+
     const updated = await prisma.rentalConfig.update({
       where: { id: RENTAL_CONFIG_ID },
       data: {
@@ -1480,8 +1537,17 @@ export async function adminUpdateConfig(req: Request, res: Response): Promise<Re
         ...(b.depositPercent !== undefined ? { depositPercent: Math.min(Math.max(Math.round(Number(b.depositPercent)), 10), 100) } : {}),
         ...(b.paymentExpiryMinutes !== undefined ? { paymentExpiryMinutes: Math.min(Math.max(Math.round(Number(b.paymentExpiryMinutes)), 15), 1440) } : {}),
         ...(typeof b.allowCashWithWalletHold === 'boolean' ? { allowCashWithWalletHold: b.allowCashWithWalletHold } : {}),
-        ...(b.categoryPricesJson !== undefined ? { categoryPricesJson: b.categoryPricesJson } : {}),
+        ...(safeCategoryPrices !== undefined ? { categoryPricesJson: safeCategoryPrices } : {}),
       },
+    });
+    await logRentalAdminAudit(req, 'RENTAL_CONFIG_UPDATE', 'RENTAL_CONFIG', RENTAL_CONFIG_ID, {
+      bissauDailyPriceXof: updated.bissauDailyPriceXof,
+      regionsDailyPriceXof: updated.regionsDailyPriceXof,
+      commissionPercent: updated.commissionPercent,
+      depositPercent: updated.depositPercent,
+      allowCustomCategoryPrice: updated.allowCustomCategoryPrice,
+      allowCashWithWalletHold: updated.allowCashWithWalletHold,
+      categoryOverrides: safeCategoryPrices ? Object.keys(safeCategoryPrices) : undefined,
     });
     return res.json({ success: true, config: updated });
   } catch (err) {
@@ -1524,6 +1590,11 @@ export async function adminCreateCatalogModel(req: Request, res: Response): Prom
         isActive: true,
       },
     });
+    await logRentalAdminAudit(req, 'RENTAL_CATALOG_CREATE', 'RENTAL_CATALOG', item.id, {
+      brand: item.brand,
+      model: item.model,
+      bodyStyle: item.bodyStyle,
+    });
     return res.status(201).json({ success: true, item });
   } catch (err: any) {
     if (err?.code === 'P2002') {
@@ -1547,11 +1618,27 @@ export async function adminUpdateCatalogModel(req: Request, res: Response): Prom
         ...(normBody ? { bodyStyle: normBody, legacyVehicleType: legacyTypeForBody(normBody) } : {}),
         ...(b.defaultSeats !== undefined ? { defaultSeats: Math.min(Math.max(Number(b.defaultSeats) || 4, 1), 60) } : {}),
         ...(typeof b.defaultAirConditioned === 'boolean' ? { defaultAirConditioned: b.defaultAirConditioned } : {}),
+        ...(b.sortOrder !== undefined && Number.isFinite(Number(b.sortOrder))
+          ? { sortOrder: Math.min(Math.max(Math.round(Number(b.sortOrder)), 0), 9999) }
+          : {}),
         ...(typeof b.isActive === 'boolean' ? { isActive: b.isActive } : {}),
       },
     });
+    await logRentalAdminAudit(req, 'RENTAL_CATALOG_UPDATE', 'RENTAL_CATALOG', item.id, {
+      brand: item.brand,
+      model: item.model,
+      bodyStyle: item.bodyStyle,
+      isActive: item.isActive,
+      sortOrder: item.sortOrder,
+    });
     return res.json({ success: true, item });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      return res.status(409).json({ success: false, error: 'Já existe um modelo com esta marca e nome.' });
+    }
+    if (err?.code === 'P2025') {
+      return res.status(404).json({ success: false, error: 'Modelo não encontrado.' });
+    }
     return res.status(500).json({ success: false, error: 'Erro ao atualizar modelo.' });
   }
 }
@@ -1560,9 +1647,16 @@ export async function adminDeleteCatalogModel(req: Request, res: Response): Prom
   try {
     const id = String(req.params.id || '');
     if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'ID inválido.' });
-    await prisma.vehicleCatalogModel.delete({ where: { id } });
+    const removed = await prisma.vehicleCatalogModel.delete({ where: { id } });
+    await logRentalAdminAudit(req, 'RENTAL_CATALOG_DELETE', 'RENTAL_CATALOG', id, {
+      brand: removed.brand,
+      model: removed.model,
+    });
     return res.json({ success: true });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.code === 'P2025') {
+      return res.status(404).json({ success: false, error: 'Modelo não encontrado.' });
+    }
     return res.status(500).json({ success: false, error: 'Erro ao excluir modelo.' });
   }
 }
@@ -1589,6 +1683,7 @@ export async function adminUpdateVehicleStatus(req: Request, res: Response): Pro
     const id = String(req.params.id || '');
     if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'ID inválido.' });
     const approvalStatus = String(req.body?.approvalStatus || '').toUpperCase();
+    const reason = String(req.body?.reason || '').trim().slice(0, 240);
     if (!['APPROVED', 'REJECTED', 'PENDING'].includes(approvalStatus)) {
       return res.status(400).json({ success: false, error: 'Status inválido.' });
     }
@@ -1602,11 +1697,39 @@ export async function adminUpdateVehicleStatus(req: Request, res: Response): Pro
         [item.driver?.deviceToken],
         'Veículo aprovado para Aluguel!',
         `${item.brand} ${item.model} (${item.plate}) já está visível para passageiros.`,
-        { type: 'RENTAL_UPDATE' }
+        { type: 'RENTAL_UPDATE', event: 'VEHICLE_APPROVED' }
+      );
+    } else if (approvalStatus === 'REJECTED') {
+      pushToTokens(
+        [item.driver?.deviceToken],
+        'Veículo precisa de ajuste no Aluguel',
+        `${item.brand} ${item.model} (${item.plate}) foi recusado${reason ? `: ${reason}` : '. Revise os dados no app.'}`,
+        { type: 'RENTAL_UPDATE', event: 'VEHICLE_REJECTED' }
+      );
+    } else if (approvalStatus === 'PENDING') {
+      pushToTokens(
+        [item.driver?.deviceToken],
+        'Veículo voltou para análise',
+        `${item.brand} ${item.model} (${item.plate}) está novamente em revisão pela equipe.`,
+        { type: 'RENTAL_UPDATE', event: 'VEHICLE_PENDING' }
       );
     }
+    emitRentalSocket('DRIVER', item.driverId, 'rental:updated', {
+      event: 'VEHICLE_STATUS',
+      vehicleId: item.id,
+      approvalStatus,
+      updatedAt: new Date().toISOString(),
+    });
+    await logRentalAdminAudit(req, 'RENTAL_VEHICLE_STATUS', 'RENTAL_VEHICLE', item.id, {
+      plate: item.plate,
+      approvalStatus,
+      reason: reason || undefined,
+    });
     return res.json({ success: true, item });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.code === 'P2025') {
+      return res.status(404).json({ success: false, error: 'Veículo não encontrado.' });
+    }
     return res.status(500).json({ success: false, error: 'Erro ao atualizar status do veículo.' });
   }
 }
@@ -1637,5 +1760,465 @@ export async function adminListRequests(_req: Request, res: Response): Promise<R
     return res.json({ success: true, items });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Erro ao listar pedidos de aluguel.' });
+  }
+}
+async function logRentalAdminAudit(
+  req: any,
+  action: string,
+  targetType: 'RENTAL_REQUEST' | 'RENTAL_VEHICLE' | 'RENTAL_CATALOG' | 'RENTAL_CONFIG',
+  targetId: string | null,
+  payload?: Record<string, any>
+) {
+  try {
+    const adminId = String(req?.user?.id || '');
+    if (!UUID_RE.test(adminId)) return;
+    const ipHeader = req?.headers?.['x-forwarded-for'];
+    const ipAddress =
+      (typeof ipHeader === 'string'
+        ? ipHeader.split(',')[0]?.trim()
+        : Array.isArray(ipHeader)
+        ? String(ipHeader[0] || '').trim()
+        : '') ||
+      req?.ip ||
+      null;
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId,
+        action: action.slice(0, 100),
+        targetType: targetType.slice(0, 50),
+        targetId: targetId ? String(targetId).slice(0, 100) : null,
+        ipAddress: ipAddress ? String(ipAddress).slice(0, 45) : null,
+        payload: payload && Object.keys(payload).length > 0 ? payload : undefined,
+      },
+    });
+  } catch (err) {
+    console.warn('[RENTAL_AUDIT_LOG_SKIP]', err);
+  }
+}
+
+export async function adminUpdateVehicle(req: any, res: Response): Promise<Response> {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'ID inválido.' });
+    const b = req.body || {};
+    const data: Record<string, any> = {};
+
+    if (b.brand !== undefined && String(b.brand).trim()) data.brand = String(b.brand).trim().slice(0, 50);
+    if (b.model !== undefined && String(b.model).trim()) data.model = String(b.model).trim().slice(0, 80);
+    if (b.plate !== undefined && String(b.plate).trim()) data.plate = String(b.plate).trim().toUpperCase().slice(0, 20);
+    if (b.color !== undefined && String(b.color).trim()) data.color = String(b.color).trim().slice(0, 30);
+    if (b.year !== undefined) {
+      if (b.year === null || b.year === '') {
+        data.year = null;
+      } else {
+        const y = Math.round(Number(b.year));
+        if (Number.isFinite(y) && y >= 1980 && y <= 2035) data.year = y;
+      }
+    }
+    if (b.bodyStyle !== undefined) {
+      const normBody = normalizeBodyStyle(b.bodyStyle);
+      data.bodyStyle = normBody;
+      data.category = legacyTypeForBody(normBody, b.category);
+    }
+    if (b.seats !== undefined && Number.isFinite(Number(b.seats))) {
+      data.seats = Math.min(Math.max(Math.round(Number(b.seats)), 1), 60);
+    }
+    if (typeof b.hasAirConditioning === 'boolean') data.hasAirConditioning = b.hasAirConditioning;
+    if (typeof b.withDriver === 'boolean') data.withDriver = b.withDriver;
+    if (typeof b.isAvailable === 'boolean') data.isAvailable = b.isAvailable;
+    if (b.rentalScope && ['BISSAU', 'REGIONS', 'BOTH'].includes(String(b.rentalScope).toUpperCase())) {
+      data.rentalScope = String(b.rentalScope).toUpperCase();
+    }
+    if (b.fuelPolicy && ['CLIENT', 'INCLUDED'].includes(String(b.fuelPolicy).toUpperCase())) {
+      data.fuelPolicy = String(b.fuelPolicy).toUpperCase();
+    }
+    if (b.approvalStatus && ['APPROVED', 'REJECTED', 'PENDING'].includes(String(b.approvalStatus).toUpperCase())) {
+      data.approvalStatus = String(b.approvalStatus).toUpperCase();
+    }
+    if (b.customBissauPrice !== undefined) {
+      const num = Number(b.customBissauPrice);
+      data.customBissauPrice =
+        b.customBissauPrice === null || b.customBissauPrice === '' || !Number.isFinite(num) || num <= 0
+          ? null
+          : Math.max(5000, roundTo500(num));
+    }
+    if (b.customRegionsPrice !== undefined) {
+      const num = Number(b.customRegionsPrice);
+      data.customRegionsPrice =
+        b.customRegionsPrice === null || b.customRegionsPrice === '' || !Number.isFinite(num) || num <= 0
+          ? null
+          : Math.max(5000, roundTo500(num));
+    }
+    if (b.notes !== undefined) {
+      const cleanNotes = String(b.notes || '').trim().slice(0, 300);
+      data.notes = cleanNotes || null;
+    }
+
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, error: 'Nenhuma alteração informada.' });
+    }
+
+    const item = await prisma.rentalVehicle.update({
+      where: { id },
+      data,
+      include: { driver: { select: { id: true, fullName: true, phone: true, status: true, ratingAverage: true, deviceToken: true } } },
+    });
+
+    if (typeof b.isAvailable === 'boolean') {
+      pushToTokens(
+        [item.driver?.deviceToken],
+        b.isAvailable ? 'Veículo reativado na vitrine' : 'Veículo pausado na vitrine',
+        `${item.brand} ${item.model} (${item.plate}) foi ${b.isAvailable ? 'liberado' : 'pausado'} pela equipe Nô Bai 245.`,
+        { type: 'RENTAL_UPDATE', event: b.isAvailable ? 'VEHICLE_RESUMED' : 'VEHICLE_PAUSED' }
+      );
+    }
+
+    emitRentalSocket('DRIVER', item.driverId, 'rental:updated', {
+      event: 'VEHICLE_UPDATED',
+      vehicleId: item.id,
+      updatedAt: new Date().toISOString(),
+    });
+    await logRentalAdminAudit(req, 'RENTAL_VEHICLE_UPDATE', 'RENTAL_VEHICLE', item.id, {
+      plate: item.plate,
+      fields: Object.keys(data),
+    });
+
+    const safeDriver = item.driver
+      ? {
+          id: item.driver.id,
+          fullName: item.driver.fullName,
+          phone: item.driver.phone,
+          status: item.driver.status,
+          ratingAverage: item.driver.ratingAverage,
+        }
+      : null;
+
+    return res.json({ success: true, item: { ...item, driver: safeDriver } });
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      return res.status(409).json({ success: false, error: 'Já existe outro veículo com esta matrícula.' });
+    }
+    if (err?.code === 'P2025') {
+      return res.status(404).json({ success: false, error: 'Veículo não encontrado.' });
+    }
+    console.error('[ADM_RENTAL_VEH_UPD_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao atualizar veículo.' });
+  }
+}
+
+export async function adminDeleteVehicle(req: any, res: Response): Promise<Response> {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'ID inválido.' });
+
+    const activeRefs = await prisma.rentalRequest.count({
+      where: {
+        status: { in: ['OPEN', 'NEGOTIATING', 'AWAITING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'DISPUTED'] },
+        OR: [{ acceptedVehicleId: id }, { targetVehicleId: id }],
+      },
+    });
+    if (activeRefs > 0) {
+      return res.status(409).json({
+        success: false,
+        error: `Não é possível excluir: há ${activeRefs} pedido(s) ativo(s) vinculado(s) a este veículo. Pause ou recuse o veículo primeiro.`,
+      });
+    }
+
+    const removed = await prisma.rentalVehicle.delete({
+      where: { id },
+      include: { driver: { select: { id: true, deviceToken: true } } },
+    });
+    pushToTokens(
+      [removed.driver?.deviceToken],
+      'Veículo removido da frota de Aluguel',
+      `${removed.brand} ${removed.model} (${removed.plate}) foi removido pela administração.`,
+      { type: 'RENTAL_UPDATE', event: 'VEHICLE_DELETED' }
+    );
+    await logRentalAdminAudit(req, 'RENTAL_VEHICLE_DELETE', 'RENTAL_VEHICLE', id, {
+      plate: removed.plate,
+      brand: removed.brand,
+      model: removed.model,
+      driverId: removed.driverId,
+    });
+    return res.json({ success: true });
+  } catch (err: any) {
+    if (err?.code === 'P2025') {
+      return res.status(404).json({ success: false, error: 'Veículo não encontrado.' });
+    }
+    console.error('[ADM_RENTAL_VEH_DEL_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao excluir veículo.' });
+  }
+}
+
+export async function adminExtendRequest(req: any, res: Response): Promise<Response> {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
+    const rawMin = Number(req.body?.extendMinutes ?? 120);
+    const extendMinutes = Math.min(Math.max(Number.isFinite(rawMin) ? Math.round(rawMin) : 120, 15), 10080);
+    const reopen = Boolean(req.body?.reopen);
+    const note = String(req.body?.note || '').trim().slice(0, 240);
+
+    const row = await prisma.rentalRequest.findUnique({ where: { id } });
+    if (!row) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+
+    const nowMs = Date.now();
+    let updated: any;
+    let action = 'RENTAL_REQUEST_EXTEND';
+    let targetField = 'expiresAt';
+
+    if (row.status === 'EXPIRED' && reopen) {
+      const nextExp = new Date(nowMs + extendMinutes * 60_000);
+      updated = await prisma.rentalRequest.update({
+        where: { id: row.id },
+        data: { status: 'OPEN', expiresAt: nextExp },
+      });
+      action = 'RENTAL_REQUEST_REOPEN';
+    } else if (['OPEN', 'NEGOTIATING'].includes(row.status)) {
+      const baseMs = Math.max(nowMs, new Date(row.expiresAt).getTime());
+      updated = await prisma.rentalRequest.update({
+        where: { id: row.id },
+        data: { expiresAt: new Date(baseMs + extendMinutes * 60_000) },
+      });
+    } else if (row.status === 'AWAITING_PAYMENT') {
+      const baseMs = Math.max(nowMs, row.paymentExpiresAt ? new Date(row.paymentExpiresAt).getTime() : nowMs);
+      updated = await prisma.rentalRequest.update({
+        where: { id: row.id },
+        data: { paymentExpiresAt: new Date(baseMs + extendMinutes * 60_000) },
+      });
+      targetField = 'paymentExpiresAt';
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: 'A prorrogação só se aplica a pedidos Abertos, em Negociação, Aguardando Garantia ou Expirados (com reabertura).',
+      });
+    }
+
+    const msgSummary =
+      action === 'RENTAL_REQUEST_REOPEN'
+        ? `Pedido reaberto por mais ${extendMinutes} min pela equipe.`
+        : `Prazo prorrogado em +${extendMinutes} min pela equipe.`;
+
+    emitRentalSocket('PASSENGER', row.passengerId, 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: updated.status,
+      event: action === 'RENTAL_REQUEST_REOPEN' ? 'REOPENED' : 'EXTENDED',
+      title: `Prazo atualizado (${row.code})`,
+      summary: msgSummary,
+      updatedAt: new Date().toISOString(),
+    });
+    const notifyDriverId = row.acceptedDriverId || row.targetDriverId;
+    if (notifyDriverId) {
+      emitRentalSocket('DRIVER', notifyDriverId, 'rental:updated', {
+        requestId: row.id,
+        code: row.code,
+        status: updated.status,
+        event: action === 'RENTAL_REQUEST_REOPEN' ? 'REOPENED' : 'EXTENDED',
+        title: `Prazo atualizado (${row.code})`,
+        summary: msgSummary,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    emitSocket('admin_dashboard', 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: updated.status,
+      event: 'EXTENDED',
+    });
+
+    await logRentalAdminAudit(req, action, 'RENTAL_REQUEST', row.id, {
+      code: row.code,
+      extendMinutes,
+      targetField,
+      note: note || undefined,
+    });
+
+    return res.json({
+      success: true,
+      status: updated.status,
+      expiresAt: updated.expiresAt,
+      paymentExpiresAt: updated.paymentExpiresAt,
+    });
+  } catch (err) {
+    console.error('[ADM_RENTAL_EXTEND_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao prorrogar prazo do pedido.' });
+  }
+}
+
+export async function adminResetPickupPin(req: any, res: Response): Promise<Response> {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
+    const note = String(req.body?.note || '').trim().slice(0, 240);
+
+    const row = await prisma.rentalRequest.findUnique({ where: { id } });
+    if (!row) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+    if (row.status !== 'CONFIRMED' || row.pickupPinVerifiedAt) {
+      return res.status(400).json({
+        success: false,
+        error: 'O reset de PIN só está disponível para reservas Confirmadas cuja retirada ainda não foi validada.',
+      });
+    }
+
+    const { pin, hash } = generatePickupPin(row.id);
+    await prisma.rentalRequest.update({
+      where: { id: row.id },
+      data: {
+        pickupPinHash: hash,
+        pickupPinPlain: pin,
+        pickupPinAttempts: 0,
+      },
+    });
+
+    // O PIN nunca e retornado ao admin nem gravado no log de auditoria.
+    emitRentalSocket('PASSENGER', row.passengerId, 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: 'CONFIRMED',
+      event: 'PIN_RESET',
+      title: `Novo PIN de retirada (${row.code})`,
+      summary: 'A equipe emitiu um novo PIN de segurança. Confira no detalhe da sua reserva.',
+      updatedAt: new Date().toISOString(),
+    });
+    if (row.acceptedDriverId) {
+      emitRentalSocket('DRIVER', row.acceptedDriverId, 'rental:updated', {
+        requestId: row.id,
+        code: row.code,
+        status: 'CONFIRMED',
+        event: 'PIN_RESET',
+        title: `Tentativas de PIN desbloqueadas (${row.code})`,
+        summary: 'Um novo PIN foi enviado ao passageiro. Peça o código atualizado no encontro.',
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    emitSocket('admin_dashboard', 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      event: 'PIN_RESET',
+    });
+
+    await logRentalAdminAudit(req, 'RENTAL_PIN_RESET', 'RENTAL_REQUEST', row.id, {
+      code: row.code,
+      previousAttempts: row.pickupPinAttempts,
+      note: note || undefined,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Novo PIN gerado e enviado apenas ao app do passageiro. Tentativas zeradas.',
+    });
+  } catch (err) {
+    console.error('[ADM_RENTAL_PIN_RESET_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao regenerar PIN de retirada.' });
+  }
+}
+
+export async function adminCancelRequest(req: any, res: Response): Promise<Response> {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_RE.test(id)) return res.status(400).json({ success: false, error: 'Pedido inválido.' });
+    const reason = String(req.body?.reason || '').trim().slice(0, 240);
+
+    const row = await prisma.rentalRequest.findUnique({ where: { id } });
+    if (!row) return res.status(404).json({ success: false, error: 'Pedido não encontrado.' });
+
+    const preEscrowStatuses = ['OPEN', 'NEGOTIATING', 'AWAITING_PAYMENT', 'EXPIRED'];
+    if (
+      !preEscrowStatuses.includes(row.status) ||
+      Number(row.amountPaidXof || 0) > 0 ||
+      Number(row.commissionHeldXof || 0) > 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Este pedido já possui valor retido ou confirmação. Use "Resolver Disputa / Intervir" para estornar com segurança.',
+      });
+    }
+
+    const claim = await prisma.rentalRequest.updateMany({
+      where: {
+        id: row.id,
+        status: { in: preEscrowStatuses },
+        amountPaidXof: 0,
+        commissionHeldXof: 0,
+      },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancelReason: reason || 'Cancelado pela administração',
+      },
+    });
+    if (claim.count === 0) {
+      return res.status(409).json({ success: false, error: 'O status do pedido mudou. Atualize a tela e tente novamente.' });
+    }
+
+    const summary = reason ? `Cancelado pelo suporte: ${reason}` : 'Pedido cancelado pela equipe Nô Bai 245.';
+    emitRentalSocket('PASSENGER', row.passengerId, 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: 'CANCELLED',
+      event: 'CANCELLED',
+      title: `Pedido cancelado (${row.code})`,
+      summary,
+      updatedAt: new Date().toISOString(),
+    });
+    const notifyDriverId = row.acceptedDriverId || row.targetDriverId;
+    if (notifyDriverId) {
+      emitRentalSocket('DRIVER', notifyDriverId, 'rental:updated', {
+        requestId: row.id,
+        code: row.code,
+        status: 'CANCELLED',
+        event: 'CANCELLED',
+        title: `Pedido cancelado (${row.code})`,
+        summary,
+        updatedAt: new Date().toISOString(),
+      });
+      const drv = await prisma.driver.findUnique({ where: { id: notifyDriverId }, select: { deviceToken: true } });
+      pushToTokens([drv?.deviceToken], `Pedido cancelado (${row.code})`, summary, {
+        type: 'RENTAL_UPDATE',
+        rentalId: row.id,
+        code: row.code,
+        status: 'CANCELLED',
+        event: 'CANCELLED',
+      });
+    }
+    emitSocket('admin_dashboard', 'rental:updated', {
+      requestId: row.id,
+      code: row.code,
+      status: 'CANCELLED',
+      event: 'CANCELLED',
+    });
+
+    await logRentalAdminAudit(req, 'RENTAL_REQUEST_CANCEL', 'RENTAL_REQUEST', row.id, {
+      code: row.code,
+      previousStatus: row.status,
+      reason: reason || undefined,
+    });
+
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('[ADM_RENTAL_CANCEL_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao cancelar pedido.' });
+  }
+}
+
+export async function adminListRentalAuditLogs(req: Request, res: Response): Promise<Response> {
+  try {
+    const rawTake = Number(req.query?.take || 100);
+    const take = Math.min(Math.max(Number.isFinite(rawTake) ? Math.round(rawTake) : 100, 1), 200);
+    const items = await prisma.adminAuditLog.findMany({
+      where: {
+        targetType: { in: ['RENTAL_REQUEST', 'RENTAL_VEHICLE', 'RENTAL_CATALOG', 'RENTAL_CONFIG'] },
+      },
+      include: {
+        admin: { select: { id: true, name: true, email: true, role: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take,
+    });
+    return res.json({ success: true, items });
+  } catch (err) {
+    console.error('[ADM_RENTAL_AUDIT_ERR]', err);
+    return res.status(500).json({ success: false, error: 'Erro ao carregar histórico de auditoria.' });
   }
 }

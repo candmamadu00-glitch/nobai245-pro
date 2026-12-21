@@ -967,6 +967,34 @@ export async function adminListMessages(req: Request, res: Response): Promise<Re
   }
 }
 
+async function logEscrowAdminAudit(req: any, action: string, targetId: string, payload: Record<string, any>) {
+  try {
+    const adminId = String(req?.user?.id || '');
+    if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(adminId)) return;
+    const ipHeader = req?.headers?.['x-forwarded-for'];
+    const ipAddress =
+      (typeof ipHeader === 'string'
+        ? ipHeader.split(',')[0]?.trim()
+        : Array.isArray(ipHeader)
+        ? String(ipHeader[0] || '').trim()
+        : '') ||
+      req?.ip ||
+      null;
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId,
+        action: action.slice(0, 100),
+        targetType: 'RENTAL_REQUEST',
+        targetId: String(targetId).slice(0, 100),
+        ipAddress: ipAddress ? String(ipAddress).slice(0, 45) : null,
+        payload,
+      },
+    });
+  } catch (err) {
+    console.warn('[RENTAL_ESCROW_AUDIT_SKIP]', err);
+  }
+}
+
 export async function adminResolveDispute(req: any, res: Response): Promise<Response> {
   try {
     const requestId = String(req.params.id || '');
@@ -989,6 +1017,12 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
         decision,
         event: 'RELEASED',
         updatedAt: new Date().toISOString(),
+      });
+      await logEscrowAdminAudit(req, 'RENTAL_DISPUTE_RELEASE', requestId, {
+        code: result.code || undefined,
+        decision,
+        note: note || undefined,
+        payoutAmountXof: result.payoutAmountXof || 0,
       });
       return res.json({ success: true, decision, payoutAmountXof: result.payoutAmountXof || 0 });
     }
@@ -1114,6 +1148,13 @@ export async function adminResolveDispute(req: any, res: Response): Promise<Resp
       status: 'CANCELLED',
       event: 'REFUNDED',
       updatedAt: new Date().toISOString(),
+    });
+    await logEscrowAdminAudit(req, 'RENTAL_DISPUTE_REFUND', row.id, {
+      code: row.code,
+      decision,
+      note: note || undefined,
+      refundPaxXof: refundPax,
+      refundDriverCommXof: refundDrvComm,
     });
     return res.json({ success: true, decision, refundPaxXof: refundPax, refundDriverCommXof: refundDrvComm });
   } catch (err) {

@@ -43,7 +43,13 @@ import {
   adminDeleteCatalogModel,
   adminListVehicles,
   adminUpdateVehicleStatus,
+  adminUpdateVehicle,
+  adminDeleteVehicle,
   adminListRequests,
+  adminExtendRequest,
+  adminResetPickupPin,
+  adminCancelRequest,
+  adminListRentalAuditLogs,
 } from '../controllers/RentalController';
 
 export const rentalRoutes = Router();
@@ -80,7 +86,13 @@ rentalRoutes.patch('/admin/catalog/:id', authenticate, authorizeRole(['SUPER_ADM
 rentalRoutes.delete('/admin/catalog/:id', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminDeleteCatalogModel);
 rentalRoutes.get('/admin/vehicles', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminListVehicles);
 rentalRoutes.patch('/admin/vehicles/:id/status', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminUpdateVehicleStatus);
+rentalRoutes.patch('/admin/vehicles/:id', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminUpdateVehicle);
+rentalRoutes.delete('/admin/vehicles/:id', authenticate, authorizeRole(['SUPER_ADMIN']), adminDeleteVehicle);
 rentalRoutes.get('/admin/requests', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'FINANCE']), adminListRequests);
+rentalRoutes.post('/admin/requests/:id/extend', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminExtendRequest);
+rentalRoutes.post('/admin/requests/:id/reset-pin', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminResetPickupPin);
+rentalRoutes.post('/admin/requests/:id/cancel', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR']), adminCancelRequest);
+rentalRoutes.get('/admin/audit-logs', authenticate, authorizeRole(['SUPER_ADMIN', 'OPERATOR', 'FINANCE']), adminListRentalAuditLogs);
 
 // Chat interno mascarado + Pagamento / Custódia / Trava em Dinheiro / PIN / Disputas
 rentalRoutes.get('/driver/requests/:id/messages', authenticate, driverGetMessages);
