@@ -45,17 +45,17 @@ import {
 const TOP_PAD = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 52;
 
 const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
-  OPEN: { label: 'Aberto', bg: '#DBEAFE', fg: '#1D4ED8' },
-  NEGOTIATING: { label: 'Negociando', bg: '#FEF3C7', fg: '#B45309' },
-  AWAITING_PAYMENT: { label: 'Aguard. garantia', bg: '#FEF3C7', fg: '#92400E' },
-  CONFIRMED: { label: 'Confirmado', bg: '#D1FAE5', fg: '#047857' },
+  OPEN: { label: 'Aberto', bg: '#0C1A28', fg: '#60A5FA' },
+  NEGOTIATING: { label: 'Negociando', bg: '#241D0F', fg: '#FACC15' },
+  AWAITING_PAYMENT: { label: 'Aguard. garantia', bg: '#241D0F', fg: '#FDE68A' },
+  CONFIRMED: { label: 'Confirmado', bg: '#0E2421', fg: '#34D399' },
   IN_PROGRESS: { label: 'Em andamento', bg: '#CCFBF1', fg: '#0F766E' },
-  DISPUTED: { label: 'Em disputa', bg: '#FEE2E2', fg: '#991B1B' },
-  ACCEPTED: { label: 'Confirmado', bg: '#D1FAE5', fg: '#047857' },
-  COMPLETED: { label: 'Concluído', bg: '#DCFCE7', fg: '#166534' },
-  DECLINED: { label: 'Recusado', bg: '#FEE2E2', fg: '#B91C1C' },
-  CANCELLED: { label: 'Cancelado', bg: '#E2E8F0', fg: '#475569' },
-  EXPIRED: { label: 'Expirado', bg: '#F1F5F9', fg: '#64748B' },
+  DISPUTED: { label: 'Em disputa', bg: '#26141A', fg: '#F87171' },
+  ACCEPTED: { label: 'Confirmado', bg: '#0E2421', fg: '#34D399' },
+  COMPLETED: { label: 'Concluído', bg: '#0E2421', fg: '#34D399' },
+  DECLINED: { label: 'Recusado', bg: '#26141A', fg: '#F87171' },
+  CANCELLED: { label: 'Cancelado', bg: '#162238', fg: '#CBD5E1' },
+  EXPIRED: { label: 'Expirado', bg: '#162238', fg: '#94A3B8' },
 };
 
 const DRV_RESERVATION_STATUSES = ['AWAITING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'DISPUTED', 'ACCEPTED', 'COMPLETED'];

@@ -2303,7 +2303,7 @@ export function MerchantPortal() {
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.prodMiniBtn} onPress={() => populateProductForm(prod, true)}>
                       <Ionicons name="copy-outline" size={15} color="#CBD5E1" />
-                      <Text style={[styles.prodMiniBtnText, { color: '#475569' }]}>Duplicar</Text>
+                      <Text style={[styles.prodMiniBtnText, { color: '#CBD5E1' }]}>Duplicar</Text>
                     </TouchableOpacity>
                     {confirmDeleteProdId === prod.id ? (
                       <TouchableOpacity
