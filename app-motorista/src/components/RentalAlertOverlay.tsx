@@ -75,6 +75,7 @@ function formatBodyStyle(raw?: string): string | null {
   const map: Record<string, string> = {
     SEDAN: 'Sedan',
     SUV: 'SUV',
+    SUV_4X4: 'SUV 4x4',
     HATCH: 'Hatch',
     HATCHBACK: 'Hatch',
     VAN: 'Van',
