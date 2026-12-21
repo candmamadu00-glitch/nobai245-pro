@@ -181,7 +181,7 @@ export function Earnings({ navigation }: any) {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#059669" />
+        <ActivityIndicator size="large" color="#00E0A4" />
         <Text style={styles.loadingText}>{t('loading_financial_data', 'Carregando dados financeiros...')}</Text>
       </View>
     );
@@ -189,11 +189,11 @@ export function Earnings({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
       
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color="#0F172A" />
+          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('earnings_title', 'Ganhos e Carteira')}</Text>
         <View style={{ width: 38 }} />
@@ -202,7 +202,7 @@ export function Earnings({ navigation }: any) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 28 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#059669']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#00E0A4']} />}
       >
         <View style={styles.balanceCard}>
           <View style={styles.balanceTopRow}>
@@ -263,10 +263,10 @@ export function Earnings({ navigation }: any) {
                         {
                           height: barHeight,
                           backgroundColor: day.isToday
-                            ? '#EAB308'
+                            ? '#FACC15'
                             : day.netXof > 0
-                            ? '#059669'
-                            : '#E2E8F0',
+                            ? '#00E0A4'
+                            : '#1E293B',
                         },
                       ]}
                     />
@@ -282,11 +282,11 @@ export function Earnings({ navigation }: any) {
 
         {/* ALERTAS DE CONFORMIDADE DOCUMENTAL E LIMITE DE CARTEIRA */}
         {scaleStatus?.wallet?.isBlockedByDebt && (
-          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#FEF2F2', borderRadius: 16, borderWidth: 1, borderColor: '#FCA5A5', flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="alert-circle" size={24} color="#DC2626" />
+          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#26141A', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.45)', flexDirection: 'row', alignItems: 'center' }}>
+            <Ionicons name="alert-circle" size={24} color="#F87171" />
             <View style={{ marginLeft: 10, flex: 1 }}>
-              <Text style={{ color: '#991B1B', fontWeight: 'bold', fontSize: 13 }}>{t('below_min_balance_title', 'Saldo Abaixo do Mínimo Operacional')}</Text>
-              <Text style={{ color: '#B91C1C', fontSize: 12, marginTop: 2 }}>
+              <Text style={{ color: '#FCA5A5', fontWeight: 'bold', fontSize: 13 }}>{t('below_min_balance_title', 'Saldo Abaixo do Mínimo Operacional')}</Text>
+              <Text style={{ color: '#F87171', fontSize: 12, marginTop: 2 }}>
                 Recarregue sua carteira (mínimo {formatCurrency(scaleStatus.wallet.minAllowedXof)} XOF) para continuar recebendo chamadas.
               </Text>
             </View>
@@ -294,13 +294,13 @@ export function Earnings({ navigation }: any) {
         )}
 
         {scaleStatus?.compliance?.alerts && scaleStatus.compliance.alerts.length > 0 && (
-          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#FFFBEB', borderRadius: 16, borderWidth: 1, borderColor: '#FCD34D' }}>
+          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#241D0F', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.4)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-              <Ionicons name="document-text" size={20} color="#D97706" />
-              <Text style={{ color: '#92400E', fontWeight: 'bold', fontSize: 13, marginLeft: 8 }}>{t('doc_warning_title', 'Aviso de Documentação')}</Text>
+              <Ionicons name="document-text" size={20} color="#FACC15" />
+              <Text style={{ color: '#FDE68A', fontWeight: 'bold', fontSize: 13, marginLeft: 8 }}>{t('doc_warning_title', 'Aviso de Documentação')}</Text>
             </View>
             {scaleStatus.compliance.alerts.map((al, idx) => (
-              <Text key={idx} style={{ color: '#B45309', fontSize: 12, marginTop: 2 }}>
+              <Text key={idx} style={{ color: '#FACC15', fontSize: 12, marginTop: 2 }}>
 - {al.type}: {al.status === 'EXPIRED' ? 'VENCIDO' : 'Vence em breve'} ({formatDate(al.date).split(' ')[0]})
               </Text>
             ))}
@@ -309,15 +309,15 @@ export function Earnings({ navigation }: any) {
 
         {/* VÍNCULO COM FROTISTA */}
         {scaleStatus?.fleetPartner && (
-          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#EFF6FF', borderRadius: 16, borderWidth: 1, borderColor: '#BFDBFE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, backgroundColor: '#0C1A28', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(56, 189, 248, 0.35)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="car-sport" size={22} color="#2563EB" />
+              <Ionicons name="car-sport" size={22} color="#38BDF8" />
               <View style={{ marginLeft: 10 }}>
-                <Text style={{ color: '#1E40AF', fontWeight: 'bold', fontSize: 13 }}>{t('partner_fleet_vehicle', 'Veículo de Frota Parceira')}</Text>
-                <Text style={{ color: '#3B82F6', fontSize: 12 }}>Proprietário: {scaleStatus.fleetPartner.ownerName}</Text>
+                <Text style={{ color: '#7DD3FC', fontWeight: 'bold', fontSize: 13 }}>{t('partner_fleet_vehicle', 'Veículo de Frota Parceira')}</Text>
+                <Text style={{ color: '#60A5FA', fontSize: 12 }}>Proprietário: {scaleStatus.fleetPartner.ownerName}</Text>
               </View>
             </View>
-            <Text style={{ color: '#1D4ED8', fontWeight: 'bold', fontSize: 12 }}>
+            <Text style={{ color: '#93C5FD', fontWeight: 'bold', fontSize: 12 }}>
               Repasse {scaleStatus.fleetPartner.ownerSharePercent}%
             </Text>
           </View>
@@ -325,32 +325,32 @@ export function Earnings({ navigation }: any) {
 
         {/* MISSÕES E METAS ATIVAS */}
         {scaleStatus?.missions && scaleStatus.missions.length > 0 && (
-          <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0' }}>
+          <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 16, backgroundColor: '#111A2E', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="trophy" size={20} color="#D97706" />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginLeft: 8 }}>{t('fleet_missions_bonuses', 'Missões & Bônus da Frota')}</Text>
+                <Ionicons name="trophy" size={20} color="#FACC15" />
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginLeft: 8 }}>{t('fleet_missions_bonuses', 'Missões & Bônus da Frota')}</Text>
               </View>
-              <Text style={{ fontSize: 11, color: '#059669', fontWeight: '800' }}>{t('active_upper', 'ATIVO')}</Text>
+              <Text style={{ fontSize: 11, color: '#34D399', fontWeight: '800' }}>{t('active_upper', 'ATIVO')}</Text>
             </View>
 
             {scaleStatus.missions.map((m) => (
-              <View key={m.id} style={{ backgroundColor: '#F8FAFC', padding: 12, borderRadius: 14, marginBottom: 10, borderWidth: 1, borderColor: m.isCompleted ? '#10B981' : '#E2E8F0' }}>
+              <View key={m.id} style={{ backgroundColor: '#0C1424', padding: 12, borderRadius: 14, marginBottom: 10, borderWidth: 1, borderColor: m.isCompleted ? '#10B981' : '#E2E8F0' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F172A', flex: 1 }}>{m.title}</Text>
-                  <View style={{ backgroundColor: '#D1FAE5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
-                    <Text style={{ color: '#047857', fontWeight: 'bold', fontSize: 12 }}>+{formatCurrency(m.rewardXof)} XOF</Text>
+                  <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#F8FAFC', flex: 1 }}>{m.title}</Text>
+                  <View style={{ backgroundColor: '#0E2421', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+                    <Text style={{ color: '#34D399', fontWeight: 'bold', fontSize: 12 }}>+{formatCurrency(m.rewardXof)} XOF</Text>
                   </View>
                 </View>
-                {m.description ? <Text style={{ fontSize: 12, color: '#64748B', marginTop: 3 }}>{m.description}</Text> : null}
-                <View style={{ height: 8, backgroundColor: '#E2E8F0', borderRadius: 4, overflow: 'hidden', marginTop: 10 }}>
-                  <View style={{ height: '100%', width: `${m.progressPercent}%`, backgroundColor: m.isCompleted ? '#059669' : '#EAB308', borderRadius: 4 }} />
+                {m.description ? <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 3 }}>{m.description}</Text> : null}
+                <View style={{ height: 8, backgroundColor: '#162238', borderRadius: 4, overflow: 'hidden', marginTop: 10 }}>
+                  <View style={{ height: '100%', width: `${m.progressPercent}%`, backgroundColor: m.isCompleted ? '#00E0A4' : '#FACC15', borderRadius: 4 }} />
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                  <Text style={{ fontSize: 11, color: '#475569', fontWeight: '600' }}>
+                  <Text style={{ fontSize: 11, color: '#CBD5E1', fontWeight: '600' }}>
                     Progresso: {m.completedRides} / {m.targetRides} viagens
                   </Text>
-                  <Text style={{ fontSize: 11, color: m.isCompleted ? '#059669' : '#D97706', fontWeight: 'bold' }}>
+                  <Text style={{ fontSize: 11, color: m.isCompleted ? '#34D399' : '#FACC15', fontWeight: 'bold' }}>
                     {m.isCompleted ? 'Meta Concluída!' : `${m.progressPercent}%`}
                   </Text>
                 </View>
@@ -362,7 +362,7 @@ export function Earnings({ navigation }: any) {
         <View style={styles.accountCard}>
           <View style={styles.accountHeader}>
             <View style={styles.accountTitleRow}>
-              <Ionicons name="wallet-outline" size={22} color="#059669" />
+              <Ionicons name="wallet-outline" size={22} color="#34D399" />
               <Text style={styles.accountTitle}>{t('auto_payout_account', 'Conta de Repasse Automático')}</Text>
             </View>
             <TouchableOpacity onPress={() => { setAccountNumber(String(finance?.mobileMoneyAccount || '').replace(/\D/g, '').replace(/^245/, '').slice(0, 9)); setIsModalVisible(true); }} style={styles.editPillBtn}>
@@ -375,7 +375,7 @@ export function Earnings({ navigation }: any) {
           </Text>
 
           <View style={styles.accountBadge}>
-            <Ionicons name="checkmark-circle" size={18} color="#059669" />
+            <Ionicons name="checkmark-circle" size={18} color="#34D399" />
             <Text style={styles.accountBadgeText}>
               {finance?.mobileMoneyAccount ? `+245 ${String(finance.mobileMoneyAccount).replace(/^\+?245\s*/, '')}` : 'Telefone de Cadastro'}
             </Text>
@@ -453,9 +453,9 @@ export function Earnings({ navigation }: any) {
               <Text style={styles.modalTitle}>{t('configure_payout', 'Configurar Repasse')}</Text>
               <TouchableOpacity
                 onPress={() => setIsModalVisible(false)}
-                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' }}
+                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center' }}
               >
-                <Ionicons name="close" size={20} color="#475569" />
+                <Ionicons name="close" size={20} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
 
@@ -529,9 +529,9 @@ export function Earnings({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
-  loadingText: { marginTop: 12, color: '#475569', fontSize: 14, fontWeight: '600' },
+  container: { flex: 1, backgroundColor: '#060B14' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#060B14' },
+  loadingText: { marginTop: 12, color: '#94A3B8', fontSize: 14, fontWeight: '600' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -539,19 +539,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 50,
     paddingBottom: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
   balanceCard: {
     margin: 16,
     padding: 20,
-    backgroundColor: '#059669',
+    backgroundColor: '#065F46', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.35)',
     borderRadius: 24,
     elevation: 4,
-    shadowColor: '#059669',
+    shadowColor: '#00A87E',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
     shadowRadius: 12,
@@ -570,10 +570,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 18,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
@@ -581,66 +581,66 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  chartTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  chartSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  chartTotalPill: { backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
-  chartTotalText: { fontSize: 12.5, fontWeight: '800', color: '#059669' },
+  chartTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC' },
+  chartSub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  chartTotalPill: { backgroundColor: '#0E2421', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
+  chartTotalText: { fontSize: 12.5, fontWeight: '800', color: '#34D399' },
   barsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 124, paddingTop: 12 },
   barColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  barValueLabel: { fontSize: 10, fontWeight: '800', color: '#475569', marginBottom: 4, height: 14 },
-  barTrack: { width: 22, height: 86, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 8 },
+  barValueLabel: { fontSize: 10, fontWeight: '800', color: '#CBD5E1', marginBottom: 4, height: 14 },
+  barTrack: { width: 22, height: 86, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: '#0C1424', borderRadius: 8 },
   barFill: { width: 22, borderRadius: 8 },
-  barDayLabel: { fontSize: 11, fontWeight: '700', color: '#64748B', marginTop: 6 },
-  barDayLabelToday: { color: '#0F172A', fontWeight: '900' },
+  barDayLabel: { fontSize: 11, fontWeight: '700', color: '#94A3B8', marginTop: 6 },
+  barDayLabelToday: { color: '#FACC15', fontWeight: '900' },
   accountCard: {
     marginHorizontal: 16,
     marginBottom: 18,
     padding: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   accountHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   accountTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  accountTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  editPillBtn: { backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  editButtonText: { color: '#059669', fontWeight: '800', fontSize: 12.5 },
-  accountSubtext: { fontSize: 12.5, color: '#64748B', marginTop: 6, marginBottom: 12, lineHeight: 18 },
+  accountTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC' },
+  editPillBtn: { backgroundColor: '#0E2421', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  editButtonText: { color: '#34D399', fontWeight: '800', fontSize: 12.5 },
+  accountSubtext: { fontSize: 12.5, color: '#94A3B8', marginTop: 6, marginBottom: 12, lineHeight: 18 },
   accountBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0E2421',
     padding: 11,
     borderRadius: 12,
     gap: 8,
   },
-  accountBadgeText: { color: '#047857', fontWeight: '700', fontSize: 14 },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginHorizontal: 16, marginBottom: 12 },
+  accountBadgeText: { color: '#6EE7B7', fontWeight: '700', fontSize: 14 },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginHorizontal: 16, marginBottom: 12 },
   emptyContainer: { alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyText: { color: '#94A3B8', marginTop: 8, fontSize: 14, fontWeight: '600' },
   rideCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     marginHorizontal: 16,
     marginBottom: 12,
     padding: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   rideHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  rideDate: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  rideDate: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
   statusTag: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
-  statusCompleted: { backgroundColor: '#ECFDF5' },
-  statusCancelled: { backgroundColor: '#FEF2F2' },
+  statusCompleted: { backgroundColor: '#0E2421' },
+  statusCancelled: { backgroundColor: '#26141A' },
   statusTagText: { fontSize: 11, fontWeight: '800' },
-  statusCompletedText: { color: '#059669' },
-  statusCancelledText: { color: '#DC2626' },
+  statusCompletedText: { color: '#34D399' },
+  statusCancelledText: { color: '#F87171' },
   routeContainer: { marginVertical: 4, gap: 6 },
   routeLineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dotGreen: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#10B981' },
-  dotDark: { width: 8, height: 8, borderRadius: 2, backgroundColor: '#0F172A' },
-  routeText: { fontSize: 13.5, color: '#334155', fontWeight: '600', flex: 1 },
+  dotDark: { width: 8, height: 8, borderRadius: 2, backgroundColor: '#FACC15' },
+  routeText: { fontSize: 13.5, color: '#E2E8F0', fontWeight: '600', flex: 1 },
   rideFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -648,17 +648,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: 'rgba(148, 163, 184, 0.14)',
   },
-  passengerName: { fontSize: 12.5, color: '#64748B', fontWeight: '600' },
+  passengerName: { fontSize: 12.5, color: '#94A3B8', fontWeight: '600' },
   payoutBadge: { alignItems: 'flex-end' },
   payoutGross: { fontSize: 11, color: '#94A3B8', textDecorationLine: 'line-through' },
-  payoutNet: { fontSize: 14.5, fontWeight: '900', color: '#059669' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'flex-end' },
-  modalContainer: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 28 },
+  payoutNet: { fontSize: 14.5, fontWeight: '900', color: '#34D399' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(6, 11, 20, 0.78)', justifyContent: 'flex-end' },
+  modalContainer: { backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 28 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  modalSubtext: { fontSize: 13, color: '#64748B', marginBottom: 16, lineHeight: 18 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
+  modalSubtext: { fontSize: 13, color: '#94A3B8', marginBottom: 16, lineHeight: 18 },
   providerSelector: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   providerOption: {
     flex: 1,
@@ -666,23 +666,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.26)', backgroundColor: '#0C1424',
   },
-  providerOptionActive: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
-  providerOptionText: { color: '#475569', fontWeight: '700' },
-  providerOptionTextActive: { color: '#059669', fontWeight: '800' },
-  inputLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 6 },
+  providerOptionActive: { borderColor: '#00E0A4', backgroundColor: '#0E2421' },
+  providerOptionText: { color: '#94A3B8', fontWeight: '700' },
+  providerOptionTextActive: { color: '#34D399', fontWeight: '800' },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#0F172A',
+    color: '#F8FAFC',
     marginBottom: 20,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
   },
-  saveButton: { backgroundColor: '#059669', paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
+  saveButton: { backgroundColor: '#00A87E', paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
   saveButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
 });
