@@ -6608,7 +6608,7 @@ const handleOpenChat = () => {
                       }}
                     >
                       <Text style={styles.confirmRouteMiniBtnText}>{t('confirm', 'Confirmar')}</Text>
-                      <Ionicons name="arrow-forward" size={13} color="#0F172A" />
+                      <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
                     </TouchableOpacity>
                   )}
                 </View>
