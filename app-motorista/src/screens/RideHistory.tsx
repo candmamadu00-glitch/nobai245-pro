@@ -100,13 +100,13 @@ export function RideHistory() {
     switch(status) {
       case 'FINISHED': 
       case 'COMPLETED': 
-        return { text: t('status_completed', 'Concluída'), color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', icon: 'checkmark-circle' as const };
+        return { text: t('status_completed', 'Concluída'), color: '#34D399', bg: '#0E2421', border: 'rgba(0, 224, 164, 0.4)', icon: 'checkmark-circle' as const };
       case 'CANCELLED': 
-        return { text: t('status_cancelled', 'Cancelada'), color: '#DC2626', bg: '#FEF2F2', border: '#FECACA', icon: 'close-circle' as const };
+        return { text: t('status_cancelled', 'Cancelada'), color: '#F87171', bg: '#26141A', border: 'rgba(248, 113, 113, 0.4)', icon: 'close-circle' as const };
       case 'IN_PROGRESS':
-        return { text: t('status_in_progress', 'Em Andamento'), color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE', icon: 'car-sport' as const };
+        return { text: t('status_in_progress', 'Em Andamento'), color: '#38BDF8', bg: '#0C1A28', border: 'rgba(56, 189, 248, 0.4)', icon: 'car-sport' as const };
       default: 
-        return { text: status, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', icon: 'time' as const };
+        return { text: status, color: '#FACC15', bg: '#241D0F', border: 'rgba(250, 204, 21, 0.4)', icon: 'time' as const };
     }
   };
 
@@ -149,7 +149,7 @@ export function RideHistory() {
             </View>
             {rating && (
               <View style={styles.ratingBadge}>
-                <Ionicons name="star" size={13} color="#D97706" />
+                <Ionicons name="star" size={13} color="#FACC15" />
                 <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
               </View>
             )}
@@ -169,7 +169,7 @@ export function RideHistory() {
           <View style={styles.routeTimeline} />
           <View style={styles.routePoint}>
             <View style={styles.iconWrapperDest}>
-              <Ionicons name="location-sharp" size={11} color="#0F172A" />
+              <Ionicons name="location-sharp" size={11} color="#0B1220" />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.routeLabel}>{t('incoming_dest_caps', 'DESTINO')}</Text>
@@ -180,8 +180,8 @@ export function RideHistory() {
 
         <View style={styles.cardFooter}>
           <View style={styles.footerLeft}>
-            <View style={[styles.walletPill, isCancelled && { backgroundColor: '#F1F5F9' }]}>
-              <Ionicons name="cash-outline" size={15} color={isCancelled ? '#94A3B8' : '#059669'} />
+            <View style={[styles.walletPill, isCancelled && { backgroundColor: '#162238' }]}>
+              <Ionicons name="cash-outline" size={15} color={isCancelled ? '#94A3B8' : '#34D399'} />
             </View>
             <Text style={styles.priceLabel}>{t('net_gain_80', 'Ganho líquido (80%)')}</Text>
           </View>
@@ -195,7 +195,7 @@ export function RideHistory() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} activeOpacity={0.8}>
@@ -210,13 +210,13 @@ export function RideHistory() {
           style={styles.earningsShortcutBtn}
           activeOpacity={0.8}
         >
-          <Ionicons name="bar-chart" size={18} color="#EAB308" />
+          <Ionicons name="bar-chart" size={18} color="#FACC15" />
         </TouchableOpacity>
       </View>
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#059669" />
+          <ActivityIndicator size="large" color="#00E0A4" />
           <Text style={styles.loadingText}>{t('searching_rides', 'Buscando suas corridas...')}</Text>
         </View>
       ) : (
@@ -244,15 +244,15 @@ export function RideHistory() {
             ) : null
           }
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#059669" colors={['#059669']} />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#00E0A4" colors={['#00E0A4']} />
           }
           ListFooterComponent={
-            loadingMore ? <ActivityIndicator size="small" color="#059669" style={{ marginVertical: 20 }} /> : null
+            loadingMore ? <ActivityIndicator size="small" color="#00E0A4" style={{ marginVertical: 20 }} /> : null
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="car-sport" size={40} color="#EAB308" />
+                <Ionicons name="car-sport" size={40} color="#FACC15" />
               </View>
               <Text style={styles.emptyTitle}>{t('no_rides_yet', 'Nenhuma corrida ainda')}</Text>
               <Text style={styles.emptyText}>
@@ -263,7 +263,7 @@ export function RideHistory() {
                 onPress={() => navigation.goBack()}
                 activeOpacity={0.85}
               >
-                <Ionicons name="navigate" size={16} color="#0F172A" />
+                <Ionicons name="navigate" size={16} color="#0B1220" />
                 <Text style={styles.emptyCtaText}>{t('back_to_map', 'Voltar para o Mapa')}</Text>
               </TouchableOpacity>
             </View>
@@ -275,14 +275,14 @@ export function RideHistory() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
@@ -307,16 +307,16 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 17, fontWeight: '900', color: '#F8FAFC' },
   headerSub: { fontSize: 11, color: '#94A3B8', fontWeight: '600', marginTop: 1 },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { marginTop: 14, color: '#64748B', fontSize: 14, fontWeight: '600' },
+  loadingText: { marginTop: 14, color: '#94A3B8', fontSize: 14, fontWeight: '600' },
   summaryStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#111A2E',
     borderRadius: 20,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.18,
@@ -332,28 +332,28 @@ const styles = StyleSheet.create({
     width: 86,
     height: 86,
     borderRadius: 43,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#111A2E',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 2,
-    borderColor: '#EAB308',
+    borderColor: '#FACC15',
   },
-  emptyTitle: { fontSize: 19, fontWeight: '900', color: '#0F172A', marginBottom: 6 },
-  emptyText: { color: '#64748B', fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 22 },
+  emptyTitle: { fontSize: 19, fontWeight: '900', color: '#F8FAFC', marginBottom: 6 },
+  emptyText: { color: '#94A3B8', fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 22 },
   emptyCtaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#EAB308',
+    backgroundColor: '#FACC15',
     paddingHorizontal: 20,
     paddingVertical: 13,
     borderRadius: 14,
   },
-  emptyCtaText: { color: '#0F172A', fontSize: 14, fontWeight: '900' },
+  emptyCtaText: { color: '#0B1220', fontSize: 14, fontWeight: '900' },
   listContainer: { padding: 16, paddingBottom: 40 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 22,
     padding: 16,
     marginBottom: 14,
@@ -363,49 +363,49 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   dateContainer: { flexDirection: 'row', alignItems: 'center' },
-  dateText: { fontSize: 12.5, color: '#475569', fontWeight: '700', marginLeft: 6 },
+  dateText: { fontSize: 12.5, color: '#94A3B8', fontWeight: '700', marginLeft: 6 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
   statusBadgeText: { fontSize: 11.5, fontWeight: '800' },
   passengerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     padding: 11,
     borderRadius: 15,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.16)',
   },
-  passengerAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E2E8F0', borderWidth: 1.5, borderColor: '#EAB308' },
-  passengerAvatarPlaceholder: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
+  passengerAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#162238', borderWidth: 1.5, borderColor: '#FACC15' },
+  passengerAvatarPlaceholder: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#162238', alignItems: 'center', justifyContent: 'center' },
   passengerInfo: { marginLeft: 11, flex: 1 },
-  passengerName: { fontSize: 14.5, fontWeight: '800', color: '#0F172A', marginBottom: 1 },
-  passengerRole: { fontSize: 11.5, color: '#64748B', fontWeight: '600' },
-  ratingBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF3C7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: '#FDE68A' },
-  ratingText: { marginLeft: 4, fontSize: 12.5, fontWeight: '800', color: '#B45309' },
+  passengerName: { fontSize: 14.5, fontWeight: '800', color: '#F8FAFC', marginBottom: 1 },
+  passengerRole: { fontSize: 11.5, color: '#94A3B8', fontWeight: '600' },
+  ratingBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#241D0F', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.4)' },
+  ratingText: { marginLeft: 4, fontSize: 12.5, fontWeight: '800', color: '#FACC15' },
   routeBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderRadius: 16,
     padding: 12,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.16)',
   },
   routePoint: { flexDirection: 'row', alignItems: 'flex-start' },
-  iconWrapperOrigin: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#D1FAE5', justifyContent: 'center', alignItems: 'center', marginTop: 2 },
-  innerDotOrigin: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#059669' },
-  iconWrapperDest: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#EAB308', justifyContent: 'center', alignItems: 'center', marginTop: 2 },
-  routeTimeline: { width: 2, height: 14, backgroundColor: '#CBD5E1', marginLeft: 9, marginVertical: 3 },
+  iconWrapperOrigin: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#0E2421', justifyContent: 'center', alignItems: 'center', marginTop: 2 },
+  innerDotOrigin: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#00E0A4' },
+  iconWrapperDest: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FACC15', justifyContent: 'center', alignItems: 'center', marginTop: 2 },
+  routeTimeline: { width: 2, height: 14, backgroundColor: 'rgba(148, 163, 184, 0.35)', marginLeft: 9, marginVertical: 3 },
   routeLabel: { fontSize: 9.5, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5, marginBottom: 1 },
-  addressText: { fontSize: 13.5, color: '#1E293B', lineHeight: 19, fontWeight: '600' },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+  addressText: { fontSize: 13.5, color: '#E2E8F0', lineHeight: 19, fontWeight: '600' },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)' },
   footerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  walletPill: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
-  priceLabel: { fontSize: 13, color: '#475569', fontWeight: '700' },
-  priceValue: { fontSize: 18, fontWeight: '900', color: '#059669' },
+  walletPill: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0E2421', alignItems: 'center', justifyContent: 'center' },
+  priceLabel: { fontSize: 13, color: '#94A3B8', fontWeight: '700' },
+  priceValue: { fontSize: 18, fontWeight: '900', color: '#34D399' },
   priceValueCancelled: { color: '#94A3B8', textDecorationLine: 'line-through' }
 });

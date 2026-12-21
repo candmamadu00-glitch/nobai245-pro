@@ -144,7 +144,7 @@ export function ForgotPassword() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.primaryDark} translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
       
       <KeyboardAvoidingView 
         style={{ flex: 1 }} 
@@ -219,7 +219,7 @@ export function ForgotPassword() {
                   <TextInput
                     style={styles.inputFlex}
                     placeholder="Ex: 95 000 000"
-                    placeholderTextColor={theme.colors.textLight}
+                    placeholderTextColor="#94A3B8"
                     value={phone}
                     onChangeText={handlePhoneChange}
                     keyboardType="phone-pad"
@@ -238,7 +238,7 @@ export function ForgotPassword() {
                   disabled={loading || phone.length !== 9}
                   activeOpacity={0.85}
                 >
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>{t('send_sms_arrow', 'Enviar Código SMS ➔')}</Text>}
+                  {loading ? <ActivityIndicator color="#0B1220" /> : <Text style={styles.buttonText}>{t('send_sms_arrow', 'Enviar Código SMS ➔')}</Text>}
                 </TouchableOpacity>
               </>
             )}
@@ -250,11 +250,11 @@ export function ForgotPassword() {
               <>
                 <Text style={styles.label}>{t('sms_code_6_digits', 'Código SMS (6 dígitos)')}</Text>
                 <View style={[styles.inputContainer, styles.otpContainer]}>
-                  <Feather name="key" size={20} color={theme.colors.primaryDark} style={styles.inputIcon} />
+                  <Feather name="key" size={20} color="#FACC15" style={styles.inputIcon} />
                   <TextInput
                     style={[styles.inputFlex, styles.otpInput]}
                     placeholder="000000"
-                    placeholderTextColor={theme.colors.textLight}
+                    placeholderTextColor="#94A3B8"
                     value={code}
                     onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
                     keyboardType="number-pad"
@@ -282,7 +282,7 @@ export function ForgotPassword() {
                   disabled={timer > 0 || loading}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.resendText, timer > 0 && { color: theme.colors.textLight }]}>
+                  <Text style={[styles.resendText, timer > 0 && { color: '#64748B' }]}>
                     {timer > 0 ? `Reenviar SMS em ${timer}s` : 'Não recebeu? Reenviar código SMS'}
                   </Text>
                 </TouchableOpacity>
@@ -296,11 +296,11 @@ export function ForgotPassword() {
               <>
                 <Text style={styles.label}>{t('new_password', 'Nova Senha')}</Text>
                 <View style={styles.inputContainer}>
-                  <Feather name="lock" size={18} color={theme.colors.textSecondary} style={styles.inputIcon} />
+                  <Feather name="lock" size={18} color="#94A3B8" style={styles.inputIcon} />
                   <TextInput
                     style={styles.inputFlex}
                     placeholder={t('min_6_chars_ph', 'Mínimo 6 caracteres')}
-                    placeholderTextColor={theme.colors.textLight}
+                    placeholderTextColor="#94A3B8"
                     value={newPassword}
                     onChangeText={setNewPassword}
                     secureTextEntry={!showPassword}
@@ -311,18 +311,18 @@ export function ForgotPassword() {
                     autoFocus
                   />
                   <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton} activeOpacity={0.7}>
-                    <Feather name={showPassword ? 'eye' : 'eye-off'} size={18} color={theme.colors.textSecondary} />
+                    <Feather name={showPassword ? 'eye' : 'eye-off'} size={18} color="#94A3B8" />
                   </TouchableOpacity>
                 </View>
 
                 <Text style={styles.label}>{t('confirm_new_password', 'Confirmar Nova Senha')}</Text>
                 <View style={styles.inputContainer}>
-                  <Feather name="shield" size={18} color={theme.colors.textSecondary} style={styles.inputIcon} />
+                  <Feather name="shield" size={18} color="#94A3B8" style={styles.inputIcon} />
                   <TextInput
                     ref={confirmPasswordRef}
                     style={styles.inputFlex}
                     placeholder={t('repeat_new_password_ph', 'Repita a nova senha')}
-                    placeholderTextColor={theme.colors.textLight}
+                    placeholderTextColor="#94A3B8"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     secureTextEntry={!showConfirmPassword}
@@ -335,7 +335,7 @@ export function ForgotPassword() {
                     }}
                   />
                   <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)} style={styles.eyeButton} activeOpacity={0.7}>
-                    <Feather name={showConfirmPassword ? 'eye' : 'eye-off'} size={18} color={theme.colors.textSecondary} />
+                    <Feather name={showConfirmPassword ? 'eye' : 'eye-off'} size={18} color="#94A3B8" />
                   </TouchableOpacity>
                 </View>
 
@@ -345,7 +345,7 @@ export function ForgotPassword() {
                   disabled={loading || newPassword.length < 6 || newPassword !== confirmPassword}
                   activeOpacity={0.85}
                 >
-                  {loading ? <ActivityIndicator color="#0F2537" /> : <Text style={styles.buttonText}>{t('save_new_pass_party', 'Salvar Nova Senha 🎉')}</Text>}
+                  {loading ? <ActivityIndicator color="#0B1220" /> : <Text style={styles.buttonText}>{t('save_new_pass_party', 'Salvar Nova Senha 🎉')}</Text>}
                 </TouchableOpacity>
               </>
             )}
@@ -357,7 +357,7 @@ export function ForgotPassword() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.primaryDark },
+  container: { flex: 1, backgroundColor: '#060B14' },
   scrollContainer: {
     flexGrow: 1,
     paddingHorizontal: 20,
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   progressStepActive: {
-    backgroundColor: theme.colors.accentYellow,
+    backgroundColor: '#FACC15',
   },
   progressStepText: {
     fontSize: 11,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   progressStepTextActive: {
-    color: '#0F2537',
+    color: '#0B1220',
   },
   progressDivider: {
     flex: 1,
@@ -407,46 +407,46 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '900', color: '#FFF', marginBottom: 6 },
   subtitle: { fontSize: 13, color: '#94A3B8', lineHeight: 18 },
   formCard: {
-    backgroundColor: theme.colors.surfaceWhite,
+    backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)',
     padding: 20,
     borderRadius: theme.borderRadius.xl,
     ...theme.shadows.floating,
   },
-  label: { fontSize: 13, fontWeight: '700', color: theme.colors.textPrimary, marginBottom: 8 },
+  label: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', marginBottom: 8 },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderWidth: 1.5,
-    borderColor: theme.colors.border,
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: theme.borderRadius.md,
     marginBottom: 16,
     paddingHorizontal: 12,
     height: 52,
   },
   otpContainer: {
-    borderColor: theme.colors.primaryDark,
-    backgroundColor: '#F0F9FF',
+    borderColor: 'rgba(250, 204, 21, 0.55)',
+    backgroundColor: '#241D0F',
   },
   otpInput: {
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: 6,
-    color: theme.colors.primaryDark,
+    color: '#FACC15',
   },
   prefixBadge: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#162238',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     marginRight: 10,
   },
-  prefixText: { fontSize: 13, fontWeight: '800', color: theme.colors.textPrimary },
+  prefixText: { fontSize: 13, fontWeight: '800', color: '#F8FAFC' },
   inputIcon: { marginRight: 10 },
-  inputFlex: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.colors.textPrimary, height: '100%' },
+  inputFlex: { flex: 1, fontSize: 14, fontWeight: '600', color: '#F8FAFC', height: '100%' },
   eyeButton: { padding: 8 },
   button: {
-    backgroundColor: theme.colors.accentYellow,
+    backgroundColor: '#FACC15',
     height: 52,
     borderRadius: theme.borderRadius.md,
     justifyContent: 'center',
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: '#0F2537', fontSize: 14, fontWeight: '900', textTransform: 'uppercase' },
+  buttonText: { color: '#0B1220', fontSize: 14, fontWeight: '900', textTransform: 'uppercase' },
   resendContainer: { marginTop: 18, alignItems: 'center' },
-  resendText: { fontSize: 13, color: theme.colors.primaryBlue, fontWeight: '700' },
+  resendText: { fontSize: 13, color: '#38BDF8', fontWeight: '700' },
 });
