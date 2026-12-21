@@ -4085,12 +4085,17 @@ const handleOpenChat = () => {
 
                 {/* CARTÃO CONECTADO DE ORIGEM E DESTINO */}
                 <View style={{
-                  backgroundColor: 'rgba(30, 41, 59, 0.58)',
+                  backgroundColor: '#0F172A',
                   borderRadius: 18,
                   padding: 12,
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderColor: 'rgba(148, 163, 184, 0.22)',
                   marginBottom: 10,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.28,
+                  shadowRadius: 8,
+                  elevation: 5,
                 }}>
                   {/* EMBARQUE */}
                   <View style={{ marginBottom: 10 }}>
@@ -4245,7 +4250,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4267,7 +4272,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4288,7 +4293,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4310,7 +4315,7 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('MarketplaceHub')}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 18,
                         paddingVertical: 10,
                         paddingHorizontal: 6,
@@ -4338,7 +4343,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4367,7 +4372,7 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4385,7 +4390,7 @@ const handleOpenChat = () => {
                       onPress={() => setIsGuestModalVisible(true)}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4403,7 +4408,7 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('SafetyCenter')}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: '#162238',
                         borderRadius: 16,
                         paddingVertical: 9,
                         paddingHorizontal: 4,
@@ -4483,12 +4488,17 @@ const handleOpenChat = () => {
               <View style={{ width: '100%' }}>
                 {/* CARTÃO EXECUTIVO DE RESUMO DA CORRIDA */}
                 <View style={{
-                  backgroundColor: 'rgba(30, 41, 59, 0.85)',
+                  backgroundColor: '#162238',
                   borderRadius: 16,
                   padding: 12,
                   marginBottom: 12,
                   borderWidth: 1,
-                  borderColor: 'rgba(234, 179, 8, 0.35)',
+                  borderColor: 'rgba(234, 179, 8, 0.4)',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 3 },
+                  shadowOpacity: 0.24,
+                  shadowRadius: 6,
+                  elevation: 4,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -4709,7 +4719,7 @@ const handleOpenChat = () => {
                 )}
 
                 {/* 🔐 SEGURANÇA POR PIN (PADRÃO ATIVO — PASSAGEIRO PODE DESATIVAR) */}
-                <View style={{ marginTop: 10, backgroundColor: 'rgba(15, 23, 42, 0.72)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.25)' }}>
+                <View style={{ marginTop: 10, backgroundColor: '#0F172A', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Ionicons name="shield-checkmark" size={14} color="#EAB308" />
@@ -4731,7 +4741,7 @@ const handleOpenChat = () => {
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        backgroundColor: requireStartPin ? 'rgba(16, 185, 129, 0.16)' : 'rgba(30, 41, 59, 0.85)',
+                        backgroundColor: requireStartPin ? '#062C24' : '#162238',
                         borderWidth: 1,
                         borderColor: requireStartPin ? '#10B981' : 'rgba(148, 163, 184, 0.3)',
                         borderRadius: 10,
@@ -4759,7 +4769,7 @@ const handleOpenChat = () => {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          backgroundColor: requireFinishPin ? 'rgba(234, 179, 8, 0.16)' : 'rgba(30, 41, 59, 0.85)',
+                          backgroundColor: requireFinishPin ? '#2C2308' : '#162238',
                           borderWidth: 1,
                           borderColor: requireFinishPin ? '#EAB308' : 'rgba(148, 163, 184, 0.3)',
                           borderRadius: 10,
@@ -5363,9 +5373,9 @@ const handleOpenChat = () => {
                     width: 58,
                     height: 52,
                     borderRadius: 14,
-                    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+                    backgroundColor: '#0F172A',
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.08)',
+                    borderColor: 'rgba(148, 163, 184, 0.24)',
                     justifyContent: 'center',
                     alignItems: 'center',
                   }}>
@@ -5380,7 +5390,7 @@ const handleOpenChat = () => {
                 {/* BOTÕES DE AÇÃO RÁPIDA */}
                 <View style={styles.actionRowGrid}>
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(239, 68, 68, 0.35)', backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(248, 113, 113, 0.45)', backgroundColor: '#26141A', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
                     onPress={handleSosPress}
                     activeOpacity={0.8}
                   >
@@ -5389,7 +5399,7 @@ const handleOpenChat = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(234, 179, 8, 0.35)', backgroundColor: 'rgba(234, 179, 8, 0.1)' }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(234, 179, 8, 0.42)', backgroundColor: '#162238', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
                     onPress={handleCallDriver}
                     activeOpacity={0.8}
                   >
@@ -5398,7 +5408,7 @@ const handleOpenChat = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(59, 130, 246, 0.35)', backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(96, 165, 250, 0.42)', backgroundColor: '#162238', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
                     onPress={handleShareTrip}
                     activeOpacity={0.8}
                   >
@@ -5440,7 +5450,7 @@ const handleOpenChat = () => {
                 <View style={[
                   styles.routeTimelineContainer,
                   {
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    backgroundColor: '#162238',
                     borderRadius: 18,
                     padding: 13,
                     borderWidth: 1,
@@ -5549,7 +5559,7 @@ const handleOpenChat = () => {
         transparent={true}
         onRequestClose={() => setBookingStep('ADDRESS')}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.88)' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#070C17' }}>
           <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
           <View style={{
@@ -5558,12 +5568,12 @@ const handleOpenChat = () => {
             paddingBottom: 14,
             borderBottomWidth: 1,
             borderBottomColor: 'rgba(255,255,255,0.1)',
-            backgroundColor: 'rgba(15, 23, 42, 0.96)'
+            backgroundColor: '#0B1220'
           }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <TouchableOpacity
                 onPress={() => setBookingStep('ADDRESS')}
-                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(15, 23, 42, 0.52)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#1E293B', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.3)', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}
               >
                 <Ionicons name="arrow-back" size={20} color="#EAB308" />
               </TouchableOpacity>
@@ -5592,7 +5602,7 @@ const handleOpenChat = () => {
             {/* CARTÃO RESUMO DO TRAJETO */}
             <View style={{
               marginTop: 12,
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              backgroundColor: '#162238',
               borderRadius: 14,
               padding: 10,
               borderWidth: 1,
@@ -5799,7 +5809,7 @@ const handleOpenChat = () => {
       >
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.72)', justifyContent: 'flex-end' }}>
           <View style={{
-            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+            backgroundColor: '#0B1220',
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
             paddingHorizontal: 18,
@@ -5838,7 +5848,7 @@ const handleOpenChat = () => {
             <View style={{
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              backgroundColor: '#162238',
               borderRadius: 14,
               borderWidth: 1,
               borderColor: 'rgba(234, 179, 8, 0.35)',
@@ -5907,7 +5917,7 @@ const handleOpenChat = () => {
               placeholder="Ex: Perto da Padaria Central, portão verde nº 12"
               placeholderTextColor="#64748B"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: '#162238',
                 borderRadius: 14,
                 borderWidth: 1,
                 borderColor: 'rgba(255,255,255,0.14)',
@@ -7109,7 +7119,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    backgroundColor: '#0B1220',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.34,
@@ -7336,7 +7346,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    backgroundColor: '#0B1220',
     borderRadius: 16,
     padding: 12,
     flexDirection: 'row',
@@ -7413,7 +7423,7 @@ const styles = StyleSheet.create({
   mainSearchInput: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#162238',
     paddingHorizontal: 16,
     paddingVertical: 15,
     borderRadius: 20,
@@ -7669,7 +7679,7 @@ const styles = StyleSheet.create({
   driverCardCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#162238',
     padding: 15,
     borderRadius: 22,
     borderWidth: 1.5,
@@ -7714,7 +7724,7 @@ const styles = StyleSheet.create({
   },
   actionBtnSecondary: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#162238',
     paddingVertical: 13,
     borderRadius: 16,
     alignItems: 'center',
