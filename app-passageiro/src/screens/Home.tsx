@@ -6589,7 +6589,7 @@ const handleOpenChat = () => {
                       <Text
                         style={[
                           styles.addStopPillText,
-                          { color: showReferenceFields ? '#92400E' : '#334155' },
+                          { color: showReferenceFields ? '#FACC15' : '#E2E8F0' },
                         ]}
                       >
                         {showReferenceFields ? 'Ocultar ref.' : '+ Referência'}
