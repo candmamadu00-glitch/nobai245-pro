@@ -4126,7 +4126,7 @@ const handleOpenChat = () => {
                     </View>
 
                     <TouchableOpacity
-                      style={[styles.mainSearchInput, { backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: 'rgba(234, 179, 8, 0.35)' }]}
+                      style={[styles.mainSearchInput, { backgroundColor: '#162238', borderColor: 'rgba(234, 179, 8, 0.42)' }]}
                       activeOpacity={0.8}
                       onPress={() => openSearchModal('pickup')}
                     >
@@ -4160,7 +4160,7 @@ const handleOpenChat = () => {
                   {showExtraStop && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
                       <TouchableOpacity
-                        style={[styles.mainSearchInput, { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: '#3B82F6', marginBottom: 0 }]}
+                        style={[styles.mainSearchInput, { flex: 1, backgroundColor: '#162238', borderColor: 'rgba(56, 189, 248, 0.5)', marginBottom: 0 }]}
                         activeOpacity={0.8}
                         onPress={() => openSearchModal('extraStop')}
                       >
@@ -4699,7 +4699,7 @@ const handleOpenChat = () => {
 
                 {/* CAMPO DE TELEFONE PARA COBRANÇA MOBILE MONEY */}
                 {(paymentMethod === 'ORANGE_MONEY' || paymentMethod === 'MTN_MOMO') && (
-                  <View style={{ marginTop: 10, backgroundColor: 'rgba(15, 23, 42, 0.75)', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                  <View style={{ marginTop: 10, backgroundColor: '#0F172A', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)' }}>
                     <Text style={styles.inputLabel}>
                       Número {paymentMethod === 'ORANGE_MONEY' ? 'Orange Money (95...)' : 'Telecel / MTN (96 ou 97...)'}:
                     </Text>
