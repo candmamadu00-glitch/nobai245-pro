@@ -2723,7 +2723,7 @@ export function MerchantPortal() {
       {activeStore.closedBySchedule && !activeStore.isTemporarilyPaused && !activeStore.deletionRequest && (
         <View style={[styles.alertStrip, { backgroundColor: '#171C36', borderColor: 'rgba(129, 140, 248, 0.45)' }]}>
           <Ionicons name="moon-outline" size={18} color="#A5B4FC" />
-          <Text style={[styles.alertStripText, { color: '#312E81' }]}>
+          <Text style={[styles.alertStripText, { color: '#C7D2FE' }]}>
             Fora do horário automático ({activeStore.todayHoursLabel}). {activeStore.nextOpenLabel || ''}
           </Text>
           <TouchableOpacity onPress={() => setTab('PROFILE')}>
