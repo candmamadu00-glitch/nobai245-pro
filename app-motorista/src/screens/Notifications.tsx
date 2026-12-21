@@ -20,9 +20,9 @@ import { api } from '../services/api';
 import { NOTIFICATIONS_UPDATED_EVENT, NOTIFICATIONS_INCOMING_EVENT } from '../components/NotificationBellButton';
 
 const API_BASE = '/drivers/notifications';
-const HEADER_BG = '#0F2537';
-const ACCENT = '#059669';
-const ACCENT_TEXT = '#FFFFFF';
+const HEADER_BG = '#0C1424';
+const ACCENT = '#00E0A4';
+const ACCENT_TEXT = '#0B1220';
 const ROLE_LABEL = 'Motorista';
 
 export interface NotificationItem {
@@ -49,44 +49,44 @@ const CATEGORY_MAP: Record<string, CategoryStyle> = {
   OPERACAO: {
     label: 'Operação',
     icon: 'navigate-circle',
-    color: '#2563EB',
-    bg: '#EFF6FF',
-    border: '#BFDBFE',
+    color: '#38BDF8',
+    bg: '#0C1A28',
+    border: 'rgba(56, 189, 248, 0.35)',
   },
   INCENTIVO: {
     label: 'Incentivo',
     icon: 'gift',
-    color: '#059669',
-    bg: '#ECFDF5',
-    border: '#A7F3D0',
+    color: '#34D399',
+    bg: '#0E2421',
+    border: 'rgba(0, 224, 164, 0.35)',
   },
   FINANCEIRO: {
     label: 'Financeiro',
     icon: 'wallet',
-    color: '#D97706',
-    bg: '#FFFBEB',
-    border: '#FDE68A',
+    color: '#FACC15',
+    bg: '#241D0F',
+    border: 'rgba(250, 204, 21, 0.35)',
   },
   PROMOCAO: {
     label: 'Promoção',
     icon: 'pricetag',
-    color: '#7C3AED',
-    bg: '#F5F3FF',
-    border: '#DDD6FE',
+    color: '#A78BFA',
+    bg: '#1E1535',
+    border: 'rgba(167, 139, 250, 0.35)',
   },
   ATUALIZACAO: {
     label: 'Novidade',
     icon: 'sparkles',
-    color: '#0284C7',
-    bg: '#F0F9FF',
-    border: '#BAE6FD',
+    color: '#7DD3FC',
+    bg: '#0C1A28',
+    border: 'rgba(125, 211, 252, 0.35)',
   },
   AVISO: {
     label: 'Comunicado',
     icon: 'megaphone',
-    color: '#0F2537',
-    bg: '#F1F5F9',
-    border: '#CBD5E1',
+    color: '#CBD5E1',
+    bg: '#162238',
+    border: 'rgba(148, 163, 184, 0.3)',
   },
 };
 
@@ -363,9 +363,9 @@ export function Notifications({ navigation, route }: any) {
 
       {errorMsg && (
         <TouchableOpacity onPress={() => fetchNotifications(true)} style={styles.errorBanner} activeOpacity={0.85}>
-          <Ionicons name="alert-circle-outline" size={18} color="#B91C1C" />
+          <Ionicons name="alert-circle-outline" size={18} color="#F87171" />
           <Text style={styles.errorText}>{errorMsg}</Text>
-          <Ionicons name="refresh" size={16} color="#B91C1C" />
+          <Ionicons name="refresh" size={16} color="#F87171" />
         </TouchableOpacity>
       )}
 
@@ -395,7 +395,7 @@ export function Notifications({ navigation, route }: any) {
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="notifications-off-outline" size={34} color="#64748B" />
+                <Ionicons name="notifications-off-outline" size={34} color="#94A3B8" />
               </View>
               <Text style={styles.emptyTitle}>
                 {filter === 'unread' ? 'Nenhuma mensagem pendente' : 'Sua caixa está vazia'}
@@ -441,7 +441,7 @@ export function Notifications({ navigation, route }: any) {
               </View>
 
               <TouchableOpacity onPress={() => setSelected(null)} style={styles.modalCloseBtn} activeOpacity={0.8}>
-                <Ionicons name="close" size={20} color="#475569" />
+                <Ionicons name="close" size={20} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
 
@@ -450,7 +450,7 @@ export function Notifications({ navigation, route }: any) {
               <Text style={styles.modalBody}>{selected?.body}</Text>
 
               <View style={styles.officialStamp}>
-                <Ionicons name="shield-checkmark" size={16} color="#059669" />
+                <Ionicons name="shield-checkmark" size={16} color="#34D399" />
                 <Text style={styles.officialStampText}>Comunicado oficial • Equipe Nô Bai 245</Text>
               </View>
             </ScrollView>
@@ -468,10 +468,10 @@ export function Notifications({ navigation, route }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#060B14',
   },
   header: {
-    backgroundColor: HEADER_BG,
+    backgroundColor: HEADER_BG, borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.16)',
     paddingHorizontal: 16,
     paddingBottom: 16,
     borderBottomLeftRadius: 24,
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabBtnActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.5)',
   },
   tabText: {
     color: '#CBD5E1',
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tabTextActive: {
-    color: '#0F172A',
+    color: '#34D399',
   },
   errorBanner: {
     marginHorizontal: 16,
@@ -555,16 +555,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#26141A',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: 'rgba(248, 113, 113, 0.4)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   errorText: {
     flex: 1,
-    color: '#991B1B',
+    color: '#FCA5A5',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   loadingText: {
-    color: '#64748B',
+    color: '#94A3B8',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -588,11 +588,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
   cardUnread: {
     borderColor: ACCENT,
     borderWidth: 1.4,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0E2421',
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -652,11 +652,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#334155',
+    color: '#CBD5E1',
     lineHeight: 20,
   },
   cardTitleUnread: {
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontWeight: '800',
   },
   unreadDot: {
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     fontSize: 13,
-    color: '#64748B',
+    color: '#94A3B8',
     lineHeight: 19,
     marginTop: 4,
   },
@@ -676,13 +676,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: 'rgba(148, 163, 184, 0.14)',
     marginTop: 10,
     paddingTop: 8,
   },
   readHint: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: '#94A3B8',
     fontWeight: '600',
   },
   emptyBox: {
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
@@ -701,12 +701,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#F8FAFC',
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: '#94A3B8',
     textAlign: 'center',
     lineHeight: 20,
     marginTop: 6,
@@ -716,20 +716,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: HEADER_BG,
+    backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.45)',
   },
   emptyActionText: {
-    color: '#FFFFFF',
+    color: '#34D399',
     fontSize: 13,
     fontWeight: '700',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    backgroundColor: 'rgba(6, 11, 20, 0.78)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 20,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 4.5,
     borderRadius: 99,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: 'rgba(148, 163, 184, 0.4)',
     alignSelf: 'center',
     marginBottom: 14,
   },
@@ -764,14 +764,14 @@ const styles = StyleSheet.create({
   },
   modalDateText: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: '#94A3B8',
     fontWeight: '600',
   },
   modalCloseBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -781,13 +781,13 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#F8FAFC',
     lineHeight: 27,
     letterSpacing: -0.3,
   },
   modalBody: {
     fontSize: 15,
-    color: '#334155',
+    color: '#CBD5E1',
     lineHeight: 24,
     marginTop: 12,
   },
@@ -799,14 +799,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0E2421',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: 'rgba(0, 224, 164, 0.4)',
   },
   officialStampText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#6EE7B7',
   },
   modalConfirmBtn: {
     backgroundColor: ACCENT,

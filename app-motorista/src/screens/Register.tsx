@@ -503,15 +503,15 @@ export function Register() {
                 <Text style={styles.inputLabel}>{t('attach_clear_docs', 'Anexar Documentos Claros')}</Text>
                 <View style={styles.photoGrid}>
                   <TouchableOpacity style={[styles.photoBox, selfie && styles.photoBoxSuccess]} onPress={() => pickImage(setSelfie, 'Selfie', setSelfieBase64)}>
-                    {selfie ? <Image source={{ uri: selfie }} style={styles.previewImg} /> : <><Ionicons name="camera-outline" size={24} color={theme.colors.primaryDark} /><Text style={styles.photoBoxText}>Selfie</Text></>}
+                    {selfie ? <Image source={{ uri: selfie }} style={styles.previewImg} /> : <><Ionicons name="camera-outline" size={24} color="#CBD5E1" /><Text style={styles.photoBoxText}>Selfie</Text></>}
                   </TouchableOpacity>
                   
                   <TouchableOpacity style={[styles.photoBox, licenseFront && styles.photoBoxSuccess]} onPress={() => pickImage(setLicenseFront, 'Frente da Carta', setLicenseFrontBase64)}>
-                    {licenseFront ? <Image source={{ uri: licenseFront }} style={styles.previewImg} /> : <><Ionicons name="card-outline" size={24} color={theme.colors.primaryDark} /><Text style={styles.photoBoxText}>Carta (Frente)</Text></>}
+                    {licenseFront ? <Image source={{ uri: licenseFront }} style={styles.previewImg} /> : <><Ionicons name="card-outline" size={24} color="#CBD5E1" /><Text style={styles.photoBoxText}>Carta (Frente)</Text></>}
                   </TouchableOpacity>
 
                   <TouchableOpacity style={[styles.photoBox, licenseBack && styles.photoBoxSuccess]} onPress={() => pickImage(setLicenseBack, 'Verso da Carta', setLicenseBackBase64)}>
-                    {licenseBack ? <Image source={{ uri: licenseBack }} style={styles.previewImg} /> : <><Ionicons name="document-text-outline" size={24} color={theme.colors.primaryDark} /><Text style={styles.photoBoxText}>Carta (Verso)</Text></>}
+                    {licenseBack ? <Image source={{ uri: licenseBack }} style={styles.previewImg} /> : <><Ionicons name="document-text-outline" size={24} color="#CBD5E1" /><Text style={styles.photoBoxText}>Carta (Verso)</Text></>}
                   </TouchableOpacity>
                 </View>
 
