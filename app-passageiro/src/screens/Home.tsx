@@ -5070,12 +5070,17 @@ const handleOpenChat = () => {
                 <View style={{
                   width: '100%',
                   marginTop: 14,
-                  backgroundColor: 'rgba(30, 41, 59, 0.78)',
+                  backgroundColor: '#162238',
                   borderRadius: 14,
                   padding: 12,
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.1)',
+                  borderColor: 'rgba(148, 163, 184, 0.24)',
                   gap: 6,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 3 },
+                  shadowOpacity: 0.26,
+                  shadowRadius: 6,
+                  elevation: 4,
                 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>{t('destination_label', 'Destino')}</Text>
@@ -5116,12 +5121,17 @@ const handleOpenChat = () => {
                   ];
                   return (
                     <View style={{
-                      backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                      backgroundColor: '#0F172A',
                       borderRadius: 16,
                       paddingHorizontal: 12,
                       paddingVertical: 10,
                       borderWidth: 1,
-                      borderColor: 'rgba(255, 255, 255, 0.1)',
+                      borderColor: 'rgba(148, 163, 184, 0.22)',
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.24,
+                      shadowRadius: 5,
+                      elevation: 3,
                     }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {steps.map((step, idx) => {
@@ -5185,11 +5195,16 @@ const handleOpenChat = () => {
                   style={[
                     styles.activeRideHeader,
                     {
-                      backgroundColor: 'rgba(30, 41, 59, 0.78)',
+                      backgroundColor: '#162238',
                       padding: 12,
                       borderRadius: 18,
                       borderWidth: 1,
-                      borderColor: rideStatus === 'arrived' ? 'rgba(16, 185, 129, 0.5)' : 'rgba(234, 179, 8, 0.35)',
+                      borderColor: rideStatus === 'arrived' ? 'rgba(16, 185, 129, 0.55)' : 'rgba(234, 179, 8, 0.38)',
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.28,
+                      shadowRadius: 8,
+                      elevation: 4,
                     }
                   ]}
                   {...panResponder.panHandlers}
@@ -5232,14 +5247,14 @@ const handleOpenChat = () => {
                       <View style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                        backgroundColor: '#0B1220',
                         paddingHorizontal: 8,
                         paddingVertical: 3,
                         borderRadius: 8,
                         marginTop: 6,
                         alignSelf: 'flex-start',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderColor: 'rgba(148, 163, 184, 0.24)',
                         gap: 4,
                       }}>
                         <Ionicons name="navigate" size={11} color="#EAB308" />
@@ -5273,11 +5288,16 @@ const handleOpenChat = () => {
                 <View style={[
                   styles.driverCardCompact,
                   {
-                    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+                    backgroundColor: '#162238',
                     padding: 14,
                     borderRadius: 18,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.14)',
+                    borderColor: 'rgba(148, 163, 184, 0.26)',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 8,
+                    elevation: 5,
                   }
                 ]}>
                   <TouchableOpacity
@@ -7168,12 +7188,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   langHeaderBtn: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: '#162238',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   langHeaderBtnText: {
     color: '#EAB308',
@@ -7184,11 +7204,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: '#162238',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   radarWaveCircle: {
     position: 'absolute',
@@ -7203,7 +7223,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: '#0B1220',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -7243,7 +7263,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: '#0B1220',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
