@@ -209,8 +209,8 @@ export function Register() {
   if (isOtpStep) {
     return (
       <View style={styles.otpContainer}>
-        <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
-        <Ionicons name="chatbubble-ellipses-outline" size={64} color="#EAB308" style={{ marginBottom: 24 }} />
+        <StatusBar barStyle="light-content" backgroundColor="#060B14" />
+        <Ionicons name="chatbubble-ellipses-outline" size={64} color="#FACC15" style={{ marginBottom: 24 }} />
         <Text style={styles.title}>{t('verify_number_title', 'Verifique seu Número')}</Text>
         <Text style={styles.subtitle}>
           {t('otp_sent_sub', 'Enviamos um código SMS de 4 dígitos para')} +245 {phone}
@@ -234,7 +234,7 @@ export function Register() {
           activeOpacity={0.8}
         >
           {loading ? (
-            <ActivityIndicator color="#1A202C" />
+            <ActivityIndicator color="#0B1220" />
           ) : (
             <Text style={styles.buttonText}>{t('confirm_code_btn', 'Confirmar Código')}</Text>
           )}
@@ -246,7 +246,7 @@ export function Register() {
           disabled={resendLoading || resendCooldown > 0}
         >
           {resendLoading ? (
-            <ActivityIndicator color="#EAB308" size="small" />
+            <ActivityIndicator color="#FACC15" size="small" />
           ) : (
             <Text style={styles.resendText}>{resendCooldown > 0 ? `Aguarde ${resendCooldown}s para reenviar SMS` : 'Reenviar código por SMS'}</Text>
           )}
@@ -264,7 +264,7 @@ export function Register() {
       style={styles.keyboardView} 
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" />
       <ScrollView 
         contentContainerStyle={styles.scrollContainer}
         keyboardShouldPersistTaps="handled"
@@ -274,7 +274,7 @@ export function Register() {
           style={styles.backButton} 
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color="#0F172A" />
+          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
 
         <View style={styles.header}>
@@ -291,7 +291,7 @@ export function Register() {
         <View style={styles.card}>
           <Text style={styles.inputLabel}>{t('full_name', 'Nome Completo')}</Text>
           <View style={styles.inputContainer}>
-            <Ionicons name="person-outline" size={20} color="#64748B" style={styles.inputIcon} />
+            <Ionicons name="person-outline" size={20} color="#94A3B8" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder={t('full_name_placeholder', 'Seu nome e sobrenome')}
@@ -305,7 +305,7 @@ export function Register() {
 
           <Text style={styles.inputLabel}>{t('phone_number_label', 'Número de Telefone')}</Text>
           <View style={styles.inputContainer}>
-            <Ionicons name="call-outline" size={20} color="#64748B" style={styles.inputIcon} />
+            <Ionicons name="call-outline" size={20} color="#94A3B8" style={styles.inputIcon} />
             <Text style={styles.prefixText}>+245</Text>
             <TextInput
               style={styles.input}
@@ -322,7 +322,7 @@ export function Register() {
             <>
               <Text style={styles.inputLabel}>{t('secure_password_label', 'Senha Segura')}</Text>
               <View style={styles.inputContainer}>
-                <Ionicons name="lock-closed-outline" size={20} color="#64748B" style={styles.inputIcon} />
+                <Ionicons name="lock-closed-outline" size={20} color="#94A3B8" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder={t('min_password_placeholder', 'Mínimo 6 caracteres')}
@@ -333,7 +333,7 @@ export function Register() {
                   autoCapitalize="none"
                 />
                 <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeIcon}>
-                  <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#64748B" />
+                  <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#94A3B8" />
                 </TouchableOpacity>
               </View>
             </>
@@ -348,7 +348,7 @@ export function Register() {
               <Ionicons 
                 name={acceptedTerms ? "checkbox" : "square-outline"} 
                 size={22} 
-                color={acceptedTerms ? "#EAB308" : "#94A3B8"} 
+                color={acceptedTerms ? "#FACC15" : "#64748B"} 
               />
             </TouchableOpacity>
             <Text style={styles.termsText}>
@@ -366,7 +366,7 @@ export function Register() {
             activeOpacity={0.8}
           >
             {loading ? (
-              <ActivityIndicator color="#1A202C" />
+              <ActivityIndicator color="#0B1220" />
             ) : (
               <Text style={styles.buttonText}>
                 {isGoogleFlow ? 'Concluir e Enviar OTP' : t('register_passenger_btn', 'Cadastrar Passageiro')}
@@ -396,31 +396,31 @@ export function Register() {
 }
 
 const styles = StyleSheet.create({
-  keyboardView: { flex: 1, backgroundColor: '#F8FAFC' },
+  keyboardView: { flex: 1, backgroundColor: '#060B14' },
   scrollContainer: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 50, paddingBottom: 40 },
-  backButton: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 20 },
+  backButton: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', marginBottom: 20 },
   header: { marginBottom: 24 },
-  title: { fontSize: 28, fontWeight: '800', color: '#0F172A', letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, color: '#64748B', marginTop: 6, lineHeight: 20 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, borderWidth: 1, borderColor: '#F1F5F9', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.04, shadowRadius: 16, elevation: 3 },
-  inputLabel: { fontSize: 13, fontWeight: '600', color: '#475569', marginBottom: 8 },
-  inputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, paddingHorizontal: 14, marginBottom: 18, height: 52 },
+  title: { fontSize: 28, fontWeight: '800', color: '#F8FAFC', letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, color: '#94A3B8', marginTop: 6, lineHeight: 20 },
+  card: { backgroundColor: '#111A2E', borderRadius: 24, padding: 24, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.04, shadowRadius: 16, elevation: 3 },
+  inputLabel: { fontSize: 13, fontWeight: '600', color: '#CBD5E1', marginBottom: 8 },
+  inputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0C1424', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: 14, paddingHorizontal: 14, marginBottom: 18, height: 52 },
   inputIcon: { marginRight: 10 },
-  prefixText: { fontSize: 15, color: '#0F172A', fontWeight: '600', marginRight: 8 },
-  input: { flex: 1, fontSize: 15, color: '#0F172A', fontWeight: '500' },
+  prefixText: { fontSize: 15, color: '#F8FAFC', fontWeight: '600', marginRight: 8 },
+  input: { flex: 1, fontSize: 15, color: '#F8FAFC', fontWeight: '500' },
   eyeIcon: { padding: 4 },
   termsContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, marginTop: 4 },
   checkbox: { marginRight: 8 },
-  termsText: { flex: 1, fontSize: 13, color: '#475569', lineHeight: 18 },
-  termsLink: { color: '#0F172A', fontWeight: '700', textDecorationLine: 'underline' },
-  button: { backgroundColor: '#EAB308', height: 52, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginTop: 6, shadowColor: '#EAB308', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
+  termsText: { flex: 1, fontSize: 13, color: '#94A3B8', lineHeight: 18 },
+  termsLink: { color: '#FACC15', fontWeight: '700', textDecorationLine: 'underline' },
+  button: { backgroundColor: '#FACC15', height: 52, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginTop: 6, shadowColor: '#FACC15', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: '#1A202C', fontSize: 16, fontWeight: '700' },
+  buttonText: { color: '#0B1220', fontSize: 16, fontWeight: '700' },
   resendButton: { marginTop: 16, padding: 8, alignItems: 'center' },
-  resendText: { color: '#EAB308', fontWeight: '700', fontSize: 14 },
+  resendText: { color: '#FACC15', fontWeight: '700', fontSize: 14 },
   linkButton: { marginTop: 20, alignItems: 'center' },
-  linkText: { color: '#64748B', fontSize: 14 },
-  linkTextBold: { color: '#0F172A', fontWeight: '700' },
-  otpContainer: { flex: 1, backgroundColor: '#F8FAFC', justifyContent: 'center', padding: 24, alignItems: 'center' },
-  otpInput: { backgroundColor: '#FFF', borderWidth: 2, borderColor: '#EAB308', borderRadius: 16, fontSize: 32, letterSpacing: 12, textAlign: 'center', padding: 16, width: '100%', marginBottom: 24, color: '#0F172A', fontWeight: 'bold' },
+  linkText: { color: '#94A3B8', fontSize: 14 },
+  linkTextBold: { color: '#FACC15', fontWeight: '700' },
+  otpContainer: { flex: 1, backgroundColor: '#060B14', justifyContent: 'center', padding: 24, alignItems: 'center' },
+  otpInput: { backgroundColor: '#241D0F', borderWidth: 2, borderColor: 'rgba(250, 204, 21, 0.55)', borderRadius: 16, fontSize: 32, letterSpacing: 12, textAlign: 'center', padding: 16, width: '100%', marginBottom: 24, color: '#FACC15', fontWeight: 'bold' },
 });

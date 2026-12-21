@@ -273,7 +273,7 @@ export function EmergencyContacts() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
       {/* HEADER */}
       <View style={[styles.header, { paddingTop: dynamicTopPadding }]}>
@@ -283,7 +283,7 @@ export function EmergencyContacts() {
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={24} color="#0F172A" />
+          <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('emergency_contacts', 'Contatos de Emergência')}</Text>
         <TouchableOpacity
@@ -292,13 +292,13 @@ export function EmergencyContacts() {
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           activeOpacity={0.7}
         >
-          <Ionicons name="add-circle" size={28} color="#EAB308" />
+          <Ionicons name="add-circle" size={28} color="#FACC15" />
         </TouchableOpacity>
       </View>
 
       {loading && contacts.length === 0 ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#EAB308" />
+          <ActivityIndicator size="large" color="#FACC15" />
         </View>
       ) : (
         <FlatList
@@ -309,7 +309,7 @@ export function EmergencyContacts() {
           ListHeaderComponent={
             <View style={styles.bannerContainer}>
               <View style={styles.iconBadge}>
-                <Ionicons name="shield-checkmark" size={32} color="#10B981" />
+                <Ionicons name="shield-checkmark" size={32} color="#34D399" />
               </View>
               <Text style={styles.title}>{t('safety_network', 'Rede de Segurança Blindada')}</Text>
               <Text style={styles.subtitle}>{t('safety_network_desc', 'Envie sua localização GPS em tempo real e dados da viagem via WhatsApp ou SMS com um toque.')}</Text>
@@ -358,7 +358,7 @@ export function EmergencyContacts() {
             <View style={styles.contactCard}>
               <View style={styles.contactTopRow}>
                 <View style={styles.avatarCircle}>
-                  <Ionicons name="person" size={20} color="#0F172A" />
+                  <Ionicons name="person" size={20} color="#FACC15" />
                 </View>
                 <View style={styles.contactInfo}>
                   <Text style={styles.contactName} numberOfLines={1}>{item.name}</Text>
@@ -375,7 +375,7 @@ export function EmergencyContacts() {
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="trash-outline" size={20} color="#EF4444" />
+                  <Ionicons name="trash-outline" size={20} color="#F87171" />
                 </TouchableOpacity>
               </View>
 
@@ -396,7 +396,7 @@ export function EmergencyContacts() {
                   disabled={sharingLocation}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="chatbubble-ellipses" size={15} color="#0F172A" />
+                  <Ionicons name="chatbubble-ellipses" size={15} color="#E2E8F0" />
                   <Text style={styles.smsActionText}>SMS</Text>
                 </TouchableOpacity>
 
@@ -405,7 +405,7 @@ export function EmergencyContacts() {
                   onPress={() => Linking.openURL(`tel:${item.phone}`).catch(() => {})}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="call" size={15} color="#0F172A" />
+                  <Ionicons name="call" size={15} color="#FACC15" />
                   <Text style={styles.smsActionText}>{t('call', 'Ligar')}</Text>
                 </TouchableOpacity>
               </View>
@@ -438,7 +438,7 @@ export function EmergencyContacts() {
                   disabled={isSaving}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="close" size={24} color="#64748B" />
+                  <Ionicons name="close" size={24} color="#CBD5E1" />
                 </TouchableOpacity>
               </View>
 
@@ -479,7 +479,7 @@ export function EmergencyContacts() {
                 disabled={isSaving}
                 activeOpacity={0.85}
               >
-                {isSaving ? <ActivityIndicator color="#0F172A" /> : <Text style={styles.stunningButtonText}>{t('save_contact', 'Salvar Contato')}</Text>}
+                {isSaving ? <ActivityIndicator color="#0B1220" /> : <Text style={styles.stunningButtonText}>{t('save_contact', 'Salvar Contato')}</Text>}
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -490,28 +490,28 @@ export function EmergencyContacts() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingBottom: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0'
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)'
   },
   iconButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8FAFC' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listContent: { paddingHorizontal: 20 },
   bannerContainer: { alignItems: 'center', marginVertical: 20 },
-  iconBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#D1FAE5', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-  subtitle: { fontSize: 14, color: '#64748B', textAlign: 'center', marginTop: 6, lineHeight: 20, paddingHorizontal: 10 },
+  iconBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.35)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  title: { fontSize: 20, fontWeight: '800', color: '#F8FAFC' },
+  subtitle: { fontSize: 14, color: '#94A3B8', textAlign: 'center', marginTop: 6, lineHeight: 20, paddingHorizontal: 10 },
   shareNowBannerBtn: {
     marginTop: 16,
-    backgroundColor: '#059669',
+    backgroundColor: '#00A87E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 14,
     width: '100%',
-    shadowColor: '#059669',
+    shadowColor: '#00A87E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -528,26 +528,26 @@ const styles = StyleSheet.create({
   },
   shareNowBannerText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14.5 },
   emptyContainer: { alignItems: 'center', marginTop: 40 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#334155', marginTop: 12, marginBottom: 20 },
-  stunningButton: { backgroundColor: '#EAB308', paddingVertical: 16, paddingHorizontal: 24, borderRadius: 16, alignItems: 'center', shadowColor: '#EAB308', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
-  stunningButtonText: { color: '#0F172A', fontWeight: '800', fontSize: 16 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#E2E8F0', marginTop: 12, marginBottom: 20 },
+  stunningButton: { backgroundColor: '#FACC15', paddingVertical: 16, paddingHorizontal: 24, borderRadius: 16, alignItems: 'center', shadowColor: '#FACC15', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
+  stunningButtonText: { color: '#0B1220', fontWeight: '800', fontSize: 16 },
   stunningButtonDisabled: { opacity: 0.6, shadowOpacity: 0 },
-  contactCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#CBD5E1', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
+  contactCard: { backgroundColor: '#111A2E', borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
   contactTopRow: { flexDirection: 'row', alignItems: 'center' },
-  avatarCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FEF9C3', justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  avatarCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#241D0F', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.4)', justifyContent: 'center', alignItems: 'center', marginRight: 14 },
   contactInfo: { flex: 1 },
-  contactName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  contactPhone: { fontSize: 14, color: '#64748B', marginTop: 2 },
-  tag: { alignSelf: 'flex-start', backgroundColor: '#F8FAFC', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginTop: 6 },
-  contactRelation: { fontSize: 11, color: '#64748B', fontWeight: '700' },
-  deleteButton: { padding: 8, backgroundColor: '#FEF2F2', borderRadius: 10 },
+  contactName: { fontSize: 16, fontWeight: '800', color: '#F8FAFC' },
+  contactPhone: { fontSize: 14, color: '#94A3B8', marginTop: 2 },
+  tag: { alignSelf: 'flex-start', backgroundColor: '#162238', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginTop: 6 },
+  contactRelation: { fontSize: 11, color: '#CBD5E1', fontWeight: '700' },
+  deleteButton: { padding: 8, backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.35)', borderRadius: 10 },
   quickActionsRow: {
     flexDirection: 'row',
     gap: 8,
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: 'rgba(148, 163, 184, 0.14)',
   },
   waActionBtn: {
     flex: 1.5,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
   waActionText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12.5 },
   smsActionBtn: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#162238', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)',
     borderRadius: 11,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   },
   callActionBtn: {
     flex: 1,
-    backgroundColor: '#FEF9C3',
+    backgroundColor: '#241D0F', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.4)',
     borderRadius: 11,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -580,11 +580,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
   },
-  smsActionText: { color: '#0F172A', fontWeight: '800', fontSize: 12.5 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.32)', justifyContent: 'flex-end' },
+  smsActionText: { color: '#F8FAFC', fontWeight: '800', fontSize: 12.5 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(6, 11, 20, 0.78)', justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill },
   modalContent: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
@@ -597,7 +597,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-  inputLabel: { fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 8, marginTop: 12 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 14, height: 52, paddingHorizontal: 16, fontSize: 15, color: '#0F172A' },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: '#F8FAFC' },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#CBD5E1', marginBottom: 8, marginTop: 12 },
+  input: { backgroundColor: '#0C1424', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.24)', borderRadius: 14, height: 52, paddingHorizontal: 16, fontSize: 15, color: '#F8FAFC' },
 });
