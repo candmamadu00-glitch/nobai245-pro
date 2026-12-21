@@ -1076,6 +1076,7 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
       requestMode: targetVehicle ? 'DIRECT' : 'OPEN',
       bodyStyle,
       regionName: safeRegionName,
+      pickupAddress: created!.pickupAddress,
       days: safeDays,
       offerXof: chosenOffer,
       title: targetVehicle
@@ -1085,6 +1086,22 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
       updatedAt: new Date().toISOString(),
     };
 
+    const pushMeta = {
+      type: 'RENTAL_NEW_REQUEST',
+      rentalId: created!.id,
+      code: created!.code,
+      status: created!.status,
+      event: 'NEW_REQUEST',
+      requestMode: newReqPayload.requestMode,
+      bodyStyle,
+      regionName: safeRegionName,
+      pickupAddress: created!.pickupAddress,
+      days: safeDays,
+      offerXof: chosenOffer,
+      title: newReqPayload.title,
+      summary: newReqPayload.summary,
+    };
+
     if (targetVehicle) {
       const d = await prisma.driver.findUnique({ where: { id: targetVehicle.driverId }, select: { deviceToken: true } });
       emitRentalSocket('DRIVER', targetVehicle.driverId, 'rental:new_request', newReqPayload);
@@ -1092,7 +1109,8 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
         [d?.deviceToken],
         newReqPayload.title,
         newReqPayload.summary,
-        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
+        pushMeta,
+        PUSH_CHANNELS.NEW_RIDE_ALARM
       );
     } else {
       const matchingDrivers = await prisma.driver.findMany({
@@ -1112,7 +1130,8 @@ export async function createPassengerRentalRequest(req: any, res: Response): Pro
         matchingDrivers.map((d) => d.deviceToken),
         newReqPayload.title,
         `${safeDays} dia(s) • Oferta: ${chosenOffer.toLocaleString('pt-BR')} XOF. Responda agora.`,
-        { type: 'RENTAL_NEW_REQUEST', rentalId: created!.id, code: created!.code, status: created!.status, event: 'NEW_REQUEST' }
+        pushMeta,
+        PUSH_CHANNELS.NEW_RIDE_ALARM
       );
     }
 
