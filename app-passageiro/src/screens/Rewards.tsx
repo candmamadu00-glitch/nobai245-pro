@@ -120,7 +120,7 @@ export function Rewards() {
           }
         >
           <View style={styles.cardGold}>
-            <Ionicons name="trophy" size={40} color="#854D0E" />
+            <Ionicons name="trophy" size={40} color="#FACC15" />
             <Text style={styles.nivelText}>{t('level_label', 'Nível')} {rewards.tierName}</Text>
             <Text style={styles.pontosText}>{rewards.points} {t('points_label', 'Pontos')}</Text>
 
@@ -150,7 +150,7 @@ export function Rewards() {
                     <Ionicons name="pricetag" size={22} color="#FACC15" />
                     <View style={{ marginLeft: 12, flex: 1 }}>
                       <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 15 }}>{cp.code}</Text>
-                      <Text style={{ color: '#334155', fontSize: 12, marginTop: 2 }}>{cp.description}</Text>
+                      <Text style={{ color: '#CBD5E1', fontSize: 12, marginTop: 2 }}>{cp.description}</Text>
                     </View>
                   </View>
                   <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
@@ -174,7 +174,7 @@ export function Rewards() {
           ) : (
             rewards.benefits.map((benefit) => (
               <View key={benefit.id} style={styles.benefitItem}>
-                <Ionicons name={benefit.icon || 'gift'} size={24} color="#EAB308" />
+                <Ionicons name={benefit.icon || 'gift'} size={24} color="#FACC15" />
                 <Text style={styles.benefitText}>{benefit.title}</Text>
               </View>
             ))
@@ -186,22 +186,22 @@ export function Rewards() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#060B14' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20 },
   backBtn: { padding: 8 },
-  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#0F172A' },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#F8FAFC' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { flex: 1, padding: 20 },
-  cardGold: { backgroundColor: '#FDE047', borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 30 },
-  nivelText: { fontSize: 22, fontWeight: '900', color: '#854D0E', marginTop: 10 },
-  pontosText: { fontSize: 16, fontWeight: '600', color: '#A16207', marginBottom: 20 },
+  cardGold: { backgroundColor: '#241D0F', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.5)', borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 30 },
+  nivelText: { fontSize: 22, fontWeight: '900', color: '#FDE68A', marginTop: 10 },
+  pontosText: { fontSize: 16, fontWeight: '600', color: '#FACC15', marginBottom: 20 },
   progressContainer: { width: '100%', marginTop: 10 },
-  trackBar: { height: 10, backgroundColor: '#FEF9C3', borderRadius: 5, overflow: 'hidden' },
-  fillBar: { height: '100%', backgroundColor: '#854D0E', borderRadius: 5 },
-  progressText: { fontSize: 12, color: '#854D0E', textAlign: 'center', marginTop: 8, fontWeight: '500' },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#0F172A', marginBottom: 16 },
-  benefitItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.92)', padding: 16, borderRadius: 12, marginBottom: 12 },
-  benefitText: { color: '#0F172A', marginLeft: 12, fontSize: 15, fontWeight: '500' },
-  emptyCard: { backgroundColor: 'rgba(255, 255, 255, 0.92)', padding: 20, borderRadius: 12, alignItems: 'center' },
-  emptyText: { color: '#64748B', fontSize: 14, textAlign: 'center' }
+  trackBar: { height: 10, backgroundColor: '#162238', borderRadius: 5, overflow: 'hidden' },
+  fillBar: { height: '100%', backgroundColor: '#FACC15', borderRadius: 5 },
+  progressText: { fontSize: 12, color: '#CBD5E1', textAlign: 'center', marginTop: 8, fontWeight: '500' },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#F8FAFC', marginBottom: 16 },
+  benefitItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', padding: 16, borderRadius: 12, marginBottom: 12 },
+  benefitText: { color: '#F8FAFC', marginLeft: 12, fontSize: 15, fontWeight: '500' },
+  emptyCard: { backgroundColor: '#111A2E', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', padding: 20, borderRadius: 12, alignItems: 'center' },
+  emptyText: { color: '#94A3B8', fontSize: 14, textAlign: 'center' }
 });
