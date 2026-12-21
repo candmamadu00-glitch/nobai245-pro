@@ -6866,7 +6866,7 @@ const handleOpenChat = () => {
                 <TextInput
                   style={styles.phoneInput}
                   placeholder="Ex: Mamadou Djalo"
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor="#94A3B8"
                   returnKeyType="next"
                   autoCapitalize="words"
                   value={guestName}
@@ -6880,7 +6880,7 @@ const handleOpenChat = () => {
                 <TextInput
                   style={styles.phoneInput}
                   placeholder="Ex: 955000000"
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor="#94A3B8"
                   keyboardType="phone-pad"
                   returnKeyType="done"
                   onSubmitEditing={() => Keyboard.dismiss()}
@@ -8402,14 +8402,14 @@ const styles = StyleSheet.create({
   phoneInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
   phoneInput: {
     flex: 1,
-    color: '#0F172A',
+    color: '#F8FAFC',
     paddingVertical: 10,
     paddingHorizontal: 10,
     fontSize: 14,
