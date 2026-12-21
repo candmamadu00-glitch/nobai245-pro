@@ -332,7 +332,7 @@ export function HelpCenter() {
                 activeOpacity={0.8}
               >
                 <View style={[styles.categoryIconBg, { backgroundColor: '#162238' }]}>
-                  <Ionicons name={cat === 'LOST_ITEM' ? 'briefcase-outline' : cat === 'CHARGE_DISPUTE' ? 'card-outline' : cat === 'CONDUCT_REPORT' ? 'alert-circle-outline' : 'help-circle-outline'} size={24} color="#0F172A" />
+                  <Ionicons name={cat === 'LOST_ITEM' ? 'briefcase-outline' : cat === 'CHARGE_DISPUTE' ? 'card-outline' : cat === 'CONDUCT_REPORT' ? 'alert-circle-outline' : 'help-circle-outline'} size={24} color="#FACC15" />
                 </View>
                 <Text style={styles.categoryTitle}>{getCategoryLabel(cat)}</Text>
               </TouchableOpacity>
