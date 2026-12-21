@@ -1003,7 +1003,7 @@ export function RentalsPassenger() {
                           <Ionicons
                             name={isPendingProvider ? 'time-outline' : 'shield-checkmark-outline'}
                             size={18}
-                            color="#92400E"
+                            color="#FACC15"
                           />
                           <Text style={st.escAlertText}>
                             {isPendingProvider
@@ -1035,7 +1035,7 @@ export function RentalsPassenger() {
 
                       {isDisputed && (
                         <View style={st.escDisputeBox}>
-                          <Ionicons name="alert-circle" size={16} color="#991B1B" />
+                          <Ionicons name="alert-circle" size={16} color="#F87171" />
                           <Text style={st.escDisputeText}>
                             Disputa em análise pelo suporte{req.disputeReason ? `: “${req.disputeReason}”` : '.'}
                           </Text>
@@ -1078,7 +1078,7 @@ export function RentalsPassenger() {
                                 onPress={() => setReasonModal({ kind: 'DISPUTE', req })}
                                 style={st.escDisputeBtn}
                               >
-                                <Ionicons name="flag-outline" size={14} color="#991B1B" />
+                                <Ionicons name="flag-outline" size={14} color="#F87171" />
                                 <Text style={st.escDisputeBtnText}>Disputa</Text>
                               </TouchableOpacity>
                             </>

@@ -6278,7 +6278,7 @@ const handleOpenChat = () => {
                 style={styles.backButton}
                 activeOpacity={0.75}
               >
-                <Ionicons name="arrow-back" size={20} color="#0F172A" />
+                <Ionicons name="arrow-back" size={20} color="#F8FAFC" />
               </TouchableOpacity>
 
               <View style={styles.searchHeaderCenter}>
@@ -6345,7 +6345,7 @@ const handleOpenChat = () => {
                           ref={pickupInputRef}
                           style={styles.mapboxSearchInput}
                           placeholder={t('pickup_location', 'Local de partida')}
-                          placeholderTextColor="#64748B"
+                          placeholderTextColor="#94A3B8"
                           value={searchType === 'pickup' ? searchQuery : pickupAddress}
                           autoCorrect={false}
                           returnKeyType="next"
@@ -6379,7 +6379,7 @@ const handleOpenChat = () => {
                             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                             style={{ marginLeft: 6 }}
                           >
-                            <Ionicons name="close-circle" size={18} color="#64748B" />
+                            <Ionicons name="close-circle" size={18} color="#94A3B8" />
                           </TouchableOpacity>
                         ) : null}
 
@@ -6409,7 +6409,7 @@ const handleOpenChat = () => {
                           <TextInput
                             style={styles.referenceTextInput}
                             placeholder={t('ref_pickup_short_ph', 'Ref. partida (ex: em frente ao mercado)')}
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor="#94A3B8"
                             value={pickupReferencePoint}
                             onChangeText={setPickupReferencePoint}
                             maxLength={80}
@@ -6430,7 +6430,7 @@ const handleOpenChat = () => {
                           <TextInput
                             style={styles.mapboxSearchInput}
                             placeholder={t('intermediate_stop_ph', 'Parada intermediária...')}
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor="#94A3B8"
                             value={searchType === 'extraStop' ? searchQuery : extraStopAddress}
                             autoCorrect={false}
                             returnKeyType="next"
@@ -6455,7 +6455,7 @@ const handleOpenChat = () => {
                               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                               style={{ marginLeft: 6 }}
                             >
-                              <Ionicons name="close-circle" size={18} color="#64748B" />
+                              <Ionicons name="close-circle" size={18} color="#94A3B8" />
                             </TouchableOpacity>
                           ) : null}
 
@@ -6480,7 +6480,7 @@ const handleOpenChat = () => {
                             <TextInput
                               style={styles.referenceTextInput}
                               placeholder={t('ref_stop_optional_ph', 'Ref. parada (opcional)')}
-                              placeholderTextColor="#64748B"
+                              placeholderTextColor="#94A3B8"
                               value={extraStopReferencePoint}
                               onChangeText={setExtraStopReferencePoint}
                               maxLength={80}
@@ -6530,7 +6530,7 @@ const handleOpenChat = () => {
                             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                             style={{ marginLeft: 6 }}
                           >
-                            <Ionicons name="close-circle" size={18} color="#64748B" />
+                            <Ionicons name="close-circle" size={18} color="#94A3B8" />
                           </TouchableOpacity>
                         ) : null}
                       </View>
@@ -6541,7 +6541,7 @@ const handleOpenChat = () => {
                           <TextInput
                             style={styles.referenceTextInput}
                             placeholder={t('ref_dest_short_ph', 'Ref. destino (ex: portão azul)')}
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor="#94A3B8"
                             value={dropoffReferencePoint}
                             onChangeText={setDropoffReferencePoint}
                             maxLength={80}
@@ -6565,7 +6565,7 @@ const handleOpenChat = () => {
                           setSearchQuery('');
                         }}
                       >
-                        <Ionicons name="add-circle" size={14} color="#B45309" />
+                        <Ionicons name="add-circle" size={14} color="#FACC15" />
                         <Text style={styles.addStopPillText}>{t('stop_pill', 'Parada')}</Text>
                       </TouchableOpacity>
                     )}
@@ -6584,7 +6584,7 @@ const handleOpenChat = () => {
                       <Ionicons
                         name={showReferenceFields ? 'chevron-up' : 'compass-outline'}
                         size={14}
-                        color={showReferenceFields ? '#92400E' : '#64748B'}
+                        color={showReferenceFields ? '#FACC15' : '#94A3B8'}
                       />
                       <Text
                         style={[
@@ -6669,7 +6669,7 @@ const handleOpenChat = () => {
                                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                                 style={{ paddingLeft: 8 }}
                               >
-                                <Ionicons name="close-circle" size={18} color="#64748B" />
+                                <Ionicons name="close-circle" size={18} color="#94A3B8" />
                               </TouchableOpacity>
                             </View>
                           ))}
@@ -6728,7 +6728,7 @@ const handleOpenChat = () => {
                               <Text style={styles.searchResultText} numberOfLines={3}>{bairro.description}</Text>
                               <Text style={styles.searchResultSub}>Bissau • Guiné-Bissau</Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={16} color="#475569" />
+                            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
                           </TouchableOpacity>
                         ))}
                       </View>
@@ -6802,7 +6802,7 @@ const handleOpenChat = () => {
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={styles.searchResultText} numberOfLines={3}>{item.description}</Text>
                           </View>
-                          <Ionicons name="chevron-forward" size={16} color="#475569" />
+                          <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
                         </TouchableOpacity>
                       ))}
                     </View>
@@ -8028,7 +8028,7 @@ const styles = StyleSheet.create({
   },
   searchModalContainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#060B14',
   },
   searchHeader: {
     flexDirection: 'row',
@@ -8036,17 +8036,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0C1424',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
   backButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -8054,7 +8054,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   searchHeaderTitle: {
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
@@ -8068,7 +8068,7 @@ const styles = StyleSheet.create({
   passengerSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEFCE8',
+    backgroundColor: '#241D0F',
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
@@ -8077,7 +8077,7 @@ const styles = StyleSheet.create({
     maxWidth: 124,
   },
   passengerSelectorText: {
-    color: '#92400E',
+    color: '#FDE68A',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -8195,7 +8195,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#FEFCE8',
+    backgroundColor: '#241D0F',
     borderWidth: 1,
     borderColor: 'rgba(234, 179, 8, 0.35)',
     paddingHorizontal: 7,
@@ -8204,7 +8204,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   inlineGpsChipText: {
-    color: '#92400E',
+    color: '#FACC15',
     fontSize: 10,
     fontWeight: '800',
   },
@@ -8220,28 +8220,28 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingVertical: 6,
   },
-  mapboxInputIdle: { backgroundColor: '#F8FAFC',
+  mapboxInputIdle: { backgroundColor: '#0C1424',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
   },
   mapboxInputFocusedPickup: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderWidth: 1.5,
     borderColor: '#EAB308',
   },
   mapboxInputFocusedStop: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderWidth: 1.5,
     borderColor: '#3B82F6',
   },
   mapboxInputFocusedDropoff: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111A2E',
     borderWidth: 1.5,
     borderColor: '#EF4444',
   },
   mapboxSearchInput: {
     flex: 1,
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontSize: 15,
     fontWeight: '600',
     paddingVertical: 2,
@@ -8259,7 +8259,7 @@ const styles = StyleSheet.create({
   addStopPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     borderWidth: 1,
     borderColor: 'rgba(96, 165, 250, 0.3)',
     paddingHorizontal: 11,
@@ -8268,7 +8268,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   addStopPillText: {
-    color: '#334155',
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -8335,7 +8335,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   savedPlaceTitle: {
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -8361,7 +8361,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   recentText: {
-    color: '#1E293B',
+    color: '#E2E8F0',
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
@@ -8376,7 +8376,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -8389,7 +8389,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchResultText: {
-    color: '#0F172A',
+    color: '#F8FAFC',
     fontSize: 14,
     fontWeight: '600',
   },

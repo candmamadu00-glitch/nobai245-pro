@@ -673,7 +673,7 @@ export function RentalsDriver() {
 
                     {isDisputed && (
                       <View style={st.escDisputeBox}>
-                        <Ionicons name="alert-circle" size={16} color="#991B1B" />
+                        <Ionicons name="alert-circle" size={16} color="#F87171" />
                         <Text style={st.escDisputeText}>
                           Disputa em análise pelo suporte{req.disputeReason ? `: “${req.disputeReason}”` : '.'}
                         </Text>
@@ -711,7 +711,7 @@ export function RentalsDriver() {
                         onPress={() => setReasonModal({ kind: 'DISPUTE', req })}
                         style={st.escDisputeLink}
                       >
-                        <Ionicons name="flag-outline" size={13} color="#991B1B" />
+                        <Ionicons name="flag-outline" size={13} color="#F87171" />
                         <Text style={st.escDisputeLinkText}>Abrir disputa / pedir suporte</Text>
                       </TouchableOpacity>
                     )}
