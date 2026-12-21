@@ -226,9 +226,9 @@ function getStoreOpenStatusMeta(st: any): {
     return {
       label: 'Encerrada',
       shortLabel: 'Encerrada',
-      bg: '#FEE2E2',
-      border: '#FECACA',
-      fg: '#991B1B',
+      bg: '#26141A',
+      border: 'rgba(248, 113, 113, 0.45)',
+      fg: '#F87171',
       hint: null,
     };
   }
@@ -236,9 +236,9 @@ function getStoreOpenStatusMeta(st: any): {
     return {
       label: 'Pausada temporariamente',
       shortLabel: 'Pausada',
-      bg: '#FEF3C7',
-      border: '#FDE68A',
-      fg: '#B45309',
+      bg: '#241D0F',
+      border: 'rgba(234, 179, 8, 0.45)',
+      fg: '#FACC15',
       hint: 'Esta loja pausou os pedidos por alguns minutos.',
     };
   }
@@ -246,9 +246,9 @@ function getStoreOpenStatusMeta(st: any): {
     return {
       label: st.nextOpenLabel ? `Fora do horário • ${st.nextOpenLabel}` : 'Fora do horário',
       shortLabel: 'Fora do horário',
-      bg: '#E0E7FF',
-      border: '#C7D2FE',
-      fg: '#3730A3',
+      bg: '#171C36',
+      border: 'rgba(129, 140, 248, 0.45)',
+      fg: '#A5B4FC',
       hint: st.nextOpenLabel
         ? `Esta loja está fora do horário de funcionamento (${st.nextOpenLabel}).`
         : 'Esta loja está fora do horário de funcionamento no momento.',
@@ -258,18 +258,18 @@ function getStoreOpenStatusMeta(st: any): {
     return {
       label: 'Fechada no momento',
       shortLabel: 'Fechada',
-      bg: '#FEE2E2',
-      border: '#FECACA',
-      fg: '#991B1B',
+      bg: '#26141A',
+      border: 'rgba(248, 113, 113, 0.45)',
+      fg: '#F87171',
       hint: 'Esta loja está fechada no momento e não está aceitando pedidos.',
     };
   }
   return {
     label: 'Aberta Agora',
     shortLabel: 'Aberta',
-    bg: '#DCFCE7',
-    border: '#BBF7D0',
-    fg: '#166534',
+    bg: '#0E2421',
+    border: 'rgba(0, 224, 164, 0.45)',
+    fg: '#34D399',
     hint: null,
   };
 }
@@ -1371,7 +1371,7 @@ export function MarketplaceHub() {
                   <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#6EE7B7' }}>
                     {locatingGps ? 'Capturando coordenada GPS...' : 'Usar minha localização atual (GPS)'}
                   </Text>
-                  <Text style={{ fontSize: 11.5, color: '#15803D' }}>
+                  <Text style={{ fontSize: 11.5, color: '#34D399' }}>
                     Entrega exata na sua porta sem precisar saber o nome da rua
                   </Text>
                 </View>
@@ -1498,7 +1498,7 @@ export function MarketplaceHub() {
           <Ionicons
             name={bannerNotice.type === 'error' ? 'alert-circle' : 'checkmark-circle'}
             size={18}
-            color={bannerNotice.type === 'error' ? '#991B1B' : '#065F46'}
+            color={bannerNotice.type === 'error' ? '#F87171' : '#34D399'}
           />
           <Text style={styles.noticeText}>{bannerNotice.text}</Text>
           <TouchableOpacity onPress={() => setBannerNotice(null)}>
@@ -1840,11 +1840,11 @@ export function MarketplaceHub() {
                         </View>
                         {isOwnStore ? (
                           <TouchableOpacity
-                            style={[styles.addBtn, { backgroundColor: '#FEF9C3', borderColor: '#FDE047' }]}
+                            style={[styles.addBtn, { backgroundColor: '#241D0F', borderWidth: 1, borderColor: '#EAB308', borderTopColor: 'rgba(250, 204, 21, 0.7)', shadowColor: '#EAB308' }]}
                             onPress={() => navigation.navigate('MerchantPortal')}
                           >
-                            <Ionicons name="settings-outline" size={15} color="#854D0E" />
-                            <Text style={[styles.addBtnText, { color: '#854D0E' }]}>Gerenciar</Text>
+                            <Ionicons name="settings-outline" size={15} color="#FACC15" />
+                            <Text style={[styles.addBtnText, { color: '#FACC15' }]}>Gerenciar</Text>
                           </TouchableOpacity>
                         ) : (
                           <TouchableOpacity
@@ -1994,7 +1994,7 @@ export function MarketplaceHub() {
                         <Text style={{ fontSize: 10.5, color: '#94A3B8', textDecorationLine: 'line-through' }}>
                           {Number(product.priceXof).toLocaleString()} XOF
                         </Text>
-                        <Text style={{ fontSize: 13, fontWeight: '900', color: '#15803D' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '900', color: '#34D399' }}>
                           {Number(product.promoPriceXof).toLocaleString()} XOF
                         </Text>
                       </View>
@@ -2230,7 +2230,7 @@ export function MarketplaceHub() {
                             • Mín. {Number(st.minOrderXof || 0).toLocaleString()} XOF
                           </Text>
                           {st.closedBySchedule && st.nextOpenLabel ? (
-                            <Text style={[styles.storeStat, { color: '#3730A3', fontWeight: '700' }]}>
+                            <Text style={[styles.storeStat, { color: '#A5B4FC', fontWeight: '700' }]}>
                               • {st.nextOpenLabel}
                             </Text>
                           ) : null}
@@ -2392,7 +2392,7 @@ export function MarketplaceHub() {
 
               {checkoutError && (
                 <View style={styles.errorBanner}>
-                  <Ionicons name="alert-circle" size={18} color="#B91C1C" />
+                  <Ionicons name="alert-circle" size={18} color="#F87171" />
                   <Text style={styles.errorBannerText}>{checkoutError}</Text>
                 </View>
               )}
@@ -2672,7 +2672,7 @@ export function MarketplaceHub() {
                   <View style={{ marginTop: 12, gap: 8 }}>
                     {missingMin > 0 && (
                       <View style={styles.errorBanner}>
-                        <Ionicons name="information-circle" size={18} color="#B91C1C" />
+                        <Ionicons name="information-circle" size={18} color="#F87171" />
                         <Text style={styles.errorBannerText}>
                           Pedido mínimo da loja: {minOrd.toLocaleString()} XOF (faltam {missingMin.toLocaleString()} XOF).
                         </Text>
@@ -2770,8 +2770,8 @@ export function MarketplaceHub() {
                 </View>
                 {Number(quoteData?.discountXof || 0) > 0 && (
                   <View style={styles.summaryLine}>
-                    <Text style={[styles.summaryLabel, { color: '#15803D' }]}>Desconto Cupom</Text>
-                    <Text style={[styles.summaryVal, { color: '#15803D' }]}>
+                    <Text style={[styles.summaryLabel, { color: '#34D399' }]}>Desconto Cupom</Text>
+                    <Text style={[styles.summaryVal, { color: '#34D399' }]}>
                       -{Number(quoteData.discountXof).toLocaleString()} XOF
                     </Text>
                   </View>
@@ -3281,12 +3281,12 @@ export function MarketplaceHub() {
                   <Ionicons
                     name={selectedProduct.isAvailable === false ? 'close-circle' : 'checkmark-circle'}
                     size={13}
-                    color={selectedProduct.isAvailable === false ? '#991B1B' : '#166534'}
+                    color={selectedProduct.isAvailable === false ? '#F87171' : '#34D399'}
                   />
                   <Text
                     style={[
                       styles.prodSpecChipText,
-                      { color: selectedProduct.isAvailable === false ? '#991B1B' : '#166534' },
+                      { color: selectedProduct.isAvailable === false ? '#F87171' : '#34D399' },
                     ]}
                   >
                     {selectedProduct.isAvailable === false

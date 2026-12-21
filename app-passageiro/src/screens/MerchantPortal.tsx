@@ -1544,7 +1544,7 @@ export function MerchantPortal() {
           size={18}
           color={isErr ? '#FCA5A5' : '#6EE7B7'}
         />
-        <Text style={[styles.noticeText, { color: isErr ? '#991B1B' : '#065F46' }]}>{notice.text}</Text>
+        <Text style={[styles.noticeText, { color: isErr ? '#FCA5A5' : '#6EE7B7' }]}>{notice.text}</Text>
         <TouchableOpacity onPress={() => setNotice(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="close" size={18} color={isErr ? '#FCA5A5' : '#6EE7B7'} />
         </TouchableOpacity>
@@ -2310,7 +2310,7 @@ export function MerchantPortal() {
                         style={[styles.prodMiniBtn, { backgroundColor: '#26141A', borderColor: 'rgba(248, 113, 113, 0.45)' }]}
                         onPress={() => handleDeleteProduct(prod.id)}
                       >
-                        <Text style={[styles.prodMiniBtnText, { color: '#B91C1C' }]}>Confirmar?</Text>
+                        <Text style={[styles.prodMiniBtnText, { color: '#FCA5A5' }]}>Confirmar?</Text>
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity
@@ -2693,7 +2693,7 @@ export function MerchantPortal() {
       {!activeStore.isApproved && (
         <View style={[styles.alertStrip, { backgroundColor: '#241D0F', borderColor: 'rgba(234, 179, 8, 0.45)' }]}>
           <Ionicons name="hourglass-outline" size={18} color="#FACC15" />
-          <Text style={[styles.alertStripText, { color: '#92400E' }]}>
+          <Text style={[styles.alertStripText, { color: '#FDE68A' }]}>
             Aguardando aprovação administrativa. Você já pode configurar a capa, horários e cadastrar seus produtos!
           </Text>
         </View>
@@ -2701,22 +2701,22 @@ export function MerchantPortal() {
       {activeStore.deletionRequest && (
         <View style={[styles.alertStrip, { backgroundColor: '#26141A', borderColor: 'rgba(248, 113, 113, 0.45)' }]}>
           <Ionicons name="warning-outline" size={18} color="#F87171" />
-          <Text style={[styles.alertStripText, { color: '#991B1B' }]}>
+          <Text style={[styles.alertStripText, { color: '#FCA5A5' }]}>
             Solicitação de encerramento em análise. A loja está pausada preventivamente.
           </Text>
           <TouchableOpacity onPress={handleCancelStoreDeletion}>
-            <Text style={[styles.alertStripAction, { color: '#B91C1C' }]}>Reativar</Text>
+            <Text style={[styles.alertStripAction, { color: '#F87171' }]}>Reativar</Text>
           </TouchableOpacity>
         </View>
       )}
       {activeStore.isTemporarilyPaused && !activeStore.deletionRequest && (
         <View style={[styles.alertStrip, { backgroundColor: '#241D0F', borderColor: 'rgba(234, 179, 8, 0.45)' }]}>
           <Ionicons name="pause-circle-outline" size={18} color="#FACC15" />
-          <Text style={[styles.alertStripText, { color: '#92400E' }]}>
+          <Text style={[styles.alertStripText, { color: '#FDE68A' }]}>
             Loja pausada temporariamente {activeStore.pausedUntil ? `até ${formatShortDate(activeStore.pausedUntil)}` : ''}.
           </Text>
           <TouchableOpacity onPress={() => handlePauseStore(0)}>
-            <Text style={[styles.alertStripAction, { color: '#B45309' }]}>Reabrir</Text>
+            <Text style={[styles.alertStripAction, { color: '#FACC15' }]}>Reabrir</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -2727,7 +2727,7 @@ export function MerchantPortal() {
             Fora do horário automático ({activeStore.todayHoursLabel}). {activeStore.nextOpenLabel || ''}
           </Text>
           <TouchableOpacity onPress={() => setTab('PROFILE')}>
-            <Text style={[styles.alertStripAction, { color: '#3730A3' }]}>Ajustar</Text>
+            <Text style={[styles.alertStripAction, { color: '#A5B4FC' }]}>Ajustar</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -2765,8 +2765,8 @@ export function MerchantPortal() {
           style={[styles.kpiCard, awaitingCount > 0 && styles.kpiCardUrgent]}
           onPress={() => { setTab('ORDERS'); setOrderFilter('PENDING'); }}
         >
-          <Text style={[styles.kpiLabel, awaitingCount > 0 && { color: '#15803D' }]}>Aguardando Aceite</Text>
-          <Text style={[styles.kpiValue, awaitingCount > 0 && { color: '#15803D' }]}>{awaitingCount}</Text>
+          <Text style={[styles.kpiLabel, awaitingCount > 0 && { color: '#34D399' }]}>Aguardando Aceite</Text>
+          <Text style={[styles.kpiValue, awaitingCount > 0 && { color: '#34D399' }]}>{awaitingCount}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.kpiCard}
@@ -3414,7 +3414,7 @@ export function MerchantPortal() {
                               style={[styles.iconSquareBtn, { backgroundColor: '#26141A', width: 'auto', paddingHorizontal: 10 }]}
                               onPress={() => handleDeleteCategory(cat.id)}
                             >
-                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#B91C1C' }}>Remover?</Text>
+                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#FCA5A5' }}>Remover?</Text>
                             </TouchableOpacity>
                           ) : (
                             <TouchableOpacity
