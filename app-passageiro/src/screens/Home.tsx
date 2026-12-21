@@ -8087,11 +8087,11 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   routePlannerCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
@@ -8311,10 +8311,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   savedPlacesCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: '#111A2E',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     paddingHorizontal: 14,
   },
   savedPlaceRow: {
@@ -8345,10 +8345,10 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   resultsListCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: '#111A2E',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     paddingHorizontal: 14,
   },
   listRowDivider: {
