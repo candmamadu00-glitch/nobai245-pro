@@ -1332,7 +1332,7 @@ export function MarketplaceHub() {
           <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.62)', justifyContent: 'flex-end' }}>
             <View
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: '#111A2E',
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 padding: 18,
@@ -1345,7 +1345,7 @@ export function MarketplaceHub() {
                 </Text>
                 <TouchableOpacity
                   onPress={() => setAddressModalOpen(false)}
-                  style={{ padding: 6, borderRadius: 99, backgroundColor: '#F1F5F9' }}
+                  style={{ padding: 6, borderRadius: 99, backgroundColor: '#162238' }}
                 >
                   <Ionicons name="close" size={20} color="#F8FAFC" />
                 </TouchableOpacity>
@@ -1356,7 +1356,7 @@ export function MarketplaceHub() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 10,
-                  backgroundColor: '#DCFCE7',
+                  backgroundColor: '#0E2421',
                   borderWidth: 1,
                   borderColor: '#86EFAC',
                   borderRadius: 14,
@@ -1621,7 +1621,7 @@ export function MarketplaceHub() {
                     <Text style={styles.storeMetaPill}>🕒 {activeStore.todayHoursLabel}</Text>
                   ) : null}
                   {Number(activeStore.freeDeliveryMinXof || 0) > 0 ? (
-                    <Text style={[styles.storeMetaPill, { backgroundColor: '#FEFCE8', color: '#A16207' }]}>
+                    <Text style={[styles.storeMetaPill, { backgroundColor: '#241D0F', color: '#FACC15' }]}>
                       🛵 Grátis +{Number(activeStore.freeDeliveryMinXof).toLocaleString()} XOF
                     </Text>
                   ) : null}
@@ -1639,7 +1639,7 @@ export function MarketplaceHub() {
                       </View>
                     )}
                     {Boolean(activeStore.acceptsMtnMomo) && (
-                      <View style={{ backgroundColor: '#FEFCE8', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                      <View style={{ backgroundColor: '#241D0F', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
                         <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#A16207' }}>MTN MoMo</Text>
                       </View>
                     )}
@@ -1799,7 +1799,7 @@ export function MarketplaceHub() {
                             </View>
                           ) : null}
                           {prod.isAvailable === false && (
-                            <View style={[styles.rxBadge, { backgroundColor: '#FEE2E2' }]}>
+                            <View style={[styles.rxBadge, { backgroundColor: '#26141A' }]}>
                               <Text style={[styles.rxBadgeText, { color: '#991B1B' }]}>Esgotado</Text>
                             </View>
                           )}
@@ -1935,7 +1935,7 @@ export function MarketplaceHub() {
                     key={`${store.id}-${product.id}`}
                     style={{
                       width: 176,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#111A2E',
                       borderRadius: 16,
                       padding: 10,
                       borderWidth: 1,
@@ -2208,7 +2208,7 @@ export function MarketplaceHub() {
                             </Text>
                           </View>
                           {Number(st.freeDeliveryMinXof || 0) > 0 && (
-                            <View style={[styles.deptTag, { backgroundColor: '#FEFCE8' }]}>
+                            <View style={[styles.deptTag, { backgroundColor: '#241D0F' }]}>
                               <Text style={[styles.deptTagText, { color: '#A16207' }]}>
                                 Frete grátis +{Number(st.freeDeliveryMinXof).toLocaleString()} XOF
                               </Text>
@@ -2501,7 +2501,7 @@ export function MarketplaceHub() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 6,
-                      backgroundColor: '#DCFCE7',
+                      backgroundColor: '#0E2421',
                       borderRadius: 10,
                       paddingVertical: 8,
                     }}
@@ -3366,7 +3366,7 @@ export function MarketplaceHub() {
                         key={row.label}
                         style={[
                           styles.specTableRow,
-                          idx % 2 === 1 && { backgroundColor: '#F1F5F9' },
+                          idx % 2 === 1 && { backgroundColor: '#0C1424' },
                         ]}
                       >
                         <Text style={styles.specTableKey}>{row.label}</Text>

@@ -79,9 +79,9 @@ const ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string;
   PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#241D0F', fg: '#FACC15', icon: 'time-outline' },
   AWAITING_STORE: { label: 'Novo Pedido • Aceitar!', bg: '#0E2421', fg: '#34D399', icon: 'notifications' },
   PREPARING: { label: 'Em Preparo', bg: '#0C1A28', fg: '#60A5FA', icon: 'flame-outline' },
-  READY_FOR_PICKUP: { label: 'Pronto • Aguardando Motoboy', bg: '#FEF9C3', fg: '#A16207', icon: 'cube-outline' },
+  READY_FOR_PICKUP: { label: 'Pronto • Aguardando Motoboy', bg: '#241D0F', fg: '#FACC15', icon: 'cube-outline' },
   DRIVER_ASSIGNED: { label: 'Entregador a Caminho', bg: '#171C36', fg: '#A5B4FC', icon: 'bicycle-outline' },
-  OUT_FOR_DELIVERY: { label: 'Em Rota de Entrega', bg: '#F3E8FF', fg: '#7E22CE', icon: 'navigate-outline' },
+  OUT_FOR_DELIVERY: { label: 'Em Rota de Entrega', bg: '#1A142D', fg: '#C4B5FD', icon: 'navigate-outline' },
   DELIVERED: { label: 'Entregue', bg: '#0E2421', fg: '#34D399', icon: 'checkmark-circle' },
   CANCELLED_BY_CUSTOMER: { label: 'Cancelado (Cliente)', bg: '#26141A', fg: '#F87171', icon: 'close-circle' },
   CANCELLED_BY_STORE: { label: 'Recusado pela Loja', bg: '#26141A', fg: '#F87171', icon: 'close-circle' },
@@ -1910,16 +1910,16 @@ export function MerchantPortal() {
         ? '#171C36'
         : effectiveIsOpen
           ? '#0E2421'
-          : '#F1F5F9';
+          : '#162238';
   const statusPillFg = activeStore?.deletionRequest
-    ? '#B91C1C'
+    ? '#F87171'
     : activeStore?.isTemporarilyPaused
-      ? '#B45309'
+      ? '#FACC15'
       : activeStore?.closedBySchedule
-        ? '#3730A3'
+        ? '#A5B4FC'
         : effectiveIsOpen
-          ? '#15803D'
-          : '#475569';
+          ? '#34D399'
+          : '#94A3B8';
   const statusPillLabel = activeStore?.deletionRequest
     ? 'Encerramento pendente'
     : activeStore?.isTemporarilyPaused
@@ -1974,8 +1974,8 @@ export function MerchantPortal() {
         filteredOrders.map((ord) => {
           const meta = ORDER_STATUS_META[ord.status] || {
             label: ord.status,
-            bg: '#F1F5F9',
-            fg: '#334155',
+            bg: '#162238',
+            fg: '#CBD5E1',
             icon: 'ellipse-outline' as keyof typeof Ionicons.glyphMap,
           };
           const serialVal = serialDrafts[ord.id] ?? ord.metadata?.serialNumber ?? '';
