@@ -4351,11 +4351,11 @@ export function Home() {
 
               if (isCorp) {
                 return (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
-                    <Ionicons name="briefcase" size={18} color="#2563EB" />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#0C1A28', borderColor: 'rgba(56, 189, 248, 0.4)', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                    <Ionicons name="briefcase" size={18} color="#38BDF8" />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E40AF' }}>CORRIDA CORPORATIVA (B2B) • JÁ FATURADA</Text>
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#1D4ED8' }}>NÃO cobrar dinheiro do passageiro.</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#7DD3FC' }}>CORRIDA CORPORATIVA (B2B) • JÁ FATURADA</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#93C5FD' }}>NÃO cobrar dinheiro do passageiro.</Text>
                     </View>
                   </View>
                 );
@@ -4363,22 +4363,22 @@ export function Home() {
 
               if (isPrepaid) {
                 return (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
-                    <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E2421', borderColor: 'rgba(0, 224, 164, 0.45)', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                    <Ionicons name="checkmark-circle" size={18} color="#34D399" />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>PAGO ANTECIPADAMENTE ({providerLabel})</Text>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Valor já pago no app • NÃO cobrar dinheiro!</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#34D399' }}>PAGO ANTECIPADAMENTE ({providerLabel})</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#6EE7B7' }}>Valor já pago no app • NÃO cobrar dinheiro!</Text>
                     </View>
                   </View>
                 );
               }
 
               return (
-                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
-                  <Ionicons name="cash" size={18} color="#D97706" />
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#241D0F', borderColor: 'rgba(250, 204, 21, 0.45)', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 10, gap: 8 }}>
+                  <Ionicons name="cash" size={18} color="#FACC15" />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>PAGAMENTO EM DINHEIRO</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Cobrar {formatCurrency(activeOffer?.priceXof)} XOF do passageiro ao final.</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#FDE68A' }}>PAGAMENTO EM DINHEIRO</Text>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#FACC15' }}>Cobrar {formatCurrency(activeOffer?.priceXof)} XOF do passageiro ao final.</Text>
                   </View>
                 </View>
               );

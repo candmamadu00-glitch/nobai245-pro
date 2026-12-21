@@ -5691,8 +5691,8 @@ const handleOpenChat = () => {
               <View style={{ marginTop: 12 }}>
                 <Text style={styles.sectionLabel}>{t('select_coverage_region', 'Selecione a Região de Cobertura')}</Text>
                 <TouchableOpacity style={[styles.categoryCard, styles.categoryCardActive, { borderColor: '#EAB308', borderWidth: 2 }]} activeOpacity={0.9}>
-                  <View style={{ backgroundColor: '#FEF08A', padding: 10, borderRadius: 12, marginRight: 12 }}>
-                    <Ionicons name="map" size={24} color="#0F172A" />
+                  <View style={{ backgroundColor: '#241D0F', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.45)', padding: 10, borderRadius: 12, marginRight: 12 }}>
+                    <Ionicons name="map" size={24} color="#FACC15" />
                   </View>
                   <View style={styles.categoryTextWrapper}>
                     <Text style={[styles.categoryTitle, styles.categoryTextActive]}>{RENTAL_PRICES[selectedRegion]?.label || 'Bissau'}</Text>
