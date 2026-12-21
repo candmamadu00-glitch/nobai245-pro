@@ -35,7 +35,7 @@ export function RideDetails() {
   if (loading) {
     return (
       <SafeAreaView style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#EAB308" />
+        <ActivityIndicator size="large" color="#FACC15" />
       </SafeAreaView>
     );
   }
@@ -157,22 +157,22 @@ export function RideDetails() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFF" />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={22} color="#0F172A" />
+          <Ionicons name="arrow-back" size={22} color="#F8FAFC" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('ride_details_header', 'Comprovante da Viagem')}</Text>
         <TouchableOpacity onPress={handleShareReceipt} style={styles.backButton} accessibilityLabel="Compartilhar comprovante">
-          <Ionicons name="share-outline" size={21} color="#0F172A" />
+          <Ionicons name="share-outline" size={21} color="#F8FAFC" />
         </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.totalCard}>
-          <View style={[styles.receiptBadge, { backgroundColor: isCompleted ? '#ECFDF5' : '#F1F5F9' }]}>
-            <Ionicons name={isCompleted ? 'checkmark-circle' : 'receipt-outline'} size={14} color={isCompleted ? '#059669' : '#475569'} />
-            <Text style={[styles.receiptBadgeText, { color: isCompleted ? '#059669' : '#475569' }]}>
+          <View style={[styles.receiptBadge, { backgroundColor: isCompleted ? '#0E2421' : '#162238', borderWidth: 1, borderColor: isCompleted ? 'rgba(0, 224, 164, 0.35)' : 'rgba(148, 163, 184, 0.22)' }]}>
+            <Ionicons name={isCompleted ? 'checkmark-circle' : 'receipt-outline'} size={14} color={isCompleted ? '#34D399' : '#94A3B8'} />
+            <Text style={[styles.receiptBadgeText, { color: isCompleted ? '#34D399' : '#94A3B8' }]}>
               {isCompleted ? 'RECIBO OFICIAL • CONCLUÍDA' : 'COMPROVANTE NÔ BAI 245'}
             </Text>
           </View>
@@ -210,7 +210,7 @@ export function RideDetails() {
                   <Image source={{ uri: photoUri }} style={styles.avatarFallback} resizeMode="cover" />
                 ) : (
                   <View style={styles.avatarFallback}>
-                    <Ionicons name="person" size={24} color="#64748B" />
+                    <Ionicons name="person" size={24} color="#94A3B8" />
                   </View>
                 )}
                 <View style={{ marginLeft: 12, flex: 1 }}>
@@ -221,7 +221,7 @@ export function RideDetails() {
                   </Text>
                 </View>
                 <View style={styles.verifiedTag}>
-                  <Ionicons name="shield-checkmark" size={14} color="#059669" />
+                  <Ionicons name="shield-checkmark" size={14} color="#34D399" />
                   <Text style={styles.verifiedTagText}>Verificado</Text>
                 </View>
               </View>
@@ -250,22 +250,22 @@ export function RideDetails() {
 
         {canRepeat && (
           <TouchableOpacity style={styles.repeatPrimaryBtn} onPress={handleRepeatRide} activeOpacity={0.85}>
-            <Ionicons name="refresh" size={19} color="#0F172A" />
+            <Ionicons name="refresh" size={19} color="#0B1220" />
             <Text style={styles.repeatPrimaryBtnText}>{t('repeat_this_ride', 'Pedir esta viagem novamente')}</Text>
           </TouchableOpacity>
         )}
 
         <TouchableOpacity style={styles.shareButton} onPress={handleShareReceipt} activeOpacity={0.8}>
-          <Ionicons name="share-social-outline" size={19} color="#0F172A" />
+          <Ionicons name="share-social-outline" size={19} color="#F8FAFC" />
           <Text style={styles.shareButtonText}>{t('share_receipt', 'Compartilhar Comprovante')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.supportButton} onPress={handleSupportRequest} disabled={isSendingSupport}>
           {isSendingSupport ? (
-            <ActivityIndicator color="#475569" />
+            <ActivityIndicator color="#94A3B8" />
           ) : (
             <>
-              <Ionicons name="help-circle-outline" size={19} color="#475569" />
+              <Ionicons name="help-circle-outline" size={19} color="#94A3B8" />
               <Text style={styles.supportButtonText}>{t('need_help_ride_btn', 'Precisa de ajuda com esta corrida?')}</Text>
             </>
           )}
@@ -278,45 +278,45 @@ export function RideDetails() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
-  errorText: { fontSize: 14, color: '#64748B', fontWeight: '600' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  container: { flex: 1, backgroundColor: '#060B14' },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#060B14' },
+  errorText: { fontSize: 14, color: '#94A3B8', fontWeight: '600' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, backgroundColor: '#0C1424', borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.16)' },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#F8FAFC' },
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
-  totalCard: { backgroundColor: '#FFF', borderRadius: 24, padding: 22, alignItems: 'center', marginBottom: 20, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 12, elevation: 2 },
+  totalCard: { backgroundColor: '#111A2E', borderRadius: 24, padding: 22, alignItems: 'center', marginBottom: 20, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 12, elevation: 2 },
   receiptBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, marginBottom: 12 },
   receiptBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
-  totalLabel: { fontSize: 13, color: '#64748B', fontWeight: '600' },
-  totalValue: { fontSize: 30, fontWeight: '900', color: '#0F172A', marginVertical: 4 },
-  dateSub: { fontSize: 13, color: '#64748B', fontWeight: '500' },
+  totalLabel: { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
+  totalValue: { fontSize: 30, fontWeight: '900', color: '#F8FAFC', marginVertical: 4 },
+  dateSub: { fontSize: 13, color: '#94A3B8', fontWeight: '500' },
   rideCodeSub: { fontSize: 11, color: '#94A3B8', fontWeight: '700', marginTop: 6, letterSpacing: 0.8 },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#334155', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.4 },
-  infoCard: { backgroundColor: '#FFF', borderRadius: 20, padding: 16, marginBottom: 18, borderWidth: 1, borderColor: '#E2E8F0' },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#94A3B8', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.4 },
+  infoCard: { backgroundColor: '#111A2E', borderRadius: 20, padding: 16, marginBottom: 18, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' },
   routePoint: { flexDirection: 'row', alignItems: 'center' },
-  dotYellow: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#EAB308' },
-  dotBlack: { width: 11, height: 11, borderRadius: 3, backgroundColor: '#0F172A' },
+  dotYellow: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#FACC15' },
+  dotBlack: { width: 11, height: 11, borderRadius: 3, backgroundColor: '#00E0A4' },
   addressWrapper: { marginLeft: 12, flex: 1 },
   addressLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase' },
-  addressText: { fontSize: 14, color: '#0F172A', fontWeight: '600', marginTop: 2 },
-  routeLine: { width: 2, height: 20, backgroundColor: '#E2E8F0', marginLeft: 4.5, marginVertical: 4 },
+  addressText: { fontSize: 14, color: '#F8FAFC', fontWeight: '600', marginTop: 2 },
+  routeLine: { width: 2, height: 20, backgroundColor: 'rgba(148, 163, 184, 0.35)', marginLeft: 4.5, marginVertical: 4 },
   driverRow: { flexDirection: 'row', alignItems: 'center' },
-  avatarFallback: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
-  driverName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  carInfo: { fontSize: 13, color: '#64748B', marginTop: 2 },
-  verifiedTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
-  verifiedTagText: { fontSize: 11, fontWeight: '700', color: '#059669' },
+  avatarFallback: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center' },
+  driverName: { fontSize: 16, fontWeight: '800', color: '#F8FAFC' },
+  carInfo: { fontSize: 13, color: '#94A3B8', marginTop: 2 },
+  verifiedTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.35)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  verifiedTagText: { fontSize: 11, fontWeight: '700', color: '#34D399' },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  summaryLabel: { fontSize: 14, color: '#64748B' },
-  summaryValue: { fontSize: 14, color: '#0F172A', fontWeight: '600' },
-  divider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 8 },
-  summaryLabelBold: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  summaryValueBold: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
-  repeatPrimaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAB308', paddingVertical: 15, borderRadius: 16, gap: 8, marginBottom: 10 },
-  repeatPrimaryBtnText: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  shareButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF', paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', gap: 8, marginBottom: 10 },
-  shareButtonText: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  summaryLabel: { fontSize: 14, color: '#94A3B8' },
+  summaryValue: { fontSize: 14, color: '#E2E8F0', fontWeight: '600' },
+  divider: { height: 1, backgroundColor: 'rgba(148, 163, 184, 0.16)', marginVertical: 8 },
+  summaryLabelBold: { fontSize: 15, fontWeight: '800', color: '#F8FAFC' },
+  summaryValueBold: { fontSize: 17, fontWeight: '900', color: '#F8FAFC' },
+  repeatPrimaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FACC15', paddingVertical: 15, borderRadius: 16, gap: 8, marginBottom: 10 },
+  repeatPrimaryBtnText: { fontSize: 15, fontWeight: '800', color: '#0B1220' },
+  shareButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#162238', paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.28)', gap: 8, marginBottom: 10 },
+  shareButtonText: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
   supportButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', paddingVertical: 12, borderRadius: 14, gap: 6 },
-  supportButtonText: { fontSize: 13.5, fontWeight: '600', color: '#475569' },
+  supportButtonText: { fontSize: 13.5, fontWeight: '600', color: '#94A3B8' },
 });
