@@ -3,7 +3,7 @@ import { NotificationBellButton } from '../components/NotificationBellButton';
 import { getVehicle3DIconAsset, getVehicleTopDownIconAsset } from '../utils/vehicleAssets';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
+import { Dimensions,
   View, Text, TouchableOpacity, StyleSheet, Alert, Modal,
   KeyboardAvoidingView, Platform, StatusBar, Image, Vibration, Switch,
   Animated, PanResponder, ScrollView, AppState, AppStateStatus
@@ -3546,6 +3546,7 @@ export function Home() {
           style={[
             styles.bottomSheet,
             {
+              maxHeight: Math.max(260, Dimensions.get('window').height - topHeaderInset - 66),
               paddingBottom: bottomInset,
               transform: [{ translateY: panY }]
             }
@@ -5437,7 +5438,7 @@ const styles = StyleSheet.create({
   },
   newRequestOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    backgroundColor: 'rgba(2, 6, 23, 0.88)',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },

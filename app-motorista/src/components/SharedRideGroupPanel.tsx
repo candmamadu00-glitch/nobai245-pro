@@ -69,11 +69,11 @@ function getPaymentTag(method: string): { label: string; isCash: boolean } {
 function getStatusMeta(status: string): { label: string; bg: string; fg: string } {
   switch (String(status || '').toUpperCase()) {
     case 'ARRIVED':
-      return { label: 'No local', bg: '#DBEAFE', fg: '#1D4ED8' };
+      return { label: 'No local', bg: 'rgba(56, 189, 248, 0.16)', fg: '#7DD3FC' };
     case 'IN_PROGRESS':
-      return { label: 'A bordo', bg: '#D1FAE5', fg: '#047857' };
+      return { label: 'A bordo', bg: 'rgba(16, 185, 129, 0.18)', fg: '#34D399' };
     default:
-      return { label: 'A caminho', bg: '#FEF3C7', fg: '#B45309' };
+      return { label: 'A caminho', bg: 'rgba(245, 158, 11, 0.18)', fg: '#FBBF24' };
   }
 }
 
@@ -155,7 +155,7 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
       <View style={styles.panelHeader}>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="people" size={16} color="#6D28D9" />
+            <Ionicons name="people" size={16} color="#34D399" />
             <Text style={styles.panelTitle}>VIAGEM PARTILHADA</Text>
           </View>
           <Text style={styles.occupancyText}>
@@ -173,13 +173,13 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
           activeOpacity={0.85}
         >
           {isToggling ? (
-            <ActivityIndicator size="small" color={group.acceptingMore ? '#065F46' : '#92400E'} />
+            <ActivityIndicator size="small" color={group.acceptingMore ? '#34D399' : '#FBBF24'} />
           ) : (
             <>
               <Ionicons
                 name={group.acceptingMore ? 'add-circle' : 'pause-circle'}
                 size={15}
-                color={group.acceptingMore ? '#047857' : '#B45309'}
+                color={group.acceptingMore ? '#34D399' : '#FBBF24'}
               />
               <Text
                 style={[
@@ -206,7 +206,7 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
                 <Ionicons
                   name="person"
                   size={12}
-                  color={filled ? '#FFFFFF' : '#94A3B8'}
+                  color={filled ? '#05221B' : '#64748B'}
                 />
               </View>
             );
@@ -240,21 +240,21 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
                     <View style={[styles.chip, { backgroundColor: statusMeta.bg }]}>
                       <Text style={[styles.chipText, { color: statusMeta.fg }]}>{statusMeta.label}</Text>
                     </View>
-                    <View style={[styles.chip, { backgroundColor: '#EDE9FE' }]}>
-                      <Text style={[styles.chipText, { color: '#6D28D9' }]}>
+                    <View style={[styles.chip, { backgroundColor: 'rgba(124, 58, 237, 0.22)' }]}>
+                      <Text style={[styles.chipText, { color: '#C4B5FD' }]}>
                         {item.seatsRequested} {item.seatsRequested === 1 ? 'lugar' : 'lugares'}
                       </Text>
                     </View>
                     <View
                       style={[
                         styles.chip,
-                        { backgroundColor: payMeta.isCash ? '#FEF3C7' : '#D1FAE5' },
+                        { backgroundColor: payMeta.isCash ? 'rgba(245, 158, 11, 0.16)' : 'rgba(16, 185, 129, 0.16)' },
                       ]}
                     >
                       <Text
                         style={[
                           styles.chipText,
-                          { color: payMeta.isCash ? '#92400E' : '#065F46' },
+                          { color: payMeta.isCash ? '#FBBF24' : '#34D399' },
                         ]}
                       >
                         {payMeta.label} • {fmtXof(item.priceXof)} XOF
@@ -266,11 +266,11 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
 
               <View style={styles.riderAddrBox}>
                 <Text style={styles.riderAddrLine} numberOfLines={1}>
-                  <Text style={{ color: '#059669', fontWeight: '700' }}>E: </Text>
+                  <Text style={{ color: '#34D399', fontWeight: '800' }}>E: </Text>
                   {item.originAddress || 'Embarque'}
                 </Text>
                 <Text style={styles.riderAddrLine} numberOfLines={1}>
-                  <Text style={{ color: '#DC2626', fontWeight: '700' }}>D: </Text>
+                  <Text style={{ color: '#F87171', fontWeight: '800' }}>D: </Text>
                   {item.destinationAddress || 'Destino'}
                 </Text>
               </View>
@@ -281,7 +281,7 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
                   onPress={() => onChatRide(item)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="chatbubble-ellipses-outline" size={14} color="#475569" />
+                  <Ionicons name="chatbubble-ellipses-outline" size={14} color="#E2E8F0" />
                   <Text style={styles.miniBtnText}>Chat</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -289,24 +289,24 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
                   onPress={() => onCallRide(item)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="call-outline" size={14} color="#059669" />
-                  <Text style={[styles.miniBtnText, { color: '#059669' }]}>Ligar</Text>
+                  <Ionicons name="call-outline" size={14} color="#34D399" />
+                  <Text style={[styles.miniBtnText, { color: '#34D399' }]}>Ligar</Text>
                 </TouchableOpacity>
                 {item.status !== 'IN_PROGRESS' && (
                   <TouchableOpacity
-                    style={[styles.miniBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
+                    style={[styles.miniBtn, { borderColor: 'rgba(239, 68, 68, 0.38)', backgroundColor: 'rgba(239, 68, 68, 0.12)' }]}
                     onPress={() => onCancelRide(item)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="close-circle-outline" size={14} color="#DC2626" />
-                    <Text style={[styles.miniBtnText, { color: '#DC2626' }]}>Cancelar</Text>
+                    <Ionicons name="close-circle-outline" size={14} color="#F87171" />
+                    <Text style={[styles.miniBtnText, { color: '#F87171' }]}>Cancelar</Text>
                   </TouchableOpacity>
                 )}
               </View>
 
               {item.status === 'ACCEPTED' && (
                 <TouchableOpacity
-                  style={[styles.riderPrimaryBtn, { backgroundColor: '#2563EB' }, isLoading && { opacity: 0.7 }]}
+                  style={[styles.riderPrimaryBtn, { backgroundColor: '#00A87E' }, isLoading && { opacity: 0.7 }]}
                   onPress={() => onActionRide(item, 'ARRIVED')}
                   disabled={isLoading}
                   activeOpacity={0.85}
@@ -319,7 +319,7 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
 
               {item.status === 'ARRIVED' && (
                 <TouchableOpacity
-                  style={[styles.riderPrimaryBtn, { backgroundColor: '#059669' }, isLoading && { opacity: 0.7 }]}
+                  style={[styles.riderPrimaryBtn, { backgroundColor: '#00A87E' }, isLoading && { opacity: 0.7 }]}
                   onPress={() => onActionRide(item, 'START')}
                   disabled={isLoading}
                   activeOpacity={0.85}
@@ -332,7 +332,7 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
 
               {item.status === 'IN_PROGRESS' && (
                 <TouchableOpacity
-                  style={[styles.riderPrimaryBtn, { backgroundColor: '#EAB308' }, isLoading && { opacity: 0.7 }]}
+                  style={[styles.riderPrimaryBtn, { backgroundColor: '#F59E0B' }, isLoading && { opacity: 0.7 }]}
                   onPress={() => onActionRide(item, 'FINISH')}
                   disabled={isLoading}
                   activeOpacity={0.85}
@@ -352,8 +352,8 @@ export const SharedRideGroupPanel: React.FC<SharedRideGroupPanelProps> = ({
 
 const styles = StyleSheet.create({
   offerBadgeWrap: {
-    backgroundColor: '#F5F3FF',
-    borderColor: '#C4B5FD',
+    backgroundColor: '#0F172A',
+    borderColor: 'rgba(167, 139, 250, 0.42)',
     borderWidth: 1,
     borderRadius: 12,
     paddingVertical: 8,
@@ -381,25 +381,25 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   offerDiscountText: {
-    color: '#5B21B6',
+    color: '#34D399',
     fontSize: 11,
     fontWeight: '700',
   },
   offerSubText: {
-    color: '#4C1D95',
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '700',
   },
   offerHintText: {
-    color: '#6D28D9',
+    color: '#C4B5FD',
     fontSize: 11,
     marginTop: 2,
   },
   panelContainer: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
+    backgroundColor: '#0F172A',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DDD6FE',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     padding: 12,
     marginTop: 8,
     marginBottom: 4,
@@ -414,12 +414,12 @@ const styles = StyleSheet.create({
   panelTitle: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#5B21B6',
+    color: '#34D399',
     letterSpacing: 0.4,
   },
   occupancyText: {
     fontSize: 12,
-    color: '#475569',
+    color: '#94A3B8',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -433,12 +433,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   toggleBtnOn: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#6EE7B7',
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: 'rgba(16, 185, 129, 0.42)',
   },
   toggleBtnOff: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FCD34D',
+    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    borderColor: 'rgba(245, 158, 11, 0.42)',
   },
   toggleBtnText: {
     fontSize: 11,
@@ -458,23 +458,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   seatDotFilled: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#00A87E',
   },
   seatDotEmpty: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#1E293B',
   },
   ridersList: {
     gap: 10,
   },
   riderCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: '#162238',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     padding: 10,
   },
   riderCardSelected: {
-    borderColor: '#7C3AED',
+    borderColor: '#00A87E',
     borderWidth: 1.5,
   },
   riderTopRow: {
@@ -486,19 +486,19 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#6D28D9',
+    backgroundColor: '#00A87E',
     alignItems: 'center',
     justifyContent: 'center',
   },
   orderCircleText: {
-    color: '#FFFFFF',
+    color: '#05221B',
     fontSize: 12,
     fontWeight: '800',
   },
   riderName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#F8FAFC',
   },
   metaChipsRow: {
     flexDirection: 'row',
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   },
   riderAddrLine: {
     fontSize: 12,
-    color: '#334155',
+    color: '#CBD5E1',
   },
   riderMiniActions: {
     flexDirection: 'row',
@@ -537,13 +537,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+    borderColor: 'rgba(148, 163, 184, 0.28)',
+    backgroundColor: '#0F172A',
   },
   miniBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#334155',
+    color: '#E2E8F0',
   },
   riderPrimaryBtn: {
     marginTop: 8,
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   riderPrimaryBtnText: {
-    color: '#FFFFFF',
+    color: '#05221B',
     fontSize: 13,
     fontWeight: '900',
   },
