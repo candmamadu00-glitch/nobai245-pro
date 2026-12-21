@@ -8415,7 +8415,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   inputLabel: {
-    color: '#64748B',
+    color: '#CBD5E1',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 4,

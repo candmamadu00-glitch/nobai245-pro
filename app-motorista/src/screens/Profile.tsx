@@ -475,7 +475,7 @@ export function Profile() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.primaryDark} translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
       {/* HERO HEADER PREMIUM */}
       <View style={[styles.heroHeader, { paddingTop: dynamicTopPadding }]}>
@@ -493,7 +493,7 @@ export function Profile() {
             style={styles.headerIconBtn}
             activeOpacity={0.8}
           >
-            <Ionicons name="reload" size={18} color="#FFCC00" />
+            <Ionicons name="reload" size={18} color="#FACC15" />
           </TouchableOpacity>
         </View>
 
@@ -507,7 +507,7 @@ export function Profile() {
           >
             {uploadingImage ? (
               <View style={styles.avatarPlaceholder}>
-                <ActivityIndicator color="#FFCC00" size="large" />
+                <ActivityIndicator color="#FACC15" size="large" />
               </View>
             ) : profileImageUrl ? (
               <Image source={{ uri: profileImageUrl }} style={styles.avatarImage} />
@@ -527,7 +527,7 @@ export function Profile() {
           {/* PILLS DE AVALIAÇÃO E STATUS */}
           <View style={styles.pillsRow}>
             <View style={styles.ratingPill}>
-              <Ionicons name="star" size={13} color="#FFCC00" />
+              <Ionicons name="star" size={13} color="#FACC15" />
               <Text style={styles.ratingPillText}>{ratingAverage}</Text>
             </View>
 
@@ -552,7 +552,7 @@ export function Profile() {
 
         {initialLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primaryDark} />
+            <ActivityIndicator size="large" color="#00E0A4" />
             <Text style={styles.loadingText}>{t('syncing_profile', 'Sincronizando perfil...')}</Text>
           </View>
         ) : (
@@ -563,13 +563,13 @@ export function Profile() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => syncAll(true)}
-                colors={[theme.colors.primaryDark]}
+                colors={['#00E0A4']}
               />
             }
           >
             {hasPendingRequest && (
               <View style={styles.pendingInfoBanner}>
-                <Ionicons name="time-outline" size={20} color="#1D4ED8" />
+                <Ionicons name="time-outline" size={20} color="#38BDF8" />
                 <Text style={styles.pendingInfoText}>
                   Você possui uma solicitação de alteração cadastral em análise pela central.
                 </Text>
@@ -579,16 +579,16 @@ export function Profile() {
             {/* ALERTA SINCRONIZADO DE SALDO MÍNIMO / PROMOÇÃO DE LANÇAMENTO */}
             {isLaunchPromoActive() && walletBalance < 1000 ? (
               <TouchableOpacity
-                style={[styles.lowBalanceCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
+                style={[styles.lowBalanceCard, { backgroundColor: '#0E2421', borderColor: 'rgba(0, 224, 164, 0.45)' }]}
                 onPress={() => navigation.navigate('Wallet')}
                 activeOpacity={0.85}
               >
-                <Ionicons name="gift" size={22} color="#059669" />
+                <Ionicons name="gift" size={22} color="#34D399" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={[styles.lowBalanceTitle, { color: '#065F46' }]}>
+                  <Text style={[styles.lowBalanceTitle, { color: '#34D399' }]}>
                     Recarga Automática Ativa (até 05/01/2027)
                   </Text>
-                  <Text style={[styles.lowBalanceSub, { color: '#047857' }]}>
+                  <Text style={[styles.lowBalanceSub, { color: '#6EE7B7' }]}>
                     Período gratuito de lançamento: você pode ficar online e receber corridas sem precisar recarregar agora.
                   </Text>
                 </View>
@@ -599,7 +599,7 @@ export function Profile() {
                 onPress={() => navigation.navigate('Wallet')}
                 activeOpacity={0.85}
               >
-                <Ionicons name="warning" size={22} color="#DC2626" />
+                <Ionicons name="warning" size={22} color="#F87171" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.lowBalanceTitle}>{t('below_1000_xof', 'Saldo Zerado (0 XOF)')}</Text>
                   <Text style={styles.lowBalanceSub}>
@@ -619,14 +619,14 @@ export function Profile() {
                 onPress={() => navigation.navigate('Wallet')}
                 activeOpacity={0.85}
               >
-                <View style={[styles.gridIconBox, { backgroundColor: '#ECFDF5' }]}>
-                  <Ionicons name="wallet" size={19} color="#059669" />
+                <View style={[styles.gridIconBox, { backgroundColor: '#0E2421' }]}>
+                  <Ionicons name="wallet" size={19} color="#34D399" />
                 </View>
                 <Text style={styles.gridTitle}>{t('wallet_balance', 'Saldo Carteira')}</Text>
                 <Text
                   style={[
                     styles.gridValue,
-                    { color: walletBalance < 1000 ? '#DC2626' : '#059669' },
+                    { color: walletBalance < 1000 ? '#F87171' : '#34D399' },
                   ]}
                 >
                   {formatMoney(walletBalance)} XOF
@@ -639,11 +639,11 @@ export function Profile() {
                 onPress={() => navigation.navigate('Earnings')}
                 activeOpacity={0.85}
               >
-                <View style={[styles.gridIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <Ionicons name="trending-up" size={19} color="#D97706" />
+                <View style={[styles.gridIconBox, { backgroundColor: '#241D0F' }]}>
+                  <Ionicons name="trending-up" size={19} color="#FACC15" />
                 </View>
                 <Text style={styles.gridTitle}>{t('total_accumulated', 'Total Acumulado')}</Text>
-                <Text style={[styles.gridValue, { color: '#0F172A' }]}>
+                <Text style={[styles.gridValue, { color: '#F8FAFC' }]}>
                   {formatMoney(financeData?.totalEarned || 0)} XOF
                 </Text>
                 <Text style={styles.gridActionHint}>{financeData?.totalRides || 0} viagens →</Text>
@@ -658,7 +658,7 @@ export function Profile() {
               activeOpacity={0.85}
             >
               <View style={styles.vehicleIconCircle}>
-                <Ionicons name="car-sport" size={24} color="#0F172A" />
+                <Ionicons name="car-sport" size={24} color="#FACC15" />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.vehicleTitle}>
@@ -792,7 +792,7 @@ export function Profile() {
               <Ionicons
                 name={hasPendingRequest ? 'time-outline' : 'create-outline'}
                 size={18}
-                color={hasPendingRequest ? '#64748B' : '#0F172A'}
+                color={hasPendingRequest ? '#64748B' : '#F8FAFC'}
                 style={{ marginRight: 8 }}
               />
               <Text style={[styles.updateBtnText, hasPendingRequest && styles.updateBtnTextDisabled]}>
@@ -810,8 +810,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('Notifications')}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <Ionicons name="notifications" size={19} color="#D97706" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#241D0F' }]}>
+                  <Ionicons name="notifications" size={19} color="#FACC15" />
                 </View>
                 <Text style={styles.seriesBtnText}>Comunicados e Avisos</Text>
                 {unreadNotifs > 0 && (
@@ -828,9 +828,9 @@ export function Profile() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  backgroundColor: '#FEFCE8',
+                  backgroundColor: '#241D0F',
                   borderWidth: 1.2,
-                  borderColor: '#EAB308',
+                  borderColor: 'rgba(250, 204, 21, 0.5)',
                   borderRadius: 14,
                   paddingHorizontal: 14,
                   paddingVertical: 12,
@@ -838,19 +838,19 @@ export function Profile() {
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#FEF08A', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="key" size={18} color="#0F2537" />
+                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(250, 204, 21, 0.16)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                    <Ionicons name="key" size={18} color="#FACC15" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F2537' }}>Aluguéis & Garagem 3D</Text>
-                    <Text style={{ fontSize: 11.5, color: '#64748B' }}>Pedidos, negociações e sua frota</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#FDE68A' }}>Aluguéis & Garagem 3D</Text>
+                    <Text style={{ fontSize: 11.5, color: '#CBD5E1' }}>Pedidos, negociações e sua frota</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ backgroundColor: '#0F2537', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
-                    <Text style={{ fontSize: 9.5, fontWeight: '900', color: '#EAB308' }}>3D</Text>
+                  <View style={{ backgroundColor: '#FACC15', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: '900', color: '#0B1220' }}>3D</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#0F2537" />
+                  <Ionicons name="chevron-forward" size={18} color="#FACC15" />
                 </View>
               </TouchableOpacity>
 
@@ -860,8 +860,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('RideHistory')}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#EEF2FF' }]}>
-                  <Ionicons name="time" size={19} color="#4338CA" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#171C3A' }]}>
+                  <Ionicons name="time" size={19} color="#818CF8" />
                 </View>
                 <Text style={styles.seriesBtnText}>{t('ride_history', 'Histórico de Corridas')}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -873,8 +873,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('VehicleSettings')}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#ECFDF5' }]}>
-                  <Ionicons name="document-attach" size={19} color="#059669" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#0E2421' }]}>
+                  <Ionicons name="document-attach" size={19} color="#34D399" />
                 </View>
                 <Text style={styles.seriesBtnText}>{t('vehicle_settings', 'Documentos & Configurações do Veículo')}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -886,8 +886,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('SafetyCenter')}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#FEE2E2' }]}>
-                  <Ionicons name="shield-checkmark" size={19} color="#DC2626" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#26141A' }]}>
+                  <Ionicons name="shield-checkmark" size={19} color="#F87171" />
                 </View>
                 <Text style={styles.seriesBtnText}>Central de Segurança & Bloqueios</Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -899,8 +899,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => navigation.navigate('SupportHelp')}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <Ionicons name="headset" size={19} color="#D97706" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#241D0F' }]}>
+                  <Ionicons name="headset" size={19} color="#FACC15" />
                 </View>
                 <Text style={styles.seriesBtnText}>{t('support_and_help_title', 'Central de Ajuda e Suporte')}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -912,8 +912,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={handleShareDriverApp}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#ECFDF5' }]}>
-                  <Ionicons name="share-social" size={19} color="#059669" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#0E2421' }]}>
+                  <Ionicons name="share-social" size={19} color="#34D399" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.seriesBtnText}>{t('refer_driver_title', 'Indicar a Nô Bai 245')}</Text>
@@ -928,8 +928,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => setIsLanguageModalVisible(true)}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#E0F2FE' }]}>
-                  <Ionicons name="globe" size={19} color="#0284C7" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#0C1A28' }]}>
+                  <Ionicons name="globe" size={19} color="#38BDF8" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.seriesBtnText}>Idioma / Language</Text>
@@ -946,8 +946,8 @@ export function Profile() {
                 style={styles.seriesBtn}
                 onPress={() => setIsPrivacyModalVisible(true)}
               >
-                <View style={[styles.seriesIconBox, { backgroundColor: '#F1F5F9' }]}>
-                  <Ionicons name="shield-checkmark" size={19} color="#475569" />
+                <View style={[styles.seriesIconBox, { backgroundColor: '#162238' }]}>
+                  <Ionicons name="shield-checkmark" size={19} color="#CBD5E1" />
                 </View>
                 <Text style={styles.seriesBtnText}>{t('privacy_policy', 'Política de Privacidade')}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -956,7 +956,7 @@ export function Profile() {
 
             {/* ENCERRAMENTO */}
             <TouchableOpacity style={styles.logoutButton} onPress={signOut} activeOpacity={0.85}>
-              <Ionicons name="log-out-outline" size={20} color="#DC2626" style={{ marginRight: 8 }} />
+              <Ionicons name="log-out-outline" size={20} color="#F87171" style={{ marginRight: 8 }} />
               <Text style={styles.logoutButtonText}>{t('logout') || 'Sair do Aplicativo'}</Text>
             </TouchableOpacity>
 
@@ -1009,7 +1009,7 @@ export function Profile() {
                 }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Ionicons name="close" size={24} color="#64748B" />
+                <Ionicons name="close" size={24} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSubtitle}>
@@ -1131,7 +1131,7 @@ export function Profile() {
                 onPress={() => setIsLanguageModalVisible(false)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               >
-                <Ionicons name="close" size={24} color="#64748B" />
+                <Ionicons name="close" size={24} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             {LANGUAGES.map((lang) => (
@@ -1156,7 +1156,7 @@ export function Profile() {
                   {lang.name}
                 </Text>
                 {normalizedLang === lang.code && (
-                  <Ionicons name="checkmark-circle" size={20} color="#059669" />
+                  <Ionicons name="checkmark-circle" size={20} color="#34D399" />
                 )}
               </TouchableOpacity>
             ))}
@@ -1173,7 +1173,7 @@ export function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.primaryDark },
+  container: { flex: 1, backgroundColor: '#060B14' },
   heroHeader: { paddingHorizontal: 20, paddingBottom: 22 },
   headerTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerIconBtn: {
@@ -1191,7 +1191,7 @@ const styles = StyleSheet.create({
     padding: 3,
     borderRadius: 52,
     borderWidth: 2,
-    borderColor: '#FFCC00',
+    borderColor: '#FACC15',
     backgroundColor: 'rgba(255,255,255,0.08)',
   },
   avatarImage: { width: 88, height: 88, borderRadius: 44 },
@@ -1199,7 +1199,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#162238',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1207,14 +1207,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#FFCC00',
+    backgroundColor: '#FACC15',
     width: 28,
     height: 28,
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: theme.colors.primaryDark,
+    borderColor: '#060B14',
   },
   driverName: { color: '#FFF', fontSize: 19, fontWeight: '900', marginTop: 10 },
   driverPhone: { color: '#94A3B8', fontSize: 13, fontWeight: '600', marginTop: 2 },
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 16,
   },
-  ratingPillText: { color: '#FFCC00', fontSize: 12, fontWeight: '800' },
+  ratingPillText: { color: '#FACC15', fontSize: 12, fontWeight: '800' },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1240,7 +1240,7 @@ const styles = StyleSheet.create({
   statusPillText: { fontSize: 12, fontWeight: '800' },
   contentSheet: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#060B14', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     overflow: 'hidden',
@@ -1255,30 +1255,30 @@ const styles = StyleSheet.create({
   },
   offlineText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: '#64748B', fontSize: 13, marginTop: 10, fontWeight: '600' },
+  loadingText: { color: '#94A3B8', fontSize: 13, marginTop: 10, fontWeight: '600' },
   scrollContent: { padding: 20 },
   pendingInfoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#DBEAFE',
+    backgroundColor: '#0C1A28', borderWidth: 1, borderColor: 'rgba(56, 189, 248, 0.35)',
     borderRadius: 14,
     padding: 12,
     marginBottom: 14,
   },
-  pendingInfoText: { flex: 1, color: '#1E40AF', fontSize: 12, fontWeight: '700' },
+  pendingInfoText: { flex: 1, color: '#7DD3FC', fontSize: 12, fontWeight: '700' },
   lowBalanceCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#26141A',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: 'rgba(248, 113, 113, 0.45)',
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
   },
-  lowBalanceTitle: { color: '#DC2626', fontSize: 13, fontWeight: '800' },
-  lowBalanceSub: { color: '#7F1D1D', fontSize: 11, marginTop: 2 },
+  lowBalanceTitle: { color: '#F87171', fontSize: 13, fontWeight: '800' },
+  lowBalanceSub: { color: '#FCA5A5', fontSize: 11, marginTop: 2 },
   lowBalanceAction: {
     backgroundColor: '#DC2626',
     paddingHorizontal: 12,
@@ -1290,11 +1290,11 @@ const styles = StyleSheet.create({
   gridContainer: { flexDirection: 'row', gap: 12, marginBottom: 18 },
   gridCard: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E',
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   gridIconBox: {
     width: 36,
@@ -1304,108 +1304,108 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  gridTitle: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  gridTitle: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
   gridValue: { fontSize: 15, fontWeight: '900', marginTop: 2 },
-  gridActionHint: { fontSize: 11, color: '#0284C7', fontWeight: '700', marginTop: 6 },
+  gridActionHint: { fontSize: 11, color: '#38BDF8', fontWeight: '700', marginTop: 6 },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
   },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#334155', marginBottom: 10 },
-  editLinkText: { color: '#059669', fontSize: 13, fontWeight: '800', marginBottom: 10 },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#CBD5E1', marginBottom: 10 },
+  editLinkText: { color: '#34D399', fontSize: 13, fontWeight: '800', marginBottom: 10 },
   vehicleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 18,
   },
   vehicleIconCircle: {
     width: 46,
     height: 46,
     borderRadius: 14,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#241D0F',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  vehicleTitle: { color: '#0F172A', fontSize: 14, fontWeight: '800' },
+  vehicleTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800' },
   plateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   plateBadge: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#060B14', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.45)',
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 6,
   },
-  plateText: { color: '#FFCC00', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
-  vehicleTypeTag: { color: '#64748B', fontSize: 11, fontWeight: '700' },
+  plateText: { color: '#FACC15', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
+  vehicleTypeTag: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
   paymentSummaryCard: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 14,
   },
   mmRow: { flexDirection: 'row', alignItems: 'center' },
   mmDot: { width: 9, height: 9, borderRadius: 5, marginRight: 8 },
-  mmLabel: { color: '#64748B', fontSize: 13, fontWeight: '600', width: 112 },
-  mmValue: { color: '#0F172A', fontSize: 13, fontWeight: '800', flex: 1 },
+  mmLabel: { color: '#94A3B8', fontSize: 13, fontWeight: '600', width: 112 },
+  mmValue: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', flex: 1 },
   editInlineBox: {
     marginTop: 14,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: 'rgba(148, 163, 184, 0.16)',
   },
-  inputLabel: { fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6, marginTop: 6 },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#CBD5E1', marginBottom: 6, marginTop: 6 },
   providerSelect: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   providerBtn: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     alignItems: 'center',
   },
   providerActiveOrange: { backgroundColor: '#FF7900' },
-  providerText: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  providerText: { fontSize: 12, fontWeight: '700', color: '#E2E8F0' },
   phoneInputContainer: { flexDirection: 'row', gap: 8, marginBottom: 14 },
   countryBadge: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     paddingHorizontal: 12,
     borderRadius: 10,
     justifyContent: 'center',
   },
-  countryBadgeText: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  countryBadgeText: { fontSize: 13, fontWeight: '700', color: '#F8FAFC' },
   phoneInput: {
     flex: 1,
     height: 44,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: 10,
     paddingHorizontal: 12,
     fontSize: 14,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#F8FAFC',
   },
   formActions: { flexDirection: 'row', gap: 10 },
   cancelBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238',
     alignItems: 'center',
   },
-  cancelBtnText: { fontSize: 13, fontWeight: '700', color: '#475569' },
+  cancelBtnText: { fontSize: 13, fontWeight: '700', color: '#CBD5E1' },
   saveBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#059669',
+    backgroundColor: '#00A87E',
     alignItems: 'center',
   },
   saveBtnText: { fontSize: 13, fontWeight: '800', color: '#FFF' },
@@ -1413,21 +1413,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: '#162238',
     paddingVertical: 13,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
     marginBottom: 20,
   },
   updateBtnDisabled: { opacity: 0.6 },
-  updateBtnText: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
+  updateBtnText: { fontSize: 13, fontWeight: '800', color: '#F8FAFC' },
   updateBtnTextDisabled: { color: '#64748B' },
   seriesContainer: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 20,
   },
   seriesBtn: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
@@ -1438,19 +1438,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  seriesBtnText: { fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1 },
-  seriesDivider: { height: 1, backgroundColor: '#F1F5F9', marginHorizontal: 14 },
-  languageSelectedText: { fontSize: 12, color: '#059669', fontWeight: '700', marginTop: 2 },
+  seriesBtnText: { fontSize: 14, fontWeight: '700', color: '#F8FAFC', flex: 1 },
+  seriesDivider: { height: 1, backgroundColor: 'rgba(148, 163, 184, 0.14)', marginHorizontal: 14 },
+  languageSelectedText: { fontSize: 12, color: '#34D399', fontWeight: '700', marginTop: 2 },
   logoutButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.35)',
     paddingVertical: 14,
     borderRadius: 14,
     marginBottom: 10,
   },
-  logoutButtonText: { color: '#DC2626', fontWeight: '800', fontSize: 14 },
+  logoutButtonText: { color: '#F87171', fontWeight: '800', fontSize: 14 },
   deleteAccountBtn: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -1459,17 +1459,17 @@ const styles = StyleSheet.create({
   },
   deleteAccountText: { color: '#94A3B8', fontWeight: '700', fontSize: 12 },
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 11, 20, 0.78)' },
   modalDragPill: {
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: 'rgba(148, 163, 184, 0.4)',
     alignSelf: 'center',
     marginBottom: 12,
   },
   modalContainer: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -1488,22 +1488,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 6,
   },
-  modalTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
-  modalSubtitle: { fontSize: 12, color: '#64748B', marginBottom: 12, lineHeight: 17 },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: '#F8FAFC' },
+  modalSubtitle: { fontSize: 12, color: '#94A3B8', marginBottom: 12, lineHeight: 17 },
   modalInput: {
     height: 44,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: 10,
     paddingHorizontal: 12,
     fontSize: 14,
     fontWeight: '600',
-    color: '#0F172A',
+    color: '#F8FAFC',
     marginBottom: 8,
   },
   languageModalContainer: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -1515,16 +1515,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     marginBottom: 6,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
   },
   languageOptionActive: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0E2421',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: 'rgba(0, 224, 164, 0.45)',
   },
   languageFlag: { fontSize: 20, marginRight: 12 },
-  languageName: { fontSize: 14, fontWeight: '700', color: '#334155', flex: 1 },
-  languageNameActive: { color: '#059669', fontWeight: '800' },
+  languageName: { fontSize: 14, fontWeight: '700', color: '#CBD5E1', flex: 1 },
+  languageNameActive: { color: '#34D399', fontWeight: '800' },
 });
 
 
