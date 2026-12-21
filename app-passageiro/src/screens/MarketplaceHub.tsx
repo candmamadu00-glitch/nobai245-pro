@@ -138,16 +138,16 @@ const STATUS_STEPS = [
 ];
 
 const CUSTOMER_ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
-  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309' },
+  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#241D0F', fg: '#FACC15' },
   AWAITING_STORE: { label: 'Aguardando Loja', bg: '#0E2421', fg: '#34D399' },
   PREPARING: { label: 'Em Preparo', bg: '#0C1A28', fg: '#7DD3FC' },
-  READY_FOR_PICKUP: { label: 'Pronto p/ Coleta', bg: '#FEF9C3', fg: '#A16207' },
-  DRIVER_ASSIGNED: { label: 'Motoboy a Caminho', bg: '#E0E7FF', fg: '#4338CA' },
-  OUT_FOR_DELIVERY: { label: 'Em Rota até Vocé', bg: '#F3E8FF', fg: '#7E22CE' },
-  DELIVERED: { label: 'Entregue', bg: '#DCFCE7', fg: '#166534' },
-  CANCELLED_BY_CUSTOMER: { label: 'Cancelado por Vocé', bg: '#FEE2E2', fg: '#991B1B' },
-  CANCELLED_BY_STORE: { label: 'Cancelado pela Loja', bg: '#FEE2E2', fg: '#991B1B' },
-  CANCELLED_TIMEOUT: { label: 'Expirado (SLA)', bg: '#FEE2E2', fg: '#991B1B' },
+  READY_FOR_PICKUP: { label: 'Pronto p/ Coleta', bg: '#241D0F', fg: '#FACC15' },
+  DRIVER_ASSIGNED: { label: 'Motoboy a Caminho', bg: '#171C36', fg: '#A5B4FC' },
+  OUT_FOR_DELIVERY: { label: 'Em Rota até Vocé', bg: '#1A142D', fg: '#C4B5FD' },
+  DELIVERED: { label: 'Entregue', bg: '#0E2421', fg: '#34D399' },
+  CANCELLED_BY_CUSTOMER: { label: 'Cancelado por Vocé', bg: '#26141A', fg: '#F87171' },
+  CANCELLED_BY_STORE: { label: 'Cancelado pela Loja', bg: '#26141A', fg: '#F87171' },
+  CANCELLED_TIMEOUT: { label: 'Expirado (SLA)', bg: '#26141A', fg: '#F87171' },
 };
 
 interface CartEntry {
@@ -1358,7 +1358,7 @@ export function MarketplaceHub() {
                   gap: 10,
                   backgroundColor: '#0E2421',
                   borderWidth: 1,
-                  borderColor: '#86EFAC',
+                  borderColor: 'rgba(0, 224, 164, 0.45)',
                   borderRadius: 14,
                   padding: 12,
                   marginBottom: 12,
@@ -1366,9 +1366,9 @@ export function MarketplaceHub() {
                 disabled={locatingGps}
                 onPress={handleUseCurrentGps}
               >
-                <Ionicons name="navigate-circle" size={24} color="#15803D" />
+                <Ionicons name="navigate-circle" size={24} color="#34D399" />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#166534' }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#6EE7B7' }}>
                     {locatingGps ? 'Capturando coordenada GPS...' : 'Usar minha localização atual (GPS)'}
                   </Text>
                   <Text style={{ fontSize: 11.5, color: '#15803D' }}>
@@ -1640,7 +1640,7 @@ export function MarketplaceHub() {
                     )}
                     {Boolean(activeStore.acceptsMtnMomo) && (
                       <View style={{ backgroundColor: '#241D0F', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#A16207' }}>MTN MoMo</Text>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FACC15' }}>MTN MoMo</Text>
                       </View>
                     )}
                   </View>
@@ -1800,7 +1800,7 @@ export function MarketplaceHub() {
                           ) : null}
                           {prod.isAvailable === false && (
                             <View style={[styles.rxBadge, { backgroundColor: '#26141A' }]}>
-                              <Text style={[styles.rxBadgeText, { color: '#991B1B' }]}>Esgotado</Text>
+                              <Text style={[styles.rxBadgeText, { color: '#F87171' }]}>Esgotado</Text>
                             </View>
                           )}
                         </View>
@@ -2209,7 +2209,7 @@ export function MarketplaceHub() {
                           </View>
                           {Number(st.freeDeliveryMinXof || 0) > 0 && (
                             <View style={[styles.deptTag, { backgroundColor: '#241D0F' }]}>
-                              <Text style={[styles.deptTagText, { color: '#A16207' }]}>
+                              <Text style={[styles.deptTagText, { color: '#FACC15' }]}>
                                 Frete grátis +{Number(st.freeDeliveryMinXof).toLocaleString()} XOF
                               </Text>
                             </View>
@@ -2508,8 +2508,8 @@ export function MarketplaceHub() {
                     disabled={locatingGps}
                     onPress={handleUseCurrentGps}
                   >
-                    <Ionicons name="locate" size={15} color="#15803D" />
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#166534' }}>
+                    <Ionicons name="locate" size={15} color="#34D399" />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#6EE7B7' }}>
                       {locatingGps ? 'Localizando...' : 'Usar GPS Atual'}
                     </Text>
                   </TouchableOpacity>
