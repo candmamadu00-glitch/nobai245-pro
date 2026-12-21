@@ -4049,9 +4049,25 @@ export function Home() {
                         <Text style={styles.noShowBtnText}>{t('no_show_btn', 'No-Show')}</Text>
                       </TouchableOpacity>
                     ) : (
-                      <TouchableOpacity style={styles.cancelButtonDanger} onPress={() => setShowCancelModal(true)} activeOpacity={0.85}>
-                        <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                        <Text style={styles.cancelButtonText}>{t('cancel', 'Cancelar')}</Text>
+                      <TouchableOpacity
+                        style={[
+                          styles.cancelButtonDanger,
+                          {
+                            backgroundColor: '#26141A',
+                            borderWidth: 1,
+                            borderColor: 'rgba(248, 113, 113, 0.5)',
+                            shadowColor: '#000',
+                            shadowOffset: { width: 0, height: 3 },
+                            shadowOpacity: 0.28,
+                            shadowRadius: 6,
+                            elevation: 4,
+                          },
+                        ]}
+                        onPress={() => setShowCancelModal(true)}
+                        activeOpacity={0.85}
+                      >
+                        <Ionicons name="close-circle-outline" size={16} color="#F87171" />
+                        <Text style={[styles.cancelButtonText, { color: '#F87171' }]}>{t('cancel', 'Cancelar')}</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -4059,18 +4075,18 @@ export function Home() {
 
                 {rideState === 'accepted' && (
                   <TouchableOpacity
-                    style={[styles.actionBtnPrimary, { backgroundColor: '#3B82F6' }, isLoading && { opacity: 0.75 }]}
+                    style={[styles.actionBtnPrimary, { backgroundColor: '#00A87E', borderTopWidth: 1, borderTopColor: 'rgba(110, 231, 183, 0.45)', shadowColor: '#00A87E', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.36, shadowRadius: 12, elevation: 8 }, isLoading && { opacity: 0.75 }]}
                     onPress={handleArrived}
                     disabled={isLoading}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.actionBtnText}>{isLoading ? 'Enviando...' : 'CHEGUEI AO LOCAL'}</Text>
+                    <Text style={[styles.actionBtnText, { color: '#05221B' }]}>{isLoading ? 'Enviando...' : 'CHEGUEI AO LOCAL'}</Text>
                   </TouchableOpacity>
                 )}
 
                 {rideState === 'arrived' && (
                   <TouchableOpacity
-                    style={[styles.actionBtnPrimary, { backgroundColor: '#10B981' }]}
+                    style={[styles.actionBtnPrimary, { backgroundColor: '#00A87E', borderTopWidth: 1, borderTopColor: 'rgba(110, 231, 183, 0.45)', shadowColor: '#00A87E', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.36, shadowRadius: 12, elevation: 8 }]}
                     onPress={() => {
                       if (incomingRide?.hasStartPin === false) {
                         handleStartRideWithOtp('');
@@ -4080,7 +4096,7 @@ export function Home() {
                     }}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.actionBtnText}>
+                    <Text style={[styles.actionBtnText, { color: '#05221B' }]}>
                       {incomingRide?.hasStartPin === false
                         ? (incomingRide?.serviceType === 'DELIVERY' ? 'INICIAR ENTREGA' : 'INICIAR VIAGEM')
                         : t('enter_pin_start_upper', 'INSERIR PIN / INICIAR')}
@@ -4090,12 +4106,12 @@ export function Home() {
 
                 {rideState === 'in_progress' && (
                   <TouchableOpacity
-                    style={[styles.actionBtnPrimary, { backgroundColor: '#EAB308' }, isLoading && { opacity: 0.75 }]}
+                    style={[styles.actionBtnPrimary, { backgroundColor: '#00A87E', borderTopWidth: 1, borderTopColor: 'rgba(110, 231, 183, 0.45)', shadowColor: '#00A87E', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.36, shadowRadius: 12, elevation: 8 }, isLoading && { opacity: 0.75 }]}
                     onPress={() => handleFinishRide()}
                     disabled={isLoading}
                     activeOpacity={0.85}
                   >
-                    <Text style={[styles.actionBtnText, { color: '#0F172A' }]}>{isLoading ? 'Processando...' : 'FINALIZAR E COBRAR'}</Text>
+                    <Text style={[styles.actionBtnText, { color: '#05221B' }]}>{isLoading ? 'Processando...' : 'FINALIZAR E COBRAR'}</Text>
                   </TouchableOpacity>
                 )}
                 </>
@@ -5446,9 +5462,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     borderRadius: 24,
     padding: 20,
-    borderWidth: 1,
-    borderColor: '#EAB308',
-    elevation: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(234, 179, 8, 0.7)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.55,
+    shadowRadius: 24,
+    elevation: 24,
   },
   queuedBadge: {
     backgroundColor: '#3B82F6',

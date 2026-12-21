@@ -3979,7 +3979,7 @@ const handleOpenChat = () => {
       )}
 
       {/* BADGE DE SEGURANÇA NOTURNO */}
-      {isNightTimeForPin() && Boolean(activeOtpPin) && ['accepted', 'arrived'].includes(rideStatus) && (
+      {isSheetCollapsed && isNightTimeForPin() && Boolean(activeOtpPin) && ['accepted', 'arrived'].includes(rideStatus) && (
         <View style={[styles.pinSecurityBadge, { top: topHeaderInset + 68 }]}>
           <Ionicons name="shield-checkmark" size={20} color="#EAB308" />
           <View style={styles.pinSecurityTextContainer}>
@@ -4015,7 +4015,7 @@ const handleOpenChat = () => {
             {
               transform: [{ translateY }],
               maxHeight: Dimensions.get('window').height * (['accepted', 'arrived', 'in_progress'].includes(rideStatus) ? 0.80 : 0.68),
-              paddingBottom: Math.max((insets?.bottom || 0) + 12, 20)
+              paddingBottom: Math.max(insets?.bottom || 0, Platform.OS === 'android' ? 48 : 16)
             }
           ]}
         >
@@ -4043,7 +4043,7 @@ const handleOpenChat = () => {
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max((insets?.bottom || 0) + 28, 36) }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: 22 }}
           >
             {/* CONFIGURAÇÃO DE ROTA (APENAS QUANDO LIVRE) */}
             {rideStatus === 'idle' && bookingStep === 'ADDRESS' && (
@@ -5420,11 +5420,14 @@ const handleOpenChat = () => {
                     style={[
                       styles.actionBtnPrimary,
                       {
-                        shadowColor: '#EAB308',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.3,
-                        shadowRadius: 6,
-                        elevation: 4,
+                        backgroundColor: '#00A87E',
+                        borderTopWidth: 1,
+                        borderTopColor: 'rgba(110, 231, 183, 0.45)',
+                        shadowColor: '#00A87E',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: 0.36,
+                        shadowRadius: 10,
+                        elevation: 7,
                       }
                     ]}
                     onPress={() => {
@@ -5433,8 +5436,8 @@ const handleOpenChat = () => {
                     }}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name="chatbubble-ellipses" size={18} color="#0F172A" />
-                    <Text style={styles.actionBtnPrimaryText}>Chat</Text>
+                    <Ionicons name="chatbubble-ellipses" size={18} color="#05221B" />
+                    <Text style={[styles.actionBtnPrimaryText, { color: '#05221B' }]}>Chat</Text>
 
                     {unreadCount > 0 && (
                       <View style={styles.chatBadgeContainer}>
@@ -5454,7 +5457,12 @@ const handleOpenChat = () => {
                     borderRadius: 18,
                     padding: 13,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderColor: 'rgba(148, 163, 184, 0.22)',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.22,
+                    shadowRadius: 6,
+                    elevation: 3,
                   }
                 ]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
@@ -7390,18 +7398,17 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   bottomSheet: {
-    backgroundColor: 'rgba(11, 18, 34, 0.50)',
-    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(26px) saturate(170%)', WebkitBackdropFilter: 'blur(26px) saturate(170%)' } as any) : {}),
+    backgroundColor: '#0B1220',
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 18,
     borderTopWidth: 1.5,
-    borderColor: 'rgba(234, 179, 8, 0.28)',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.48,
-    shadowRadius: 18,
-    elevation: 24,
+    shadowOffset: { width: 0, height: -12 },
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    elevation: 28,
   },
   dragHandlerArea: {
     width: '100%',
@@ -7506,21 +7513,26 @@ const styles = StyleSheet.create({
   cancelButtonOutline: {
     flex: 1,
     borderWidth: 1.5,
-    borderColor: '#EF4444',
+    borderColor: 'rgba(248, 113, 113, 0.55)',
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    backgroundColor: '#26141A',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 4,
   },
   cancelButtonOutlineText: {
-    color: '#EF4444',
+    color: '#F87171',
     fontSize: 14,
     fontWeight: '800',
   },
   pinCardContainer: {
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 15,
     borderWidth: 1,
