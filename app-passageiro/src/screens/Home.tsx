@@ -491,7 +491,7 @@ const GlowingButton: React.FC<GlowingButtonProps> = ({
           }}
         >
           {icon ? <Ionicons name={icon as any} size={20} color="#0F172A" style={{ marginRight: 8 }} /> : null}
-          <Text style={[styles.requestButtonText, textStyle]}>{title}</Text>
+          <Text style={[styles.requestButtonText, { flexShrink: 1 }, textStyle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{title}</Text>
         </LinearGradient>
       </TouchableOpacity>
     </View>
@@ -7301,7 +7301,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(11, 18, 34, 0.68)',
+    backgroundColor: '#0B1220',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
@@ -7319,11 +7319,11 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(11, 18, 34, 0.68)',
+    backgroundColor: '#0B1220',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: 'rgba(148, 163, 184, 0.3)',
     shadowColor: '#020617',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.34,
@@ -7397,7 +7397,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   pinCodeBox: {
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: '#162238',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -7471,9 +7471,9 @@ const styles = StyleSheet.create({
   referenceInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.14)',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     borderRadius: 10,
     paddingHorizontal: 10,
     marginTop: 6,
@@ -7587,12 +7587,12 @@ const styles = StyleSheet.create({
   pinDigitBox: {
     flex: 1,
     height: 44,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: '#0F172A',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: '#00A87E',
   },
   pinDigitText: {
     color: '#F8FAFC',
@@ -7639,13 +7639,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   priceBadgeHeader: {
-    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    backgroundColor: '#162238',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
     alignItems: 'flex-end',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
   },
   priceBadgeLabel: {
     color: '#94A3B8',
@@ -7658,12 +7658,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   routeTimelineContainer: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: '#162238',
     borderRadius: 16,
     padding: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 4,
   },
   routeTimelineHeaderTitle: {
     color: '#64748B',
@@ -7738,12 +7743,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   plateBadgeCompact: {
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: '#0B1220',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     alignSelf: 'flex-start',
     marginTop: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(234, 179, 8, 0.35)',
   },
   plateTextCompact: {
     color: '#EAB308',
@@ -7833,12 +7840,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
+    backgroundColor: '#162238',
     paddingVertical: 10,
     borderRadius: 12,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
   },
   serviceTypeActive: {
     backgroundColor: '#EAB308',
@@ -7855,15 +7862,23 @@ const styles = StyleSheet.create({
   categoryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+    backgroundColor: '#162238',
     padding: 14,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.26,
+    shadowRadius: 6,
+    elevation: 4,
   },
   categoryCardActive: {
     borderColor: '#EAB308',
-    backgroundColor: 'rgba(234, 179, 8, 0.15)',
+    backgroundColor: '#242317',
+    shadowColor: '#EAB308',
+    shadowOpacity: 0.18,
+    elevation: 5,
   },
   categoryTextWrapper: {
     flex: 1,
@@ -7898,12 +7913,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: 'rgba(11, 18, 34, 0.68)',
+    backgroundColor: '#0B1220',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
   modalTitle: {
     color: '#F8FAFC',
@@ -7927,11 +7942,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   locationModalCard: {
-    backgroundColor: 'rgba(11, 18, 34, 0.68)',
+    backgroundColor: '#0B1220',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     alignItems: 'center',
+    borderTopWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
   locationIconBg: {
     width: 60,
@@ -7961,10 +7978,10 @@ const styles = StyleSheet.create({
   menuDrawer: {
     width: '80%',
     height: '100%',
-    backgroundColor: 'rgba(11, 18, 34, 0.68)',
+    backgroundColor: '#0B1220',
     paddingHorizontal: 20,
     borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
   },
   menuHeader: {
     paddingVertical: 20,
