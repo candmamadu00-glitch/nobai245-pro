@@ -194,6 +194,11 @@ export const SharedRideSelector: React.FC<SharedRideSelectorProps> = ({
               Você economiza ~{fmtXof(preview.savingsXof)} XOF em relação ao trajeto individual.
             </Text>
           )}
+          {soloTotal > 0 && preview.savingsXof === 0 && seatsRequested > 1 && (
+            <Text style={styles.capNote}>
+              Teto aplicado: você nunca paga mais do que a corrida individual ({fmtXof(soloTotal)} XOF).
+            </Text>
+          )}
           <Text style={styles.waitNote}>
             Pode haver espera de até {policy.waitLimitMinutes} min para embarcar outros passageiros na mesma rota. Você paga apenas os seus lugares.
           </Text>
@@ -266,7 +271,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(30, 41, 59, 0.7)',
+    backgroundColor: '#0F172A',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -280,12 +285,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   selectorContainer: {
-    backgroundColor: 'rgba(30, 27, 75, 0.65)',
+    backgroundColor: '#141830',
     borderWidth: 1,
-    borderColor: 'rgba(167, 139, 250, 0.35)',
+    borderColor: 'rgba(167, 139, 250, 0.38)',
     borderRadius: 16,
     padding: 12,
     marginBottom: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
   },
   selectorHeader: {
     flexDirection: 'row',
@@ -299,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   discountBadge: {
-    backgroundColor: 'rgba(124, 58, 237, 0.45)',
+    backgroundColor: '#5B21B6',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -321,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 10,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: '#0B1220',
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.25)',
   },
@@ -369,7 +379,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: '#0B1220',
     borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(167, 139, 250, 0.4)',
@@ -381,7 +391,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 8,
-    backgroundColor: 'rgba(124, 58, 237, 0.4)',
+    backgroundColor: '#4C1D95',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -414,6 +424,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 3,
   },
+  capNote: {
+    color: '#FDE047',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 3,
+    lineHeight: 15,
+  },
   waitNote: {
     color: '#CBD5E1',
     fontSize: 10,
@@ -421,12 +438,17 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   activeCard: {
-    backgroundColor: 'rgba(46, 16, 101, 0.55)',
+    backgroundColor: '#1B1636',
     borderWidth: 1,
-    borderColor: 'rgba(167, 139, 250, 0.45)',
+    borderColor: 'rgba(167, 139, 250, 0.48)',
     borderRadius: 14,
     padding: 10,
     marginTop: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    elevation: 4,
   },
   activeHeader: {
     flexDirection: 'row',
@@ -441,7 +463,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   occupancyPill: {
-    backgroundColor: 'rgba(124, 58, 237, 0.55)',
+    backgroundColor: '#6D28D9',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
@@ -467,7 +489,7 @@ const styles = StyleSheet.create({
   coRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: '#0F172A',
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 6,
@@ -477,7 +499,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: 'rgba(124, 58, 237, 0.45)',
+    backgroundColor: '#4C1D95',
     alignItems: 'center',
     justifyContent: 'center',
   },

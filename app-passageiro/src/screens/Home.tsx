@@ -5798,10 +5798,11 @@ const handleOpenChat = () => {
 
             {/* 🔴 BARRA INFERIOR DE ESCOLHA DE VEÍCULO COM BOTÃO CANCELAR */}
             <View style={{
-              paddingVertical: 16,
+              paddingTop: 14,
+              paddingBottom: Math.max(insets?.bottom || 0, Platform.OS === 'android' ? 48 : 20),
               borderTopWidth: 1,
-              borderTopColor: 'rgba(255,255,255,0.1)',
-              backgroundColor: 'transparent',
+              borderTopColor: 'rgba(148, 163, 184, 0.2)',
+              backgroundColor: '#070C17',
               flexDirection: 'row',
               gap: 10
             }}>
@@ -5813,7 +5814,7 @@ const handleOpenChat = () => {
                 <Text style={styles.cancelButtonOutlineText}>{t('cancel', 'Cancelar')}</Text>
               </TouchableOpacity>
 
-              <View style={{ flex: 1.5 }}>
+              <View style={{ flex: 1.85 }}>
                 <GlowingButton
                   title={t('continue_to_payment', 'Continuar para Pagamento ➔')}
                   onPress={() => setBookingStep('PAYMENT')}
