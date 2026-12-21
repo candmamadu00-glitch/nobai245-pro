@@ -3613,54 +3613,66 @@ export function Home() {
                   <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
                     <TouchableOpacity
                       onPress={() => navigation.navigate('StoreDeliveries')}
-                      activeOpacity={0.85}
+                      activeOpacity={0.86}
                       style={{
                         flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.64)',
+                        backgroundColor: '#111C2E',
                         borderRadius: 16,
-                        paddingVertical: 11,
-                        paddingHorizontal: 12,
-                        gap: 10,
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        gap: 8,
                         borderWidth: 1,
-                        borderColor: 'rgba(250, 204, 21, 0.42)',
+                        borderTopColor: 'rgba(245, 158, 11, 0.55)',
+                        borderColor: 'rgba(245, 158, 11, 0.28)',
+                        shadowColor: '#020617',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.32,
+                        shadowRadius: 10,
+                        elevation: 5,
                       }}
                     >
-                      <Illustration3D type="parcel" size={36} />
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ color: '#FACC15', fontSize: 13, fontWeight: '800' }}>
-                          Entregas Lojas
+                      <Illustration3D type="parcel" size={30} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ color: '#FBBF24', fontSize: 12.5, fontWeight: '800' }}>
+                          Entregas
                         </Text>
-                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
-                          Food & Shop
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10, fontWeight: '600', marginTop: 1 }}>
+                          Food & Lojas
                         </Text>
                       </View>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       onPress={() => navigation.navigate('Wallet')}
-                      activeOpacity={0.85}
+                      activeOpacity={0.86}
                       style={{
                         flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.64)',
+                        backgroundColor: '#111C2E',
                         borderRadius: 16,
-                        paddingVertical: 11,
-                        paddingHorizontal: 12,
-                        gap: 10,
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        gap: 8,
                         borderWidth: 1,
-                        borderColor: 'rgba(234, 179, 8, 0.28)',
+                        borderTopColor: 'rgba(250, 204, 21, 0.45)',
+                        borderColor: 'rgba(148, 163, 184, 0.22)',
+                        shadowColor: '#020617',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.32,
+                        shadowRadius: 10,
+                        elevation: 5,
                       }}
                     >
-                      <Illustration3D type="wallet" size={36} />
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ color: '#FDE047', fontSize: 13, fontWeight: '800' }}>
+                      <Illustration3D type="wallet" size={30} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ color: '#FDE047', fontSize: 12.5, fontWeight: '800' }}>
                           Carteira
                         </Text>
-                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
-                          Saldo & Recarga
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10, fontWeight: '600', marginTop: 1 }}>
+                          Saldo & Conta
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -3669,53 +3681,65 @@ export function Home() {
                   <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
                     <TouchableOpacity
                       onPress={() => navigation.navigate('Earnings')}
-                      activeOpacity={0.85}
+                      activeOpacity={0.86}
                       style={{
                         flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.64)',
+                        backgroundColor: '#111C2E',
                         borderRadius: 16,
-                        paddingVertical: 11,
-                        paddingHorizontal: 12,
-                        gap: 10,
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        gap: 8,
                         borderWidth: 1,
-                        borderColor: 'rgba(16, 185, 129, 0.32)',
+                        borderTopColor: 'rgba(16, 185, 129, 0.55)',
+                        borderColor: 'rgba(16, 185, 129, 0.28)',
+                        shadowColor: '#020617',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.32,
+                        shadowRadius: 10,
+                        elevation: 5,
                       }}
                     >
-                      <Illustration3D type="chart" size={36} />
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ color: '#34D399', fontSize: 13, fontWeight: '800' }}>
+                      <Illustration3D type="chart" size={30} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ color: '#34D399', fontSize: 12.5, fontWeight: '800' }}>
                           Ganhos 7d
                         </Text>
-                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
-                          Resumo semanal
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10, fontWeight: '600', marginTop: 1 }}>
+                          Resumo 7 dias
                         </Text>
                       </View>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       onPress={() => navigation.navigate('SafetyCenter')}
-                      activeOpacity={0.85}
+                      activeOpacity={0.86}
                       style={{
                         flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(15, 23, 42, 0.64)',
+                        backgroundColor: '#111C2E',
                         borderRadius: 16,
-                        paddingVertical: 11,
-                        paddingHorizontal: 12,
-                        gap: 10,
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        gap: 8,
                         borderWidth: 1,
-                        borderColor: 'rgba(56, 189, 248, 0.32)',
+                        borderTopColor: 'rgba(56, 189, 248, 0.5)',
+                        borderColor: 'rgba(56, 189, 248, 0.26)',
+                        shadowColor: '#020617',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.32,
+                        shadowRadius: 10,
+                        elevation: 5,
                       }}
                     >
-                      <Illustration3D type="shield" size={36} />
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ color: '#7DD3FC', fontSize: 13, fontWeight: '800' }}>
+                      <Illustration3D type="shield" size={30} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ color: '#7DD3FC', fontSize: 12.5, fontWeight: '800' }}>
                           Segurança
                         </Text>
-                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10.5, marginTop: 1 }}>
+                        <Text numberOfLines={1} style={{ color: '#94A3B8', fontSize: 10, fontWeight: '600', marginTop: 1 }}>
                           Central SOS
                         </Text>
                       </View>
@@ -3779,10 +3803,27 @@ export function Home() {
                       <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={() => setShowNavSheet(true)}
-                        style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAB308', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, gap: 4, marginLeft: 8 }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          backgroundColor: '#00A87E',
+                          paddingHorizontal: 11,
+                          paddingVertical: 7,
+                          borderRadius: 12,
+                          gap: 5,
+                          marginLeft: 8,
+                          borderWidth: 1,
+                          borderTopColor: 'rgba(255,255,255,0.34)',
+                          borderBottomColor: '#007E5E',
+                          shadowColor: '#00A87E',
+                          shadowOffset: { width: 0, height: 5 },
+                          shadowOpacity: 0.34,
+                          shadowRadius: 10,
+                          elevation: 6,
+                        }}
                       >
-                        <Ionicons name="navigate" size={13} color="#0F172A" />
-                        <Text style={{ color: '#0F172A', fontSize: 11, fontWeight: '800' }}>Google Maps / Waze</Text>
+                        <Ionicons name="navigate" size={13} color="#05221B" />
+                        <Text style={{ color: '#05221B', fontSize: 11.5, fontWeight: '900' }}>Maps / Waze</Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -4557,7 +4598,7 @@ export function Home() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
   },
   voiceToggleHeaderBtn: {
     width: 40,
@@ -4635,7 +4676,7 @@ const styles = StyleSheet.create({
     borderColor: '#CA8A04',
   },
   pillOffline: {
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderColor: '#334155',
   },
   statusDot: {
@@ -4645,7 +4686,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   dotGreen: {
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
   },
   dotRed: {
     backgroundColor: '#EF4444',
@@ -4657,7 +4698,7 @@ const styles = StyleSheet.create({
   earningsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(11, 18, 34, 0.62)',
+    backgroundColor: '#0B1220',
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 22,
@@ -4680,7 +4721,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(11, 18, 34, 0.62)',
+    backgroundColor: '#0B1220',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -4695,7 +4736,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(11, 18, 34, 0.62)',
+    backgroundColor: '#0B1220',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -4739,7 +4780,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -4772,7 +4813,7 @@ const styles = StyleSheet.create({
   audioRecordButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderRadius: 22,
@@ -4822,14 +4863,14 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   bottomSheet: {
-    backgroundColor: 'rgba(11, 18, 34, 0.56)',
+    backgroundColor: '#0B1220',
     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(26px) saturate(170%)', WebkitBackdropFilter: 'blur(26px) saturate(170%)' } as any) : {}),
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 20,
     paddingTop: 8,
     borderTopWidth: 1.5,
-    borderColor: 'rgba(234, 179, 8, 0.28)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: -10 },
     shadowOpacity: 0.5,
@@ -4967,7 +5008,7 @@ const styles = StyleSheet.create({
   passengerProfileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     padding: 14,
     borderRadius: 20,
     borderWidth: 1,
@@ -4983,7 +5024,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderWidth: 1.5,
     borderColor: 'rgba(234, 179, 8, 0.55)',
     alignItems: 'center',
@@ -5023,7 +5064,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   routeAddressesContainer: {
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 15,
     borderWidth: 1,
@@ -5120,7 +5161,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   deliveryDetailsCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
@@ -5152,7 +5193,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
     paddingVertical: 12,
     borderRadius: 15,
     borderWidth: 1,
@@ -5220,7 +5261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   receiptContainer: {
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderRadius: 28,
     padding: 24,
     alignItems: 'center',
@@ -5289,7 +5330,7 @@ const styles = StyleSheet.create({
   },
   receiptValueContainer: {
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 16,
@@ -5348,7 +5389,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   filterModalCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -5401,7 +5442,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   newRequestCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
@@ -5462,7 +5503,7 @@ const styles = StyleSheet.create({
   modalPassengerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: '#0F172A',
     padding: 10,
     borderRadius: 14,
     marginBottom: 12,
@@ -5471,7 +5512,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(15, 23, 42, 0.64)',
+    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
   },

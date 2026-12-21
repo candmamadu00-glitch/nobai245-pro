@@ -46,7 +46,7 @@ export function GlassCard({
     <View style={[styles.nativeGlassOuter, { borderColor }, style]}>
       <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={['rgba(255, 255, 255, 0.12)', 'rgba(15, 23, 42, 0.35)']}
+        colors={['rgba(30, 41, 59, 0.88)', 'rgba(11, 18, 32, 0.96)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(56, 189, 248, 0.09)',
   },
   webGlassBase: {
-    backgroundColor: 'rgba(15, 23, 42, 0.46)',
+    backgroundColor: 'rgba(15, 23, 42, 0.90)',
     borderWidth: 1,
     borderRadius: 20,
     overflow: 'hidden',
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: 'rgba(15, 23, 42, 0.54)',
+    backgroundColor: 'rgba(11, 18, 32, 0.94)',
   },
   defaultPadding: {
     padding: 15,
