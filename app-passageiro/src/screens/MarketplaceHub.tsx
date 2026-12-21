@@ -58,48 +58,48 @@ const DEPARTMENTS: Array<{
     label: 'Restaurantes',
     subtitle: 'Pratos, grelhados, lanches e bebidas',
     icon3d: 'food',
-    accent: '#EA580C',
-    bg: '#FFF7ED',
+    accent: '#FB923C',
+    bg: '#29190E',
   },
   {
     id: 'PHARMACY',
     label: 'Farmácias',
     subtitle: 'Medicamentos, saúde e receita digital',
     icon3d: 'pharmacy',
-    accent: '#0284C7',
-    bg: '#F0F9FF',
+    accent: '#38BDF8',
+    bg: '#0C1A28',
   },
   {
     id: 'ELECTRONICS',
     label: 'Eletrônicos',
     subtitle: 'Smartphones, áudio, cabos e garantia',
     icon3d: 'electronics',
-    accent: '#6D28D9',
-    bg: '#F5F3FF',
+    accent: '#A78BFA',
+    bg: '#1A142D',
   },
   {
     id: 'FASHION',
     label: 'Moda & Loja',
     subtitle: 'Roupas, calçados, tamanhos e cores',
     icon3d: 'fashion',
-    accent: '#B45309',
-    bg: '#FFFBEB',
+    accent: '#FACC15',
+    bg: '#241D0F',
   },
   {
     id: 'COSMETICS',
     label: 'Cosméticos',
     subtitle: 'Perfumes, cuidados com pele e cabelo',
     icon3d: 'cosmetics',
-    accent: '#BE185D',
-    bg: '#FDF2F8',
+    accent: '#F472B6',
+    bg: '#291220',
   },
   {
     id: 'GROCERY',
     label: 'Mercado',
     subtitle: 'Mercearia, frescos e itens do lar',
     icon3d: 'grocery',
-    accent: '#15803D',
-    bg: '#F0FDF4',
+    accent: '#34D399',
+    bg: '#0E2421',
   },
 ];
 
@@ -1532,13 +1532,13 @@ export function MarketplaceHub() {
                 style={styles.ownerManageBtn}
                 onPress={() => navigation.navigate('MerchantPortal')}
               >
-                <Ionicons name="create-outline" size={16} color="#FFFFFF" />
+                <Ionicons name="create-outline" size={16} color="#34D399" />
                 <Text style={styles.ownerManageBtnText}>Ir para o Portal Exclusivo do Lojista</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View style={styles.buyerProtectionBar}>
-              <Ionicons name="lock-closed" size={14} color="#0369A1" />
+              <Ionicons name="lock-closed" size={14} color="#38BDF8" />
               <Text style={styles.buyerProtectionText}>
                 Catálogo oficial do vendedor • Toque na foto de um produto para ampliar e ver detalhes
               </Text>
@@ -1629,13 +1629,13 @@ export function MarketplaceHub() {
                 {(activeStore.acceptsCash !== false || activeStore.acceptsOrangeMoney !== false || activeStore.acceptsMtnMomo) && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                     {activeStore.acceptsCash !== false && (
-                      <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#047857' }}>Dinheiro</Text>
+                      <View style={{ backgroundColor: '#0E2421', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#34D399' }}>Dinheiro</Text>
                       </View>
                     )}
                     {activeStore.acceptsOrangeMoney !== false && (
-                      <View style={{ backgroundColor: '#FFF7ED', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#C2410C' }}>Orange Money</Text>
+                      <View style={{ backgroundColor: '#29190E', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FB923C' }}>Orange Money</Text>
                       </View>
                     )}
                     {Boolean(activeStore.acceptsMtnMomo) && (
@@ -1851,7 +1851,7 @@ export function MarketplaceHub() {
                             style={styles.addBtn}
                             onPress={() => quickAddProduct(prod, activeStore)}
                           >
-                            <Ionicons name="add" size={18} color="#0038A8" />
+                            <Ionicons name="add" size={18} color="#05221B" />
                             <Text style={styles.addBtnText}>Adicionar</Text>
                           </TouchableOpacity>
                         )}
@@ -1898,7 +1898,7 @@ export function MarketplaceHub() {
                 style={styles.bbMetricBox}
                 onPress={() => setMainTab('ORDERS')}
               >
-                <Ionicons name="receipt" size={18} color="#0038A8" />
+                <Ionicons name="receipt" size={18} color="#34D399" />
                 <Text style={styles.bbMetricVal}>{myOrders.length}</Text>
                 <Text style={styles.bbMetricLbl}>Pedidos</Text>
               </TouchableOpacity>
@@ -2003,15 +2003,15 @@ export function MarketplaceHub() {
                           width: 30,
                           height: 30,
                           borderRadius: 9,
-                          backgroundColor: '#EFF6FF',
+                          backgroundColor: '#0E2421',
                           borderWidth: 1,
-                          borderColor: '#BFDBFE',
+                          borderColor: 'rgba(0, 168, 126, 0.45)',
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
                         onPress={() => quickAddProduct(product, store)}
                       >
-                        <Ionicons name="add" size={18} color="#0038A8" />
+                        <Ionicons name="add" size={18} color="#34D399" />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -2039,8 +2039,8 @@ export function MarketplaceHub() {
                   style={[
                     styles.deptCard,
                     active && {
-                      backgroundColor: '#EFF6FF',
-                      borderColor: '#0038A8',
+                      backgroundColor: '#0E2421',
+                      borderColor: '#00E0A4',
                       borderWidth: 2,
                     },
                   ]}
@@ -2346,7 +2346,7 @@ export function MarketplaceHub() {
                             style={styles.addBtn}
                             onPress={() => quickAddProduct(product, store)}
                           >
-                            <Ionicons name="cart" size={15} color="#0038A8" />
+                            <Ionicons name="cart" size={15} color="#05221B" />
                             <Text style={styles.addBtnText}>Adicionar</Text>
                           </TouchableOpacity>
                         </View>
@@ -2423,7 +2423,7 @@ export function MarketplaceHub() {
                         <Ionicons
                           name={item.quantity === 1 ? 'trash-outline' : 'remove'}
                           size={15}
-                          color={item.quantity === 1 ? '#DC2626' : '#0038A8'}
+                          color={item.quantity === 1 ? '#F87171' : '#34D399'}
                         />
                       </TouchableOpacity>
                       <Text style={styles.stepperQty}>{item.quantity}</Text>
@@ -2431,7 +2431,7 @@ export function MarketplaceHub() {
                         style={styles.stepperBtn}
                         onPress={() => updateCartItemQty(idx, 1)}
                       >
-                        <Ionicons name="add" size={15} color="#0038A8" />
+                        <Ionicons name="add" size={15} color="#34D399" />
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -2445,7 +2445,7 @@ export function MarketplaceHub() {
                   setMainTab('EXPLORE');
                 }}
               >
-                <Ionicons name="add-circle-outline" size={18} color="#0038A8" />
+                <Ionicons name="add-circle-outline" size={18} color="#34D399" />
                 <Text style={styles.addMoreLinkText}>Adicionar mais itens desta loja</Text>
               </TouchableOpacity>
 
@@ -2480,16 +2480,16 @@ export function MarketplaceHub() {
 
                   <TouchableOpacity
                     style={{
-                      backgroundColor: '#EFF6FF',
+                      backgroundColor: '#0E2421',
                       borderWidth: 1,
-                      borderColor: '#BFDBFE',
+                      borderColor: 'rgba(0, 168, 126, 0.45)',
                       borderRadius: 10,
                       paddingHorizontal: 10,
                       paddingVertical: 7,
                     }}
                     onPress={() => setAddressModalOpen(true)}
                   >
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0038A8' }}>Alterar</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#34D399' }}>Alterar</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -2521,16 +2521,16 @@ export function MarketplaceHub() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 6,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#162238',
                       borderWidth: 1,
-                      borderColor: '#CBD5E1',
+                      borderColor: 'rgba(148, 163, 184, 0.28)',
                       borderRadius: 10,
                       paddingVertical: 8,
                     }}
                     onPress={() => setAddressModalOpen(true)}
                   >
-                    <Ionicons name="search" size={15} color="#0F172A" />
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
+                    <Ionicons name="search" size={15} color="#F8FAFC" />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#F8FAFC' }}>
                       Buscar Bairro / Local
                     </Text>
                   </TouchableOpacity>
@@ -2609,12 +2609,12 @@ export function MarketplaceHub() {
                     paddingVertical: 5,
                     paddingHorizontal: 10,
                     borderRadius: 8,
-                    backgroundColor: '#EFF6FF',
+                    backgroundColor: '#0E2421',
                   }}
                   onPress={handleSaveCurrentAddress}
                 >
-                  <Ionicons name="bookmark-outline" size={14} color="#0038A8" />
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0038A8' }}>Salvar Local</Text>
+                  <Ionicons name="bookmark-outline" size={14} color="#34D399" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#34D399' }}>Salvar Local</Text>
                 </TouchableOpacity>
               </View>
 
@@ -2655,7 +2655,7 @@ export function MarketplaceHub() {
                       <Ionicons
                         name={grocerySubRule === rule ? 'radio-button-on' : 'radio-button-off'}
                         size={18}
-                        color="#0038A8"
+                        color="#00E0A4"
                       />
                       <Text style={styles.radioLabel}>{rule}</Text>
                     </TouchableOpacity>
@@ -2684,16 +2684,16 @@ export function MarketplaceHub() {
                           styles.noticeBar,
                           {
                             borderRadius: 12,
-                            backgroundColor: missingFree === 0 ? '#DCFCE7' : '#EFF6FF',
+                            backgroundColor: missingFree === 0 ? '#0E2421' : '#0C1A28',
                             borderWidth: 1,
-                            borderColor: missingFree === 0 ? '#86EFAC' : '#BFDBFE',
+                            borderColor: missingFree === 0 ? 'rgba(0, 224, 164, 0.45)' : 'rgba(56, 189, 248, 0.4)',
                           },
                         ]}
                       >
                         <Ionicons
                           name={missingFree === 0 ? 'checkmark-circle' : 'bicycle'}
                           size={18}
-                          color={missingFree === 0 ? '#15803D' : '#0038A8'}
+                          color={missingFree === 0 ? '#34D399' : '#38BDF8'}
                         />
                         <Text style={[styles.noticeText, { marginLeft: 8, fontSize: 12.5 }]}>
                           {missingFree === 0
@@ -2791,12 +2791,12 @@ export function MarketplaceHub() {
                 <Ionicons
                   name={termsAccepted ? 'checkbox' : 'square-outline'}
                   size={20}
-                  color="#0038A8"
+                  color="#00E0A4"
                 />
                 <Text style={styles.termsCheckText}>
                   Concordo com os{' '}
                   <Text
-                    style={{ textDecorationLine: 'underline', fontWeight: '700', color: '#0038A8' }}
+                    style={{ textDecorationLine: 'underline', fontWeight: '700', color: '#34D399' }}
                     onPress={() => setTermsModalOpen(true)}
                   >
                     Termos de Compra, Privacidade e Intermediação Nô Bai 245
@@ -2863,8 +2863,8 @@ export function MarketplaceHub() {
               const isCancelled = String(ord.status || '').startsWith('CANCELLED');
               const statusMeta = CUSTOMER_ORDER_STATUS_META[ord.status] || {
                 label: ord.status,
-                bg: '#DBEAFE',
-                fg: '#0038A8',
+                bg: '#0E2421',
+                fg: '#34D399',
               };
               const canCustomerCancel = ['PENDING_PAYMENT', 'AWAITING_STORE'].includes(ord.status);
 
@@ -2945,7 +2945,7 @@ export function MarketplaceHub() {
                         style={styles.chatOrderBtn}
                         onPress={() => openOrderChat(ord)}
                       >
-                        <Ionicons name="chatbubbles-outline" size={15} color="#0038A8" />
+                        <Ionicons name="chatbubbles-outline" size={15} color="#34D399" />
                         <Text style={styles.chatOrderBtnText}>Chat & SMS</Text>
                       </TouchableOpacity>
 
@@ -2981,7 +2981,7 @@ export function MarketplaceHub() {
                           disabled={reorderingId === ord.id}
                           onPress={() => handleReorder(ord)}
                         >
-                          <Ionicons name="refresh" size={15} color="#0038A8" />
+                          <Ionicons name="refresh" size={15} color="#0B1220" />
                           <Text style={styles.reorderBtnText}>
                             {reorderingId === ord.id ? 'Carregando...' : 'Pedir Novamente'}
                           </Text>
@@ -2997,7 +2997,7 @@ export function MarketplaceHub() {
                             setRatingComment('');
                           }}
                         >
-                          <Ionicons name="star" size={15} color="#0F172A" />
+                          <Ionicons name="star" size={15} color="#FDE68A" />
                           <Text style={styles.rateBtnText}>Avaliar</Text>
                         </TouchableOpacity>
                       )}
@@ -3053,7 +3053,7 @@ export function MarketplaceHub() {
                 <Ionicons
                   name={(active ? tab.activeIcon : tab.icon) as any}
                   size={21}
-                  color={active ? '#0038A8' : '#64748B'}
+                  color={active ? '#00E0A4' : '#94A3B8'}
                 />
                 {tab.badge > 0 && (
                   <View style={styles.bbNavBadge}>
@@ -3108,12 +3108,12 @@ export function MarketplaceHub() {
               {/* TOPO: LOJA VERIFICADA + AVALIAÇÃO + FECHAR */}
               <View style={styles.modalHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                  <Ionicons name="storefront" size={15} color="#0038A8" />
+                  <Ionicons name="storefront" size={15} color="#34D399" />
                   <Text style={styles.prodModalStoreName} numberOfLines={1}>
                     {activeStore?.name || 'Loja Parceira Nô Bai 245'}
                   </Text>
                   <View style={styles.verifiedBadge}>
-                    <Ionicons name="shield-checkmark" size={11} color="#0038A8" />
+                    <Ionicons name="shield-checkmark" size={11} color="#34D399" />
                     <Text style={styles.verifiedBadgeText}>Verificada</Text>
                   </View>
                 </View>
@@ -3121,7 +3121,7 @@ export function MarketplaceHub() {
                   style={styles.modalCloseCircle}
                   onPress={() => setSelectedProduct(null)}
                 >
-                  <Ionicons name="close" size={20} color="#0F172A" />
+                  <Ionicons name="close" size={20} color="#F8FAFC" />
                 </TouchableOpacity>
               </View>
 
@@ -3199,7 +3199,7 @@ export function MarketplaceHub() {
                     <Ionicons
                       name={favProd ? 'heart' : 'heart-outline'}
                       size={20}
-                      color={favProd ? '#E11D48' : '#0F172A'}
+                      color={favProd ? '#FB7185' : '#F8FAFC'}
                     />
                   </TouchableOpacity>
                 )}
@@ -3221,7 +3221,7 @@ export function MarketplaceHub() {
                         onPress={() => setActiveProdPhotoIdx(idx)}
                       >
                         <Image source={{ uri: thumbUri }} style={styles.galleryThumbImg} />
-                        <Text style={[styles.galleryThumbLabel, active && { color: '#0038A8', fontWeight: '900' }]}>
+                        <Text style={[styles.galleryThumbLabel, active && { color: '#00E0A4', fontWeight: '900' }]}>
                           {photoAngleLabels[idx] || 'Foto ' + (idx + 1)}
                         </Text>
                       </TouchableOpacity>
@@ -3248,9 +3248,9 @@ export function MarketplaceHub() {
                       : 'Destaque da vitrine'}
                   </Text>
                 </View>
-                <View style={[styles.socialProofChip, { backgroundColor: '#ECFDF5' }]}>
-                  <Ionicons name="shield-checkmark" size={12} color="#059669" />
-                  <Text style={[styles.socialProofText, { color: '#065F46' }]}>
+                <View style={[styles.socialProofChip, { backgroundColor: '#0E2421' }]}>
+                  <Ionicons name="shield-checkmark" size={12} color="#34D399" />
+                  <Text style={[styles.socialProofText, { color: '#6EE7B7' }]}>
                     Compra Protegida
                   </Text>
                 </View>
@@ -3303,7 +3303,7 @@ export function MarketplaceHub() {
                 <View style={styles.highlightsWrap}>
                   {highlights.map((hl: string, i: number) => (
                     <View key={i + '_' + hl} style={styles.highlightBadge}>
-                      <Ionicons name="checkmark-done" size={13} color="#0038A8" />
+                      <Ionicons name="checkmark-done" size={13} color="#34D399" />
                       <Text style={styles.highlightBadgeText}>{hl}</Text>
                     </View>
                   ))}
@@ -3447,7 +3447,7 @@ export function MarketplaceHub() {
                     Este item pertence à sua loja. Para adicionar mais ângulos de fotos, editar ficha técnica ou preço, use o Portal do Lojista.
                   </Text>
                   <TouchableOpacity
-                    style={[styles.primaryCtaBtn, { backgroundColor: '#0F172A' }]}
+                    style={[styles.primaryCtaBtn, { backgroundColor: '#FACC15' }]}
                     onPress={() => {
                       setSelectedProduct(null);
                       navigation.navigate('MerchantPortal');
@@ -3482,7 +3482,7 @@ export function MarketplaceHub() {
                       style={[styles.secondaryAddBtn, { flex: 1 }]}
                       onPress={() => addToCart(false)}
                     >
-                      <Ionicons name="bag-add-outline" size={16} color="#0038A8" />
+                      <Ionicons name="bag-add-outline" size={16} color="#34D399" />
                       <Text style={styles.secondaryAddBtnText}>Sacola</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
@@ -3517,13 +3517,13 @@ export function MarketplaceHub() {
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setChatOrder(null)}>
-                <Ionicons name="close" size={22} color="#0F172A" />
+                <Ionicons name="close" size={22} color="#F8FAFC" />
               </TouchableOpacity>
             </View>
 
             <ScrollView style={styles.chatList}>
               {loadingChat ? (
-                <ActivityIndicator color="#0038A8" />
+                <ActivityIndicator color="#00E0A4" />
               ) : chatMessages.length === 0 ? (
                 <Text style={styles.emptySub}>
                   Nenhuma mensagem ainda. Envie uma dúvida ou instrução para {chatOrder.store?.name}.
@@ -3570,7 +3570,7 @@ export function MarketplaceHub() {
                 disabled={sendingChat}
                 onPress={sendChatMessage}
               >
-                <Ionicons name="send" size={18} color="#FFFFFF" />
+                <Ionicons name="send" size={18} color="#05221B" />
               </TouchableOpacity>
             </View>
           </View>
@@ -3587,7 +3587,7 @@ export function MarketplaceHub() {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Política de Intermediação & Privacidade</Text>
             <TouchableOpacity onPress={() => setTermsModalOpen(false)}>
-              <Ionicons name="close" size={22} color="#0F172A" />
+              <Ionicons name="close" size={22} color="#F8FAFC" />
             </TouchableOpacity>
           </View>
           <Text style={styles.legalParagraph}>
@@ -3616,7 +3616,7 @@ export function MarketplaceHub() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Avaliar {ratingOrder.store?.name}</Text>
               <TouchableOpacity onPress={() => setRatingOrder(null)}>
-                <Ionicons name="close" size={22} color="#0F172A" />
+                <Ionicons name="close" size={22} color="#F8FAFC" />
               </TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginVertical: 14 }}>
@@ -3655,7 +3655,7 @@ export function MarketplaceHub() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Pagamento Orange Money</Text>
               <TouchableOpacity onPress={() => setPendingOrangeOrder(null)}>
-                <Ionicons name="close" size={22} color="#0F172A" />
+                <Ionicons name="close" size={22} color="#F8FAFC" />
               </TouchableOpacity>
             </View>
             <Text style={styles.legalParagraph}>
@@ -3680,7 +3680,7 @@ export function MarketplaceHub() {
               disabled={verifyingOrangeOrder}
               onPress={() => verifyPendingOrangeOrder(false)}
             >
-              <Ionicons name="sync" size={16} color="#0038A8" />
+              <Ionicons name="sync" size={16} color="#34D399" />
               <Text style={styles.chatOrderBtnText}>
                 {verifyingOrangeOrder ? 'Verificando...' : 'Já Paguei • Verificar Agora'}
               </Text>
@@ -4626,15 +4626,15 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: '#00A87E',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(110, 231, 183, 0.5)',
+    borderTopColor: 'rgba(110, 231, 183, 0.6)',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: 18,
-    shadowColor: '#000000',
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
+    shadowColor: '#00A87E',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    elevation: 10,
     zIndex: 40,
   },
   cartCountPill: {
@@ -5057,9 +5057,16 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#0C1424',
+    backgroundColor: '#00A87E',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(110, 231, 183, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#00A87E',
+    shadowOpacity: 0.36,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   legalParagraph: {
     fontSize: 13,
@@ -5120,15 +5127,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0C1424',
+    backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: '#00A87E',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
   },
   ownerManageBtnText: {
-    color: '#FFFFFF',
+    color: '#34D399',
     fontSize: 12.5,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   buyerProtectionBar: {
     flexDirection: 'row',
