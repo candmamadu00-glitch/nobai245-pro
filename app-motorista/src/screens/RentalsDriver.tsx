@@ -564,7 +564,7 @@ export function RentalsDriver() {
                       </TouchableOpacity>
                       {req.requestMode === 'DIRECT' && (
                         <TouchableOpacity onPress={() => handleDecline(req)} style={st.btnDecline}>
-                          <Ionicons name="close" size={18} color="#DC2626" />
+                          <Ionicons name="close" size={18} color="#F87171" />
                         </TouchableOpacity>
                       )}
                     </View>
@@ -638,7 +638,7 @@ export function RentalsDriver() {
                         </Text>
                         {isCashReq && (
                           <TouchableOpacity onPress={() => handleConfirmCashHold(req)} style={st.escCashHoldBtn}>
-                            <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
+                            <Ionicons name="wallet-outline" size={16} color="#05221B" />
                             <Text style={st.escCashHoldBtnText}>Garantir taxa ({formatXof(commAmt)}) e liberar</Text>
                           </TouchableOpacity>
                         )}
@@ -656,7 +656,7 @@ export function RentalsDriver() {
                             : '100% garantido no app. Peça o PIN de 6 dígitos na entrega das chaves.'}
                         </Text>
                         <TouchableOpacity onPress={() => setPinModalReq(req)} style={st.escPinBtn}>
-                          <Ionicons name="key-outline" size={16} color="#00D9A3" />
+                          <Ionicons name="key-outline" size={16} color="#05221B" />
                           <Text style={st.escPinBtnText}>Validar PIN de Retirada</Text>
                         </TouchableOpacity>
                       </View>
@@ -784,7 +784,7 @@ export function RentalsDriver() {
                         <Text style={st.switchLbl}>{v.isAvailable ? 'Visível para clientes' : 'Pausado'}</Text>
                       </View>
                       <TouchableOpacity onPress={() => handleDeleteVehicle(v)} style={st.delBtn}>
-                        <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                        <Ionicons name="trash-outline" size={18} color="#F87171" />
                       </TouchableOpacity>
                     </View>
                   </View>

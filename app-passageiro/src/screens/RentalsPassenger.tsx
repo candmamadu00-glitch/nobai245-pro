@@ -770,7 +770,7 @@ export function RentalsPassenger() {
                       </View>
 
                       <TouchableOpacity onPress={() => openCreateForVehicle(v)} style={st.primaryBtn}>
-                        <Ionicons name="swap-horizontal" size={16} color="#EAB308" />
+                        <Ionicons name="swap-horizontal" size={16} color="#05221B" />
                         <Text style={st.primaryBtnText}>Negociar / Alugar Este Veículo</Text>
                       </TouchableOpacity>
                     </View>
@@ -904,7 +904,7 @@ export function RentalsPassenger() {
                       )}
                       {!latestDriverOffer && req.roundsUsed < req.maxRounds && (
                         <TouchableOpacity onPress={() => openCounter(req)} style={st.btnCounter}>
-                          <Ionicons name="create-outline" size={15} color="#0F2537" />
+                          <Ionicons name="create-outline" size={15} color="#FACC15" />
                           <Text style={st.btnCounterText}>Ajustar Oferta</Text>
                         </TouchableOpacity>
                       )}
