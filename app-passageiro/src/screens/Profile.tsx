@@ -363,17 +363,17 @@ export function Profile() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#0F172A" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
       {/* HERO HEADER LUXURY */}
       <View style={[styles.heroHeader, { paddingTop: topPad }]}>
         <View style={styles.headerTopRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerIconBtn} activeOpacity={0.75}>
-            <Ionicons name="arrow-back" size={21} color="#0F172A" />
+            <Ionicons name="arrow-back" size={21} color="#F8FAFC" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t('my_profile', 'Meu Perfil')}</Text>
           <TouchableOpacity onPress={() => syncProfile(true)} style={styles.headerIconBtn} activeOpacity={0.75}>
-            <Ionicons name="refresh" size={19} color="#EAB308" />
+            <Ionicons name="refresh" size={19} color="#FACC15" />
           </TouchableOpacity>
         </View>
 
@@ -389,7 +389,7 @@ export function Profile() {
               )}
             </View>
             <View style={styles.cameraBadge}>
-              <Ionicons name="camera" size={14} color="#0F172A" />
+              <Ionicons name="camera" size={14} color="#0B1220" />
             </View>
           </TouchableOpacity>
 
@@ -397,7 +397,7 @@ export function Profile() {
           <Text style={styles.userPhone}>{user?.phone || ''}</Text>
 
           <View style={styles.ratingBadgeContainer}>
-            <Ionicons name="star" size={13} color="#EAB308" />
+            <Ionicons name="star" size={13} color="#FACC15" />
             <Text style={styles.ratingText}>{Number(user?.ratingAverage || 5.0).toFixed(1)}</Text>
             <Text style={styles.ratingSubtext}>• {t('vip_passenger', 'Passageiro Nô Bai')}</Text>
           </View>
@@ -417,24 +417,24 @@ export function Profile() {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={() => syncProfile(true)}
-                  colors={['#FFFFFF', '#F8FAFC']}
+                  colors={['#111A2E', '#0C1424']}
                 />
               }
             >
               {/* WALLET CARD */}
               <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Wallet')}>
                 <LinearGradient
-                  colors={['#FFFFFF', '#F8FAFC']}
+                  colors={['#111A2E', '#0C1424']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={styles.walletCardGradient}
                 >
                   <View style={styles.walletCardHeader}>
                     <View style={styles.walletIconCircle}>
-                      <Ionicons name="wallet" size={20} color="#EAB308" />
+                      <Ionicons name="wallet" size={20} color="#FACC15" />
                     </View>
                     <View style={styles.walletChipBadge}>
-                      <Ionicons name="sparkles" size={12} color="#EAB308" style={{ marginRight: 4 }} />
+                      <Ionicons name="sparkles" size={12} color="#FACC15" style={{ marginRight: 4 }} />
                       <Text style={styles.walletChipText}>NÔ BAI WALLET</Text>
                     </View>
                   </View>
@@ -449,7 +449,7 @@ export function Profile() {
 
                   <View style={styles.walletFooterRow}>
                     <Text style={styles.walletFooterText}>{t('recharge_card_cta', 'Recarregar Saldo & Ver Extrato')}</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#EAB308" />
+                    <Ionicons name="chevron-forward" size={18} color="#FACC15" />
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
@@ -461,8 +461,8 @@ export function Profile() {
                 onPress={() => setIsLangModalOpen(true)}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#EEF2FF' }]}>
-                    <Ionicons name="language" size={20} color="#4338CA" />
+                  <View style={[styles.iconBox, { backgroundColor: '#1E1B4B' }]}>
+                    <Ionicons name="language" size={20} color="#A5B4FC" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.menuRowTitle}>{t('select_language', 'Idioma do aplicativo')}</Text>
@@ -481,8 +481,8 @@ export function Profile() {
                 onPress={() => setIsVoiceModalOpen(true)}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="volume-high" size={20} color="#059669" />
+                  <View style={[styles.iconBox, { backgroundColor: '#0E2421' }]}>
+                    <Ionicons name="volume-high" size={20} color="#34D399" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.menuRowTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
@@ -499,7 +499,7 @@ export function Profile() {
               <View style={styles.formCard}>
                 <Text style={styles.inputLabel}>{t('full_name', 'Nome Completo')}</Text>
                 <View style={styles.inputContainer}>
-                  <Ionicons name="person-outline" size={18} color="#64748B" />
+                  <Ionicons name="person-outline" size={18} color="#94A3B8" />
                   <TextInput
                     style={styles.input}
                     value={fullName}
@@ -511,7 +511,7 @@ export function Profile() {
 
                 <Text style={styles.inputLabel}>{t('email_label', 'E-mail')}</Text>
                 <View style={styles.inputContainer}>
-                  <Ionicons name="mail-outline" size={18} color="#64748B" />
+                  <Ionicons name="mail-outline" size={18} color="#94A3B8" />
                   <TextInput
                     style={styles.input}
                     value={email}
@@ -542,7 +542,7 @@ export function Profile() {
                   activeOpacity={0.85}
                 >
                   {isSavingProfile ? (
-                    <ActivityIndicator color="#0F172A" />
+                    <ActivityIndicator color="#0B1220" />
                   ) : (
                     <Text style={styles.primarySaveButtonText}>
                       {t('save_personal_data', 'Atualizar Dados Pessoais')}
@@ -564,7 +564,7 @@ export function Profile() {
                       styles.providerSquareButton,
                       paymentProvider === 'ORANGE_MONEY' && {
                         borderColor: '#FF7900',
-                        backgroundColor: '#FFF7ED',
+                        backgroundColor: '#26170E',
                       },
                     ]}
                     onPress={() => setPaymentProvider('ORANGE_MONEY')}
@@ -573,7 +573,7 @@ export function Profile() {
                     <Ionicons
                       name="phone-portrait"
                       size={22}
-                      color={paymentProvider === 'ORANGE_MONEY' ? '#FF7900' : '#64748B'}
+                      color={paymentProvider === 'ORANGE_MONEY' ? '#FF7900' : '#94A3B8'}
                       style={{ marginBottom: 4 }}
                     />
                     <Text style={styles.providerSquareText}>Orange Money</Text>
@@ -584,8 +584,8 @@ export function Profile() {
                     style={[
                       styles.providerSquareButton,
                       paymentProvider === 'MTN_MOMO' && {
-                        borderColor: '#EAB308',
-                        backgroundColor: '#FEFCE8',
+                        borderColor: '#FACC15',
+                        backgroundColor: '#241D0F',
                       },
                     ]}
                     onPress={() => setPaymentProvider('MTN_MOMO')}
@@ -594,7 +594,7 @@ export function Profile() {
                     <Ionicons
                       name="wallet"
                       size={22}
-                      color={paymentProvider === 'MTN_MOMO' ? '#CA8A04' : '#64748B'}
+                      color={paymentProvider === 'MTN_MOMO' ? '#FACC15' : '#94A3B8'}
                       style={{ marginBottom: 4 }}
                     />
                     <Text style={styles.providerSquareText}>Telecel / MTN</Text>
@@ -626,7 +626,7 @@ export function Profile() {
                   activeOpacity={0.85}
                 >
                   {isSavingPayment ? (
-                    <ActivityIndicator color="#0F172A" />
+                    <ActivityIndicator color="#0B1220" />
                   ) : (
                     <Text style={styles.primarySaveButtonText}>
                       {t('save_payment', 'Salvar Conta Mobile Money')}
@@ -644,8 +644,8 @@ export function Profile() {
                 onPress={() => navigation.navigate('Rewards')}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#FEF3C7' }]}>
-                    <Ionicons name="gift" size={20} color="#D97706" />
+                  <View style={[styles.iconBox, { backgroundColor: '#241D0F' }]}>
+                    <Ionicons name="gift" size={20} color="#FACC15" />
                   </View>
                   <Text style={styles.menuRowTitle}>{t('points_and_rewards', 'Pontos & Recompensas')}</Text>
                 </View>
@@ -658,8 +658,8 @@ export function Profile() {
                 onPress={handleShareApp}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="share-social" size={20} color="#059669" />
+                  <View style={[styles.iconBox, { backgroundColor: '#0E2421' }]}>
+                    <Ionicons name="share-social" size={20} color="#34D399" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.menuRowTitle}>{t('share_app', 'Convidar Amigos')}</Text>
@@ -675,12 +675,12 @@ export function Profile() {
                 onPress={() => navigation.navigate('SafetyCenter')}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="shield-checkmark" size={20} color="#059669" />
+                  <View style={[styles.iconBox, { backgroundColor: '#0E2421' }]}>
+                    <Ionicons name="shield-checkmark" size={20} color="#34D399" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.menuRowTitle}>Central de Segurança & Contatos</Text>
-                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>Contatos de confiança, PIN duplo e emergência 112</Text>
+                    <Text style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 1 }}>Contatos de confiança, PIN duplo e emergência 112</Text>
                   </View>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -692,12 +692,12 @@ export function Profile() {
                 onPress={() => navigation.navigate('Notifications')}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#FEF3C7' }]}>
-                    <Ionicons name="notifications" size={20} color="#D97706" />
+                  <View style={[styles.iconBox, { backgroundColor: '#241D0F' }]}>
+                    <Ionicons name="notifications" size={20} color="#FACC15" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.menuRowTitle}>Comunicados e Avisos</Text>
-                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>Histórico de mensagens e novidades</Text>
+                    <Text style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 1 }}>Histórico de mensagens e novidades</Text>
                   </View>
                 </View>
                 {unreadNotifs > 0 && (
@@ -714,9 +714,9 @@ export function Profile() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  backgroundColor: '#FEFCE8',
+                  backgroundColor: '#241D0F',
                   borderWidth: 1.2,
-                  borderColor: '#EAB308',
+                  borderColor: 'rgba(250, 204, 21, 0.55)',
                   borderRadius: 14,
                   paddingHorizontal: 14,
                   paddingVertical: 12,
@@ -724,16 +724,16 @@ export function Profile() {
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#FEF08A', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="key" size={18} color="#0F2537" />
+                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(250, 204, 21, 0.2)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                    <Ionicons name="key" size={18} color="#FACC15" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F2537' }}>Aluguel de Veículos</Text>
-                    <Text style={{ fontSize: 11.5, color: '#64748B' }}>Escolha o carro, negocie e reserve</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#F8FAFC' }}>Aluguel de Veículos</Text>
+                    <Text style={{ fontSize: 11.5, color: '#CBD5E1' }}>Escolha o carro, negocie e reserve</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="chevron-forward" size={18} color="#0F2537" />
+                  <Ionicons name="chevron-forward" size={18} color="#FACC15" />
                 </View>
               </TouchableOpacity>
 
@@ -743,8 +743,8 @@ export function Profile() {
                 onPress={() => navigation.navigate('RideHistory')}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#E0E7FF' }]}>
-                    <Ionicons name="time" size={20} color="#4338CA" />
+                  <View style={[styles.iconBox, { backgroundColor: '#1E1B4B' }]}>
+                    <Ionicons name="time" size={20} color="#A5B4FC" />
                   </View>
                   <Text style={styles.menuRowTitle}>{t('my_rides', 'Minhas Corridas')}</Text>
                 </View>
@@ -757,8 +757,8 @@ export function Profile() {
                 onPress={() => navigation.navigate('HelpCenter')}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#F0FDF4' }]}>
-                    <Ionicons name="help-buoy" size={20} color="#16A34A" />
+                  <View style={[styles.iconBox, { backgroundColor: '#0E2421' }]}>
+                    <Ionicons name="help-buoy" size={20} color="#34D399" />
                   </View>
                   <Text style={styles.menuRowTitle}>{t('help_center', 'Central de Ajuda')}</Text>
                 </View>
@@ -771,8 +771,8 @@ export function Profile() {
                 onPress={() => setIsPrivacyModalOpen(true)}
               >
                 <View style={styles.menuRowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: '#E0F2FE' }]}>
-                    <Ionicons name="document-text" size={20} color="#0284C7" />
+                  <View style={[styles.iconBox, { backgroundColor: '#0C1A28' }]}>
+                    <Ionicons name="document-text" size={20} color="#38BDF8" />
                   </View>
                   <Text style={styles.menuRowTitle}>
                     {t('privacy_policy', 'Termos & Políticas de Privacidade')}
@@ -784,7 +784,7 @@ export function Profile() {
               {/* ENCERRAMENTO */}
               <View style={{ marginTop: 14, gap: 8 }}>
                 <TouchableOpacity style={styles.logoutButton} activeOpacity={0.85} onPress={signOut}>
-                  <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ marginRight: 8 }} />
+                  <Ionicons name="log-out-outline" size={20} color="#F87171" style={{ marginRight: 8 }} />
                   <Text style={styles.logoutButtonText}>{t('logout', 'Sair da Conta')}</Text>
                 </TouchableOpacity>
 
@@ -821,12 +821,12 @@ export function Profile() {
             <View style={styles.langModalHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.langModalTitle}>{t('voice_assistant_title', 'Assistente de Voz')}</Text>
-                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
                   {t('voice_assistant_sub', 'Escolha o idioma das instruções por áudio')}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setIsVoiceModalOpen(false)} style={styles.modalCloseIcon}>
-                <Ionicons name="close" size={20} color="#64748B" />
+                <Ionicons name="close" size={20} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 390 }} showsVerticalScrollIndicator={false}>
@@ -841,7 +841,7 @@ export function Profile() {
                     {vLang.flag}   {t(vLang.labelKey, vLang.fallback)}
                   </Text>
                   {voiceLang === vLang.code && (
-                    <Ionicons name="checkmark-circle" size={22} color="#059669" />
+                    <Ionicons name="checkmark-circle" size={22} color="#34D399" />
                   )}
                 </TouchableOpacity>
               ))}
@@ -873,7 +873,7 @@ export function Profile() {
             <View style={styles.langModalHeader}>
               <Text style={styles.langModalTitle}>{t('select_language', 'Selecione o Idioma')}</Text>
               <TouchableOpacity onPress={() => setIsLangModalOpen(false)} style={styles.modalCloseIcon}>
-                <Ionicons name="close" size={20} color="#64748B" />
+                <Ionicons name="close" size={20} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             {LANGUAGES.map((lang) => (
@@ -887,7 +887,7 @@ export function Profile() {
                   {lang.flag}   {lang.label}
                 </Text>
                 {i18n.language === lang.code && (
-                  <Ionicons name="checkmark-circle" size={22} color="#EAB308" />
+                  <Ionicons name="checkmark-circle" size={22} color="#FACC15" />
                 )}
               </TouchableOpacity>
             ))}
@@ -899,63 +899,63 @@ export function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
-  heroHeader: { paddingHorizontal: 20, paddingBottom: 22, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#060B14' },
+  heroHeader: { paddingHorizontal: 20, paddingBottom: 22, backgroundColor: '#060B14' },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerIconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#162238', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#F8FAFC' },
   avatarContainer: { alignItems: 'center', marginTop: 14 },
   avatarWrapper: { position: 'relative', marginBottom: 10 },
   avatarGlowRing: {
     padding: 3,
     borderRadius: 52,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#0C1424',
     borderWidth: 2,
-    borderColor: '#EAB308',
+    borderColor: '#FACC15',
   },
   avatarFallback: {
     width: 86,
     height: 86,
     borderRadius: 43,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#111A2E',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarImage: { width: 86, height: 86, borderRadius: 43, backgroundColor: '#E2E8F0' },
+  avatarImage: { width: 86, height: 86, borderRadius: 43, backgroundColor: '#111A2E' },
   cameraBadge: {
     position: 'absolute',
     bottom: 2,
     right: 2,
-    backgroundColor: '#EAB308',
+    backgroundColor: '#FACC15',
     padding: 7,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: '#060B14',
   },
-  userName: { fontSize: 19, fontWeight: '900', color: '#0F172A' },
-  userPhone: { fontSize: 13, color: '#64748B', fontWeight: '600', marginTop: 2 },
+  userName: { fontSize: 19, fontWeight: '900', color: '#F8FAFC' },
+  userPhone: { fontSize: 13, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
   ratingBadgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(234, 179, 8, 0.14)',
+    backgroundColor: 'rgba(250, 204, 21, 0.14)',
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
     marginTop: 8,
     gap: 5,
   },
-  ratingText: { color: '#EAB308', fontWeight: '800', fontSize: 13 },
-  ratingSubtext: { color: '#334155', fontSize: 12, fontWeight: '600' },
+  ratingText: { color: '#FACC15', fontWeight: '800', fontSize: 13 },
+  ratingSubtext: { color: '#CBD5E1', fontSize: 12, fontWeight: '600' },
   contentSheet: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.16)',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     overflow: 'hidden',
@@ -966,29 +966,29 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.35)',
+    borderColor: 'rgba(250, 204, 21, 0.35)',
   },
   walletCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   walletIconCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(234, 179, 8, 0.15)',
+    backgroundColor: 'rgba(250, 204, 21, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   walletChipBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(234, 179, 8, 0.14)',
+    backgroundColor: 'rgba(250, 204, 21, 0.14)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 16,
   },
-  walletChipText: { color: '#EAB308', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  walletLabel: { color: '#64748B', fontSize: 12, fontWeight: '600' },
-  walletValue: { color: '#0F172A', fontSize: 28, fontWeight: '900', marginTop: 2 },
-  walletCurrency: { color: '#EAB308', fontSize: 15, fontWeight: '800' },
+  walletChipText: { color: '#FACC15', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  walletLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  walletValue: { color: '#F8FAFC', fontSize: 28, fontWeight: '900', marginTop: 2 },
+  walletCurrency: { color: '#FACC15', fontSize: 15, fontWeight: '800' },
   walletFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -996,46 +996,46 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: 'rgba(148, 163, 184, 0.16)',
   },
-  walletFooterText: { color: '#EAB308', fontWeight: '800', fontSize: 13 },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#334155', marginBottom: 10, marginTop: 6 },
+  walletFooterText: { color: '#FACC15', fontWeight: '800', fontSize: 13 },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#CBD5E1', marginBottom: 10, marginTop: 6 },
   formCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 18,
   },
-  inputLabel: { fontSize: 12, fontWeight: '700', color: '#64748B', marginBottom: 6, marginTop: 6 },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#94A3B8', marginBottom: 6, marginTop: 6 },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
     paddingHorizontal: 12,
     height: 46,
     marginBottom: 8,
     gap: 8,
   },
-  disabledInputContainer: { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' },
-  input: { flex: 1, fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  disabledInput: { color: '#64748B' },
-  countryPrefix: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
+  disabledInputContainer: { backgroundColor: '#0C1424', borderColor: 'rgba(148, 163, 184, 0.14)' },
+  input: { flex: 1, fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  disabledInput: { color: '#94A3B8' },
+  countryPrefix: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
   primarySaveButton: {
-    backgroundColor: '#EAB308',
+    backgroundColor: '#FACC15',
     height: 46,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
   },
-  primarySaveButtonText: { color: '#0F172A', fontSize: 14, fontWeight: '900' },
+  primarySaveButtonText: { color: '#0B1220', fontSize: 14, fontWeight: '900' },
   buttonDisabled: { opacity: 0.65 },
-  paymentHelperText: { color: '#64748B', fontSize: 12, lineHeight: 17, marginBottom: 10 },
+  paymentHelperText: { color: '#94A3B8', fontSize: 12, lineHeight: 17, marginBottom: 10 },
   providerContainer: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   providerSquareButton: {
     flex: 1,
@@ -1044,49 +1044,49 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    backgroundColor: '#0C1424',
   },
-  providerSquareText: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
-  providerPrefixHint: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 2 },
+  providerSquareText: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  providerPrefixHint: { color: '#94A3B8', fontSize: 11, fontWeight: '600', marginTop: 2 },
   menuRowCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#111A2E',
     borderRadius: 14,
     padding: 13,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
     marginBottom: 10,
   },
   menuRowLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
   iconBox: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  menuRowTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  menuRowSubtext: { fontSize: 12, color: '#64748B', fontWeight: '600', marginTop: 2 },
+  menuRowTitle: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
+  menuRowSubtext: { fontSize: 12, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.45)',
     height: 48,
     borderRadius: 14,
   },
-  logoutButtonText: { color: '#DC2626', fontSize: 14, fontWeight: '800' },
+  logoutButtonText: { color: '#F87171', fontSize: 14, fontWeight: '800' },
   deleteAccountButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
   },
-  deleteAccountButtonText: { color: '#64748B', fontSize: 12, fontWeight: '700' },
+  deleteAccountButtonText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.32)',
+    backgroundColor: 'rgba(6, 11, 20, 0.78)',
     justifyContent: 'flex-end',
   },
   langModalContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -1097,12 +1097,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  langModalTitle: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
+  langModalTitle: { fontSize: 17, fontWeight: '900', color: '#F8FAFC' },
   modalCloseIcon: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#162238',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1113,13 +1113,13 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1424',
     marginBottom: 8,
   },
   langOptionActive: {
-    backgroundColor: '#FEFCE8',
+    backgroundColor: '#241D0F',
     borderWidth: 1,
-    borderColor: '#EAB308',
+    borderColor: '#FACC15',
   },
-  langOptionText: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  langOptionText: { fontSize: 14, fontWeight: '700', color: '#F8FAFC' },
 });
