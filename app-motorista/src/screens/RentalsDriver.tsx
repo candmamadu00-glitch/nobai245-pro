@@ -49,7 +49,7 @@ const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   NEGOTIATING: { label: 'Negociando', bg: '#241D0F', fg: '#FACC15' },
   AWAITING_PAYMENT: { label: 'Aguard. garantia', bg: '#241D0F', fg: '#FDE68A' },
   CONFIRMED: { label: 'Confirmado', bg: '#0E2421', fg: '#34D399' },
-  IN_PROGRESS: { label: 'Em andamento', bg: '#CCFBF1', fg: '#0F766E' },
+  IN_PROGRESS: { label: 'Em andamento', bg: '#0B2427', fg: '#2DD4BF' },
   DISPUTED: { label: 'Em disputa', bg: '#26141A', fg: '#F87171' },
   ACCEPTED: { label: 'Confirmado', bg: '#0E2421', fg: '#34D399' },
   COMPLETED: { label: 'Concluído', bg: '#0E2421', fg: '#34D399' },
@@ -621,11 +621,11 @@ export function RentalsDriver() {
                     <View style={[st.pricePanel, { backgroundColor: '#0E2421', borderColor: 'rgba(0, 168, 126, 0.45)' }]}>
                       <View>
                         <Text style={st.priceLabel}>Valor acordado</Text>
-                        <Text style={[st.priceBig, { color: '#047857' }]}>{formatXof(finalPrice)}</Text>
+                        <Text style={[st.priceBig, { color: '#34D399' }]}>{formatXof(finalPrice)}</Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={st.priceRef}>Taxa ({commPct}%): {formatXof(commAmt)}</Text>
-                        <Text style={[st.priceNet, { color: '#0F2537' }]}>Líquido: {formatXof(req.driverNetAmountXof)}</Text>
+                        <Text style={[st.priceNet, { color: '#FDE68A' }]}>Líquido: {formatXof(req.driverNetAmountXof)}</Text>
                       </View>
                     </View>
 

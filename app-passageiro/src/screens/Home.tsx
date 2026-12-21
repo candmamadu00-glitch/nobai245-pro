@@ -6932,24 +6932,24 @@ const handleOpenChat = () => {
           animationType="fade"
           onRequestClose={() => setShowDriverProfileModal(false)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.68)', justifyContent: 'flex-end' }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(6, 11, 20, 0.78)', justifyContent: 'flex-end' }}>
             <View style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)',
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               padding: 24,
               paddingBottom: Math.max((insets?.bottom || 0) + 20, 28),
             }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
-                  <Ionicons name="shield-checkmark" size={15} color="#059669" />
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#059669' }}>{t('verified_driver_badge', 'MOTORISTA VERIFICADO NÔ BAI 245')}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#0E2421', borderWidth: 1, borderColor: 'rgba(0, 224, 164, 0.35)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 }}>
+                  <Ionicons name="shield-checkmark" size={15} color="#34D399" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#34D399' }}>{t('verified_driver_badge', 'MOTORISTA VERIFICADO NÔ BAI 245')}</Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setShowDriverProfileModal(false)}
-                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' }}
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#162238', justifyContent: 'center', alignItems: 'center' }}
                 >
-                  <Ionicons name="close" size={20} color="#475569" />
+                  <Ionicons name="close" size={20} color="#CBD5E1" />
                 </TouchableOpacity>
               </View>
 
@@ -6958,41 +6958,41 @@ const handleOpenChat = () => {
                   source={{ uri: driverInfo.photoUrl || driverInfo.profilePicture || 'https://via.placeholder.com/120' }}
                   style={{ width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: '#EAB308', marginBottom: 12 }}
                 />
-                <Text style={{ fontSize: 20, fontWeight: '900', color: '#0F172A' }}>{driverInfo.name}</Text>
+                <Text style={{ fontSize: 20, fontWeight: '900', color: '#F8FAFC' }}>{driverInfo.name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FEF9C3', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
-                    <Ionicons name="star" size={14} color="#EAB308" />
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#854D0E' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#241D0F', borderWidth: 1, borderColor: 'rgba(234, 179, 8, 0.4)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
+                    <Ionicons name="star" size={14} color="#FACC15" />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FDE68A' }}>
                       {Number((driverInfo as any)?.rating || 5.0).toFixed(1)} Avaliação
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
-                    <Ionicons name="checkmark-done-circle" size={14} color="#0284C7" />
-                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155' }}>{t('active_documents', 'Documentos Ativos')}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#162238', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
+                    <Ionicons name="checkmark-done-circle" size={14} color="#38BDF8" />
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#CBD5E1' }}>{t('active_documents', 'Documentos Ativos')}</Text>
                   </View>
                 </View>
               </View>
 
               <View style={{
-                backgroundColor: '#F8FAFC',
+                backgroundColor: '#0C1424',
                 borderRadius: 18,
                 padding: 16,
                 borderWidth: 1,
-                borderColor: '#E2E8F0',
+                borderColor: 'rgba(148, 163, 184, 0.2)',
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 marginBottom: 18,
               }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>{t('registered_vehicle_upper', 'Veículo Cadastrado')}</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 2 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>{t('registered_vehicle_upper', 'Veículo Cadastrado')}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#F8FAFC', marginTop: 2 }}>
                     {driverInfo.carModel || 'Veículo Nô Bai 245'}
                   </Text>
-                  <Text style={{ fontSize: 13, color: '#475569', fontWeight: '600', marginTop: 2 }}>
+                  <Text style={{ fontSize: 13, color: '#CBD5E1', fontWeight: '600', marginTop: 2 }}>
                     Cor: {VEHICLE_COLOR_OPTIONS.find((c) => c.key === resolveVehicleColorKey(driverInfo.carColor))?.label || driverInfo.carColor || 'Padrão'}
                   </Text>
-                  <View style={{ alignSelf: 'flex-start', backgroundColor: '#0F172A', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, marginTop: 8 }}>
+                  <View style={{ alignSelf: 'flex-start', backgroundColor: '#060B14', borderWidth: 1, borderColor: 'rgba(250, 204, 21, 0.45)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, marginTop: 8 }}>
                     <Text style={{ color: '#FACC15', fontSize: 13, fontWeight: '900', letterSpacing: 1.2 }}>
                       {driverInfo.licensePlate?.toUpperCase() || 'SEM PLACA'}
                     </Text>
@@ -7007,14 +7007,14 @@ const handleOpenChat = () => {
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TouchableOpacity
-                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#F1F5F9', paddingVertical: 14, borderRadius: 14 }}
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#162238', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.25)', paddingVertical: 14, borderRadius: 14 }}
                   onPress={() => {
                     setShowDriverProfileModal(false);
                     handleShareTrip();
                   }}
                 >
-                  <Ionicons name="share-social-outline" size={18} color="#0F172A" />
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>{t('share_action', 'Compartilhar')}</Text>
+                  <Ionicons name="share-social-outline" size={18} color="#F8FAFC" />
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#F8FAFC' }}>{t('share_action', 'Compartilhar')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#EAB308', paddingVertical: 14, borderRadius: 14 }}
