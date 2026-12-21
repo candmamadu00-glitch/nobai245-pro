@@ -300,12 +300,12 @@ export function Wallet() {
   const getTxStatusBadge = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return { label: t('status_completed', 'Concluído'), color: '#059669', bg: '#D1FAE5' };
+        return { label: t('status_completed', 'Concluído'), color: '#34D399', bg: '#0E2421' };
       case 'FAILED':
       case 'CANCELLED':
-        return { label: t('status_failed', 'Não concluído'), color: '#DC2626', bg: '#FEE2E2' };
+        return { label: t('status_failed', 'Não concluído'), color: '#F87171', bg: '#26141A' };
       default:
-        return { label: t('status_pending', 'Pendente'), color: '#D97706', bg: '#FEF3C7' };
+        return { label: t('status_pending', 'Pendente'), color: '#FACC15', bg: '#241D0F' };
     }
   };
 
@@ -320,7 +320,7 @@ export function Wallet() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.primaryDark} translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#060B14" translucent />
 
       {/* HEADER HERO */}
       <View style={[styles.topHeaderContainer, { paddingTop: dynamicTopPadding }]}>
@@ -386,12 +386,12 @@ export function Wallet() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[theme.colors.primaryDark]}
+              colors={['#00E0A4']}
             />
           }
         >
           {loading ? (
-            <ActivityIndicator size="large" color={theme.colors.primaryDark} style={{ marginTop: 40 }} />
+            <ActivityIndicator size="large" color="#00E0A4" style={{ marginTop: 40 }} />
           ) : (
             <>
               {pendingCheckoutUrl && (
@@ -426,7 +426,7 @@ export function Wallet() {
                     <Text
                       style={[
                         styles.creditBalance,
-                        { color: walletBalance < 1000 ? theme.colors.dangerRed : theme.colors.emeraldGreen }
+                        { color: walletBalance < 1000 ? '#F87171' : '#34D399' }
                       ]}
                     >
                       {formatMoney(walletBalance)} XOF
@@ -443,15 +443,15 @@ export function Wallet() {
                 </View>
 
                 {isLaunchPromoActive() && walletBalance < 1000 ? (
-                  <View style={[styles.warningBox, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-                    <Ionicons name="gift" size={16} color="#059669" />
-                    <Text style={[styles.warningText, { color: '#065F46' }]}>
+                  <View style={[styles.warningBox, { backgroundColor: '#0E2421', borderColor: 'rgba(0, 224, 164, 0.45)' }]}>
+                    <Ionicons name="gift" size={16} color="#34D399" />
+                    <Text style={[styles.warningText, { color: '#6EE7B7' }]}>
                       Período Promocional até 05/01/2027: recarga automática garantida ao ficar online. Não é necessário recarregar agora.
                     </Text>
                   </View>
                 ) : walletBalance <= 0 && (
                   <View style={styles.warningBox}>
-                    <Ionicons name="warning" size={16} color={theme.colors.dangerRed} />
+                    <Ionicons name="warning" size={16} color="#F87171" />
                     <Text style={styles.warningText}>
                       Saldo zerado (0 XOF). Adicione saldo para ficar online. Com saldo positivo (mesmo 1 XOF), você já recebe corridas pagas antecipadamente; para corridas em dinheiro, mantenha saldo suficiente para cobrir a comissão.
                     </Text>
@@ -461,7 +461,7 @@ export function Wallet() {
                 <View style={styles.creditDivider} />
 
                 <View style={styles.creditFooter}>
-                  <Ionicons name="shield-checkmark-outline" size={16} color="#059669" />
+                  <Ionicons name="shield-checkmark-outline" size={16} color="#34D399" />
                   <Text style={styles.creditHint}>
                     Recargas via Orange Money ou Telecel/MTN caem automaticamente na sua carteira.
                   </Text>
@@ -478,16 +478,16 @@ export function Wallet() {
 
                 return (
                   <View style={{
-                    backgroundColor: '#0F172A',
+                    backgroundColor: '#111A2E',
                     borderRadius: 18,
                     padding: 16,
                     marginBottom: 16,
                     borderWidth: 1,
-                    borderColor: goalReached ? 'rgba(16, 185, 129, 0.45)' : '#1E293B',
+                    borderColor: goalReached ? 'rgba(0, 224, 164, 0.5)' : 'rgba(148, 163, 184, 0.22)',
                   }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Ionicons name={goalReached ? 'trophy' : 'trending-up'} size={16} color={goalReached ? '#10B981' : '#EAB308'} />
+                        <Ionicons name={goalReached ? 'trophy' : 'trending-up'} size={16} color={goalReached ? '#34D399' : '#FACC15'} />
                         <Text style={{ color: '#F8FAFC', fontSize: 12.5, fontWeight: '800', letterSpacing: 0.3 }}>
                           {t('daily_goal_title', 'META DIÁRIA DE GANHOS')}
                         </Text>
@@ -512,7 +512,7 @@ export function Wallet() {
                       </Text>
                     </View>
 
-                    <View style={{ width: '100%', height: 8, backgroundColor: '#1E293B', borderRadius: 6, overflow: 'hidden' }}>
+                    <View style={{ width: '100%', height: 8, backgroundColor: '#162238', borderRadius: 6, overflow: 'hidden' }}>
                       <View style={{
                         width: `${Math.max(4, pct)}%`,
                         height: '100%',
@@ -539,13 +539,13 @@ export function Wallet() {
                                 paddingHorizontal: 11,
                                 paddingVertical: 7,
                                 borderRadius: 10,
-                                backgroundColor: selected ? '#EAB308' : '#1E293B',
+                                backgroundColor: selected ? '#FACC15' : '#162238',
                                 borderWidth: 1,
                                 borderColor: selected ? '#EAB308' : 'rgba(255,255,255,0.14)',
                               }}
                               activeOpacity={0.8}
                             >
-                              <Text style={{ color: selected ? '#0F172A' : '#E2E8F0', fontSize: 12, fontWeight: '800' }}>
+                              <Text style={{ color: selected ? '#0B1220' : '#E2E8F0', fontSize: 12, fontWeight: '800' }}>
                                 {formatMoney(preset)} XOF
                               </Text>
                             </TouchableOpacity>
@@ -559,22 +559,22 @@ export function Wallet() {
 
                             {/* METAS, DOCUMENTOS E FROTA (SINCRONIZADO COM O PAINEL ADMIN) */}
               {scaleStatus && (
-                <View style={[styles.dailyClosingCard, { marginBottom: 16, borderColor: '#DBEAFE', backgroundColor: '#F8FAFC' }]}>
+                <View style={[styles.dailyClosingCard, { marginBottom: 16, borderColor: 'rgba(56, 189, 248, 0.35)', backgroundColor: '#111A2E' }]}>
                   <View style={styles.closingHeader}>
-                    <Ionicons name="ribbon-outline" size={18} color="#1D4ED8" />
-                    <Text style={[styles.closingTitle, { color: '#1E3A8A' }]}>{t('goals_operational_status', 'Metas & Status Operacional')}</Text>
+                    <Ionicons name="ribbon-outline" size={18} color="#38BDF8" />
+                    <Text style={[styles.closingTitle, { color: '#7DD3FC' }]}>{t('goals_operational_status', 'Metas & Status Operacional')}</Text>
                   </View>
 
                   {scaleStatus.fleetPartner && (
                     <View style={[styles.closingRow, { marginBottom: 8 }]}>
                       <Text style={styles.closingLabel}>Frotista Vinculado ({scaleStatus.fleetPartner.ownerName})</Text>
-                      <Text style={[styles.closingVal, { color: '#1D4ED8' }]}>Repasse {scaleStatus.fleetPartner.ownerSharePercent}%</Text>
+                      <Text style={[styles.closingVal, { color: '#60A5FA' }]}>Repasse {scaleStatus.fleetPartner.ownerSharePercent}%</Text>
                     </View>
                   )}
 
                   {Array.isArray(scaleStatus.compliance?.alerts) && scaleStatus.compliance.alerts.map((al: any, i: number) => (
-                    <View key={i} style={{ backgroundColor: al.status === 'EXPIRED' ? '#FEE2E2' : '#FEF3C7', padding: 8, borderRadius: 8, marginBottom: 6 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: al.status === 'EXPIRED' ? '#B91C1C' : '#B45309' }}>
+                    <View key={i} style={{ backgroundColor: al.status === 'EXPIRED' ? '#26141A' : '#241D0F', padding: 8, borderRadius: 8, marginBottom: 6 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: al.status === 'EXPIRED' ? '#FCA5A5' : '#FACC15' }}>
                         ⚠️ {al.type}: {al.status === 'EXPIRED' ? 'Vencido! Atualize seus documentos.' : 'Vence em breve.'}
                       </Text>
                     </View>
@@ -582,18 +582,18 @@ export function Wallet() {
 
                   {Array.isArray(scaleStatus.missions) && scaleStatus.missions.length > 0 ? (
                     scaleStatus.missions.map((m: any) => (
-                      <View key={m.id} style={{ marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+                      <View key={m.id} style={{ marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.16)' }}>
                         <View style={styles.closingRow}>
-                          <Text style={[styles.closingLabel, { fontWeight: '700', color: '#0F172A' }]}>🏆 {m.title}</Text>
-                          <Text style={[styles.closingVal, { color: '#059669' }]}>+{formatMoney(m.rewardXof)} XOF</Text>
+                          <Text style={[styles.closingLabel, { fontWeight: '700', color: '#F8FAFC' }]}>🏆 {m.title}</Text>
+                          <Text style={[styles.closingVal, { color: '#34D399' }]}>+{formatMoney(m.rewardXof)} XOF</Text>
                         </View>
-                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                        <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
                           Progresso: {m.completedRides}/{m.targetRides} corridas ({m.progressPercent}%)
                         </Text>
                       </View>
                     ))
                   ) : (
-                    <Text style={{ fontSize: 12, color: '#64748B' }}>{t('no_active_missions', 'Nenhuma missão ativa no momento. Continue online para receber novas metas!')}</Text>
+                    <Text style={{ fontSize: 12, color: '#94A3B8' }}>{t('no_active_missions', 'Nenhuma missão ativa no momento. Continue online para receber novas metas!')}</Text>
                   )}
                 </View>
               )}
@@ -603,8 +603,8 @@ export function Wallet() {
 
               <View style={styles.iconGrid}>
                 <View style={styles.gridItem}>
-                  <View style={[styles.gridIconBox, { backgroundColor: '#E0F2FE' }]}>
-                    <Ionicons name="calendar-outline" size={20} color="#0284C7" />
+                  <View style={[styles.gridIconBox, { backgroundColor: '#0C1A28' }]}>
+                    <Ionicons name="calendar-outline" size={20} color="#38BDF8" />
                   </View>
                   <Text style={styles.gridLabel}>{t('this_week', 'Esta Semana')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.weeklyEarned || 0)} XOF</Text>
@@ -612,8 +612,8 @@ export function Wallet() {
                 </View>
 
                 <View style={styles.gridItem}>
-                  <View style={[styles.gridIconBox, { backgroundColor: '#D1FAE5' }]}>
-                    <Ionicons name="trophy-outline" size={20} color="#059669" />
+                  <View style={[styles.gridIconBox, { backgroundColor: '#0E2421' }]}>
+                    <Ionicons name="trophy-outline" size={20} color="#34D399" />
                   </View>
                   <Text style={styles.gridLabel}>{t('grand_total', 'Total Geral')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.totalEarned || 0)} XOF</Text>
@@ -621,8 +621,8 @@ export function Wallet() {
                 </View>
 
                 <View style={styles.gridItem}>
-                  <View style={[styles.gridIconBox, { backgroundColor: '#FEF3C7' }]}>
-                    <Ionicons name="pie-chart-outline" size={20} color="#D97706" />
+                  <View style={[styles.gridIconBox, { backgroundColor: '#241D0F' }]}>
+                    <Ionicons name="pie-chart-outline" size={20} color="#FACC15" />
                   </View>
                   <Text style={styles.gridLabel}>{t('today_fees', 'Taxas Hoje')}</Text>
                   <Text style={styles.gridValue}>{formatMoney(financeData?.todayCommission || 0)} XOF</Text>
@@ -633,7 +633,7 @@ export function Wallet() {
               {/* FECHAMENTO DIÁRIO */}
               <View style={styles.dailyClosingCard}>
                 <View style={styles.closingHeader}>
-                  <Ionicons name="analytics-outline" size={18} color="#1E293B" />
+                  <Ionicons name="analytics-outline" size={18} color="#34D399" />
                   <Text style={styles.closingTitle}>{t('daily_closing_today', 'Fechamento Diário (Hoje)')}</Text>
                 </View>
                 <View style={styles.closingRow}>
@@ -642,7 +642,7 @@ export function Wallet() {
                 </View>
                 <View style={styles.closingRow}>
                   <Text style={styles.closingLabel}>{t('commission_deducted', 'Comissão Descontada da Carteira')}</Text>
-                  <Text style={[styles.closingVal, { color: '#DC2626' }]}>
+                  <Text style={[styles.closingVal, { color: '#F87171' }]}>
                     -{formatMoney(financeData?.todayCommission || 0)} XOF
                   </Text>
                 </View>
@@ -673,7 +673,7 @@ export function Wallet() {
                     <Ionicons
                       name={copiedProvider === 'ORANGE_CARD' ? 'checkmark' : 'copy-outline'}
                       size={14}
-                      color={copiedProvider === 'ORANGE_CARD' ? '#059669' : '#1E293B'}
+                      color={copiedProvider === 'ORANGE_CARD' ? '#34D399' : '#CBD5E1'}
                     />
                     <Text style={styles.copySmallText}>
                       {copiedProvider === 'ORANGE_CARD' ? 'Copiado ✓' : 'Copiar'}
@@ -694,7 +694,7 @@ export function Wallet() {
                     <Ionicons
                       name={copiedProvider === 'MTN_CARD' ? 'checkmark' : 'copy-outline'}
                       size={14}
-                      color={copiedProvider === 'MTN_CARD' ? '#059669' : '#1E293B'}
+                      color={copiedProvider === 'MTN_CARD' ? '#34D399' : '#CBD5E1'}
                     />
                     <Text style={styles.copySmallText}>
                       {copiedProvider === 'MTN_CARD' ? 'Copiado ✓' : 'Copiar'}
@@ -706,7 +706,7 @@ export function Wallet() {
                   style={styles.validateSmsLinkBtn}
                   onPress={() => toggleRechargeModal(true, 'TXID')}
                 >
-                  <Ionicons name="key-outline" size={16} color="#0284C7" />
+                  <Ionicons name="key-outline" size={16} color="#38BDF8" />
                   <Text style={styles.validateSmsLinkText}>{t('already_transferred_sms', 'Já transferi — Validar Código SMS (TxID)')}</Text>
                 </TouchableOpacity>
               </View>
@@ -751,7 +751,7 @@ export function Wallet() {
                             <Text style={styles.historyDate}>{formatDate(ride.completedAt || ride.createdAt)}</Text>
                           </View>
                           <View style={{ alignItems: 'flex-end' }}>
-                            <Text style={[styles.historyAmount, { color: isCompleted ? '#059669' : '#94A3B8' }]}>
+                            <Text style={[styles.historyAmount, { color: isCompleted ? '#34D399' : '#94A3B8' }]}>
                               {isCompleted ? `+${formatMoney(ride.driverEarnings || ride.priceXof)} XOF` : 'Cancelada'}
                             </Text>
                             {isCompleted && (
@@ -781,11 +781,11 @@ export function Wallet() {
                   return (
                     <View key={tx.id} style={styles.historyCard}>
                       <View style={styles.historyTop}>
-                        <View style={[styles.txCircle, { backgroundColor: isCredit ? '#D1FAE5' : '#FEF3C7' }]}>
+                        <View style={[styles.txCircle, { backgroundColor: isCredit ? '#0E2421' : '#241D0F' }]}>
                           <Ionicons
                             name={isCredit ? 'arrow-down-circle' : 'remove-circle'}
                             size={20}
-                            color={isCredit ? '#059669' : '#D97706'}
+                            color={isCredit ? '#34D399' : '#FACC15'}
                           />
                         </View>
                         <View style={{ flex: 1, marginLeft: 10 }}>
@@ -802,7 +802,7 @@ export function Wallet() {
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={[styles.historyAmount, { color: isCredit ? '#059669' : '#0F172A' }]}>
+                          <Text style={[styles.historyAmount, { color: isCredit ? '#34D399' : '#F8FAFC' }]}>
                             {isCredit ? '+' : '-'}{formatMoney(tx.amount)} XOF
                           </Text>
                           <View style={[styles.statusBadge, { backgroundColor: st.bg }]}>
@@ -841,7 +841,7 @@ export function Wallet() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>{t('recharge_wallet_modal', 'Recarregar Carteira')}</Text>
                 <TouchableOpacity onPress={() => toggleRechargeModal(false)}>
-                  <Ionicons name="close" size={24} color="#64748B" />
+                  <Ionicons name="close" size={24} color="#94A3B8" />
                 </TouchableOpacity>
               </View>
 
@@ -876,7 +876,7 @@ export function Wallet() {
                     <TouchableOpacity
                       style={[
                         styles.opSelectBtn,
-                        rechargeProvider === 'ORANGE_MONEY' && { borderColor: '#FF7900', backgroundColor: '#FFF7ED' }
+                        rechargeProvider === 'ORANGE_MONEY' && { borderColor: '#FF7900', backgroundColor: '#29190E' }
                       ]}
                       onPress={() => selectRechargeOperator('ORANGE_MONEY')}
                     >
@@ -887,11 +887,11 @@ export function Wallet() {
                     <TouchableOpacity
                       style={[
                         styles.opSelectBtn,
-                        rechargeProvider === 'MTN_MOMO' && { borderColor: '#EAB308', backgroundColor: '#FEFCE8' }
+                        rechargeProvider === 'MTN_MOMO' && { borderColor: '#EAB308', backgroundColor: '#241D0F' }
                       ]}
                       onPress={() => selectRechargeOperator('MTN_MOMO')}
                     >
-                      <Ionicons name="wallet" size={18} color="#CA8A04" />
+                      <Ionicons name="wallet" size={18} color="#FACC15" />
                       <Text style={styles.opSelectText}>Telecel / MTN</Text>
                     </TouchableOpacity>
                   </View>
@@ -1000,7 +1000,7 @@ export function Wallet() {
 
                   <Text style={styles.inputLabel}>{t('txid_sms_label', 'Código da Transação (TxID do SMS)')}</Text>
                   <View style={styles.fieldBox}>
-                    <Ionicons name="key-outline" size={18} color="#64748B" style={{ marginRight: 8 }} />
+                    <Ionicons name="key-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
                     <TextInput
                       style={styles.fieldInput}
                       value={txId}
@@ -1012,7 +1012,7 @@ export function Wallet() {
                   </View>
 
                   <TouchableOpacity
-                    style={[styles.submitPrimaryBtn, { backgroundColor: '#059669' }, claiming && { opacity: 0.7 }]}
+                    style={[styles.submitPrimaryBtn, { backgroundColor: '#00A87E' }, claiming && { opacity: 0.7 }]}
                     onPress={handleClaimTxId}
                     disabled={claiming}
                   >
@@ -1033,7 +1033,7 @@ export function Wallet() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.primaryDark },
+  container: { flex: 1, backgroundColor: '#060B14' },
   topHeaderContainer: { paddingHorizontal: 20, paddingBottom: 24 },
   headerTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backButton: {
@@ -1048,7 +1048,7 @@ const styles = StyleSheet.create({
   heroAmountBox: { alignItems: 'center', marginTop: 16 },
   heroLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
   heroAmount: { color: '#FFF', fontSize: 32, fontWeight: '900', marginTop: 4 },
-  heroCurrency: { color: '#FFCC00', fontSize: 16, fontWeight: '800' },
+  heroCurrency: { color: '#FACC15', fontSize: 16, fontWeight: '800' },
   heroSubStats: { color: '#CBD5E1', fontSize: 12, marginTop: 4 },
   quickPillRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 16 },
   quickPill: {
@@ -1057,167 +1057,167 @@ const styles = StyleSheet.create({
   },
   quickPillText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
   contentSheet: {
-    flex: 1, backgroundColor: '#F8FAFC',
+    flex: 1, backgroundColor: '#060B14', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)',
     borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden',
   },
   scrollContent: { padding: 20 },
   pendingBanner: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF7ED',
-    borderWidth: 1, borderColor: '#F97316', borderRadius: 14, padding: 12, marginBottom: 16,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: '#29190E',
+    borderWidth: 1, borderColor: 'rgba(249, 115, 22, 0.5)', borderRadius: 14, padding: 12, marginBottom: 16,
   },
-  pendingTitle: { color: '#0F172A', fontWeight: '800', fontSize: 13 },
-  pendingSub: { color: '#475569', fontSize: 11, marginTop: 2 },
+  pendingTitle: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
+  pendingSub: { color: '#CBD5E1', fontSize: 11, marginTop: 2 },
   pendingBtn: { backgroundColor: '#EA580C', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   pendingBtnText: { color: '#FFF', fontWeight: '800', fontSize: 12 },
   walletSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 10 },
-  liveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#D1FAE5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 5 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#059669' },
-  liveText: { color: '#059669', fontSize: 11, fontWeight: '700' },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#F8FAFC', marginBottom: 10 },
+  liveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E2421', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 5 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#00E0A4' },
+  liveText: { color: '#34D399', fontSize: 11, fontWeight: '700' },
   creditCard: {
-    backgroundColor: '#FFF', borderRadius: 18, padding: 16,
-    borderWidth: 1, borderColor: '#E2E8F0', elevation: 2,
+    backgroundColor: '#111A2E', borderRadius: 18, padding: 16,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)', elevation: 2,
   },
   creditTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  creditLabel: { color: '#64748B', fontSize: 12, fontWeight: '600' },
+  creditLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
   creditBalance: { fontSize: 24, fontWeight: '900', marginTop: 4 },
   rechargeBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#059669', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 14,
-    borderBottomWidth: 2.5, borderBottomColor: '#047857',
-    shadowColor: '#059669', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.32, shadowRadius: 8, elevation: 6,
+    backgroundColor: '#00A87E', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 14,
+    borderBottomWidth: 2.5, borderBottomColor: '#065F46',
+    shadowColor: '#00A87E', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.32, shadowRadius: 8, elevation: 6,
   },
   rechargeBtnText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
   warningBox: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA',
+    backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.45)',
     borderRadius: 10, padding: 10, marginTop: 12,
   },
-  warningText: { flex: 1, color: '#DC2626', fontSize: 11, fontWeight: '700' },
-  creditDivider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 12 },
+  warningText: { flex: 1, color: '#FCA5A5', fontSize: 11, fontWeight: '700' },
+  creditDivider: { height: 1, backgroundColor: 'rgba(148, 163, 184, 0.16)', marginVertical: 12 },
   creditFooter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  creditHint: { flex: 1, color: '#64748B', fontSize: 11, lineHeight: 16 },
+  creditHint: { flex: 1, color: '#94A3B8', fontSize: 11, lineHeight: 16 },
   iconGrid: { flexDirection: 'row', gap: 10 },
   gridItem: {
-    flex: 1, backgroundColor: '#FFF', borderRadius: 16, padding: 12,
-    borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center',
+    flex: 1, backgroundColor: '#111A2E', borderRadius: 16, padding: 12,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', alignItems: 'center',
   },
   gridIconBox: { width: 38, height: 38, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  gridLabel: { color: '#64748B', fontSize: 11, fontWeight: '600' },
-  gridValue: { color: '#0F172A', fontSize: 13, fontWeight: '900', marginTop: 2 },
+  gridLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  gridValue: { color: '#F8FAFC', fontSize: 13, fontWeight: '900', marginTop: 2 },
   gridSub: { color: '#94A3B8', fontSize: 10, marginTop: 2 },
   dailyClosingCard: {
-    backgroundColor: '#FFF', borderRadius: 16, padding: 16, marginTop: 12,
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#111A2E', borderRadius: 16, padding: 16, marginTop: 12,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   closingHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  closingTitle: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
+  closingTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
   closingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
-  closingLabel: { color: '#64748B', fontSize: 12 },
-  closingVal: { color: '#0F172A', fontSize: 13, fontWeight: '700' },
-  closingDivider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 8 },
-  closingNetLabel: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
-  closingNetVal: { color: '#059669', fontSize: 15, fontWeight: '900' },
+  closingLabel: { color: '#94A3B8', fontSize: 12 },
+  closingVal: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
+  closingDivider: { height: 1, backgroundColor: 'rgba(148, 163, 184, 0.16)', marginVertical: 8 },
+  closingNetLabel: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  closingNetVal: { color: '#34D399', fontSize: 15, fontWeight: '900' },
   adminAccountsCard: {
-    backgroundColor: '#FFF', borderRadius: 16, padding: 16,
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#111A2E', borderRadius: 16, padding: 16,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)',
   },
-  adminAccountsHint: { color: '#64748B', fontSize: 12, lineHeight: 17, marginBottom: 12 },
+  adminAccountsHint: { color: '#94A3B8', fontSize: 12, lineHeight: 17, marginBottom: 12 },
   adminRow: {
     flexDirection: 'row', alignItems: 'center', paddingBottom: 10, marginBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
+    borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.14)',
   },
   opDot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
-  adminOpName: { color: '#64748B', fontSize: 11, fontWeight: '600' },
-  adminOpNum: { color: '#0F172A', fontSize: 14, fontWeight: '800', marginTop: 1 },
+  adminOpName: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  adminOpNum: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginTop: 1 },
   copySmallBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
+    backgroundColor: '#162238', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
   },
-  copySmallText: { color: '#1E293B', fontSize: 12, fontWeight: '700' },
+  copySmallText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
   validateSmsLinkBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1F5F9',
+    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)',
   },
-  validateSmsLinkText: { color: '#0284C7', fontSize: 13, fontWeight: '800' },
+  validateSmsLinkText: { color: '#38BDF8', fontSize: 13, fontWeight: '800' },
   historyTabsRow: { flexDirection: 'row', gap: 8, marginTop: 22, marginBottom: 12 },
   historyTabBtn: {
     flex: 1, paddingVertical: 10, borderRadius: 12,
-    backgroundColor: '#E2E8F0', alignItems: 'center',
+    backgroundColor: '#162238', alignItems: 'center',
   },
-  historyTabBtnActive: { backgroundColor: theme.colors.primaryDark },
-  historyTabText: { color: '#475569', fontSize: 12, fontWeight: '700' },
-  historyTabTextActive: { color: '#FFF', fontWeight: '800' },
+  historyTabBtnActive: { backgroundColor: '#FACC15' },
+  historyTabText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  historyTabTextActive: { color: '#0B1220', fontWeight: '800' },
   emptyBox: {
-    backgroundColor: '#FFF', borderRadius: 16, padding: 24, alignItems: 'center',
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#111A2E', borderRadius: 16, padding: 24, alignItems: 'center',
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)',
   },
-  emptyTitle: { color: '#0F172A', fontSize: 14, fontWeight: '800', marginTop: 8 },
-  emptySub: { color: '#64748B', fontSize: 12, textAlign: 'center', marginTop: 4 },
+  emptyTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginTop: 8 },
+  emptySub: { color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 4 },
   historyCard: {
-    backgroundColor: '#FFF', borderRadius: 14, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#111A2E', borderRadius: 14, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   historyTop: { flexDirection: 'row', alignItems: 'center' },
-  historyTitle: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
-  historyDate: { color: '#64748B', fontSize: 11, marginTop: 2 },
+  historyTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  historyDate: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
   historyAmount: { fontSize: 13, fontWeight: '900' },
-  historyFeeMeta: { color: '#64748B', fontSize: 10, marginTop: 2 },
-  historyRoute: { color: '#475569', fontSize: 11, marginTop: 8 },
+  historyFeeMeta: { color: '#94A3B8', fontSize: 10, marginTop: 2 },
+  historyRoute: { color: '#CBD5E1', fontSize: 11, marginTop: 8 },
   txCircle: { width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 4 },
   statusBadgeText: { fontSize: 10, fontWeight: '800' },
-  balanceAfterText: { color: '#64748B', fontSize: 11, marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.6)', justifyContent: 'flex-end' },
+  balanceAfterText: { color: '#94A3B8', fontSize: 11, marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.14)' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(6,11,20,0.78)', justifyContent: 'flex-end' },
   modalCard: {
-    backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: '#111A2E', borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.22)', borderTopLeftRadius: 24, borderTopRightRadius: 24,
     padding: 20, maxHeight: '88%',
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  modalTitle: { color: '#0F172A', fontSize: 18, fontWeight: '900' },
+  modalTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '900' },
   modalTabRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  modalTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: '#F1F5F9', alignItems: 'center' },
-  modalTabActive: { backgroundColor: theme.colors.primaryDark },
-  modalTabText: { color: '#475569', fontSize: 12, fontWeight: '700' },
-  modalTabTextActive: { color: '#FFF', fontWeight: '800' },
-  inputLabel: { color: '#334155', fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 8 },
+  modalTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: '#162238', alignItems: 'center' },
+  modalTabActive: { backgroundColor: '#FACC15' },
+  modalTabText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  modalTabTextActive: { color: '#0B1220', fontWeight: '800' },
+  inputLabel: { color: '#CBD5E1', fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 8 },
   opRow: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   opSelectBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFF',
+    paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(148, 163, 184, 0.24)', backgroundColor: '#0C1424',
   },
-  opSelectText: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
+  opSelectText: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
   chipsRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   chipBtn: {
-    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#F8FAFC',
-    borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center',
+    flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#0C1424',
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)', alignItems: 'center',
   },
-  chipBtnActive: { borderColor: '#F59E0B', backgroundColor: '#FEF3C7' },
-  chipText: { color: '#475569', fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#B45309', fontWeight: '900' },
+  chipBtnActive: { borderColor: '#FACC15', backgroundColor: '#241D0F' },
+  chipText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: '#FACC15', fontWeight: '900' },
   fieldBox: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC',
-    borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 12, height: 48, marginBottom: 10,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: '#0C1424',
+    borderRadius: 12, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.28)', paddingHorizontal: 12, height: 48, marginBottom: 10,
   },
-  fieldPrefix: { color: '#0F172A', fontSize: 14, fontWeight: '800', marginRight: 8 },
-  fieldInput: { flex: 1, color: '#0F172A', fontSize: 15, fontWeight: '700' },
+  fieldPrefix: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', marginRight: 8 },
+  fieldInput: { flex: 1, color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
   submitPrimaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#059669', height: 52, borderRadius: 16, marginTop: 12, marginBottom: 10,
-    borderBottomWidth: 3, borderBottomColor: '#047857',
-    shadowColor: '#059669', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.34, shadowRadius: 10, elevation: 8,
+    backgroundColor: '#00A87E', height: 52, borderRadius: 16, marginTop: 12, marginBottom: 10,
+    borderBottomWidth: 3, borderBottomColor: '#065F46',
+    shadowColor: '#00A87E', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.34, shadowRadius: 10, elevation: 8,
   },
   submitPrimaryText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
-  smsHelper: { color: '#475569', fontSize: 12, lineHeight: 18, marginBottom: 12 },
+  smsHelper: { color: '#94A3B8', fontSize: 12, lineHeight: 18, marginBottom: 12 },
   copyBox: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginBottom: 8,
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#0C1424', borderRadius: 12, padding: 12, marginBottom: 8,
+    borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)',
   },
-  copyBoxLabel: { color: '#64748B', fontSize: 11, fontWeight: '600' },
-  copyBoxNum: { color: '#0F172A', fontSize: 15, fontWeight: '900', marginTop: 2 },
-  copyActionBtn: { backgroundColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
-  copyActionText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
+  copyBoxLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  copyBoxNum: { color: '#F8FAFC', fontSize: 15, fontWeight: '900', marginTop: 2 },
+  copyActionBtn: { backgroundColor: '#162238', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
+  copyActionText: { color: '#F8FAFC', fontSize: 12, fontWeight: '800' },
 });
 
 
