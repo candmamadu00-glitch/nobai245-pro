@@ -3598,7 +3598,7 @@ const handleOpenChat = () => {
             <TouchableOpacity
               style={[
                 styles.voiceToggleHeaderBtn,
-                { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : 'rgba(30, 41, 59, 0.8)' }
+                { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : '#162238' }
               ]}
               onPress={toggleVoiceAssist}
               activeOpacity={0.8}
@@ -4663,12 +4663,11 @@ const handleOpenChat = () => {
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
-                        backgroundColor: 'rgba(30, 41, 59, 0.45)',
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        backgroundColor: '#111A2C',
+                        borderColor: 'rgba(148, 163, 184, 0.2)',
                         borderWidth: 1.5,
                         paddingVertical: 12,
                         paddingHorizontal: 12,
-                        opacity: 0.72,
                       }
                     ]}
                     onPress={() => {
