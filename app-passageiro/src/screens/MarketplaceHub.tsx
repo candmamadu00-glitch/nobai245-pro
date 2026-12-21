@@ -1956,7 +1956,7 @@ export function MarketplaceHub() {
                             width: '100%',
                             height: 86,
                             borderRadius: 10,
-                            backgroundColor: '#FFF7ED',
+                            backgroundColor: '#162238',
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}

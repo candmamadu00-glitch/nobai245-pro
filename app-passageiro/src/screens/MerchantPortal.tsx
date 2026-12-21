@@ -76,16 +76,16 @@ const DAY_ORDER: Array<{ key: string; label: string; short: string }> = [
 ];
 
 const ORDER_STATUS_META: Record<string, { label: string; bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#FEF3C7', fg: '#B45309', icon: 'time-outline' },
-  AWAITING_STORE: { label: 'Novo Pedido • Aceitar!', bg: '#DCFCE7', fg: '#15803D', icon: 'notifications' },
-  PREPARING: { label: 'Em Preparo', bg: '#DBEAFE', fg: '#1D4ED8', icon: 'flame-outline' },
+  PENDING_PAYMENT: { label: 'Aguardando Pagamento', bg: '#241D0F', fg: '#FACC15', icon: 'time-outline' },
+  AWAITING_STORE: { label: 'Novo Pedido • Aceitar!', bg: '#0E2421', fg: '#34D399', icon: 'notifications' },
+  PREPARING: { label: 'Em Preparo', bg: '#0C1A28', fg: '#60A5FA', icon: 'flame-outline' },
   READY_FOR_PICKUP: { label: 'Pronto • Aguardando Motoboy', bg: '#FEF9C3', fg: '#A16207', icon: 'cube-outline' },
-  DRIVER_ASSIGNED: { label: 'Entregador a Caminho', bg: '#E0E7FF', fg: '#4338CA', icon: 'bicycle-outline' },
+  DRIVER_ASSIGNED: { label: 'Entregador a Caminho', bg: '#171C36', fg: '#A5B4FC', icon: 'bicycle-outline' },
   OUT_FOR_DELIVERY: { label: 'Em Rota de Entrega', bg: '#F3E8FF', fg: '#7E22CE', icon: 'navigate-outline' },
-  DELIVERED: { label: 'Entregue', bg: '#DCFCE7', fg: '#166534', icon: 'checkmark-circle' },
-  CANCELLED_BY_CUSTOMER: { label: 'Cancelado (Cliente)', bg: '#FEE2E2', fg: '#B91C1C', icon: 'close-circle' },
-  CANCELLED_BY_STORE: { label: 'Recusado pela Loja', bg: '#FEE2E2', fg: '#B91C1C', icon: 'close-circle' },
-  CANCELLED_TIMEOUT: { label: 'Expirado (SLA)', bg: '#FEE2E2', fg: '#B91C1C', icon: 'alarm-outline' },
+  DELIVERED: { label: 'Entregue', bg: '#0E2421', fg: '#34D399', icon: 'checkmark-circle' },
+  CANCELLED_BY_CUSTOMER: { label: 'Cancelado (Cliente)', bg: '#26141A', fg: '#F87171', icon: 'close-circle' },
+  CANCELLED_BY_STORE: { label: 'Recusado pela Loja', bg: '#26141A', fg: '#F87171', icon: 'close-circle' },
+  CANCELLED_TIMEOUT: { label: 'Expirado (SLA)', bg: '#26141A', fg: '#F87171', icon: 'alarm-outline' },
 };
 
 const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -338,17 +338,17 @@ function StorefrontLivePreview(props: PreviewCardProps) {
           ) : null}
           {acceptsCash && (
             <View style={[styles.previewPayChip, { backgroundColor: '#0E2421' }]}>
-              <Text style={[styles.previewPayChipText, { color: '#047857' }]}>Dinheiro</Text>
+              <Text style={[styles.previewPayChipText, { color: '#34D399' }]}>Dinheiro</Text>
             </View>
           )}
           {acceptsOrange && (
             <View style={[styles.previewPayChip, { backgroundColor: '#29190E' }]}>
-              <Text style={[styles.previewPayChipText, { color: '#C2410C' }]}>Orange</Text>
+              <Text style={[styles.previewPayChipText, { color: '#FB923C' }]}>Orange</Text>
             </View>
           )}
           {acceptsMtn && (
             <View style={[styles.previewPayChip, { backgroundColor: '#241D0F' }]}>
-              <Text style={[styles.previewPayChipText, { color: '#A16207' }]}>MTN</Text>
+              <Text style={[styles.previewPayChipText, { color: '#FACC15' }]}>MTN</Text>
             </View>
           )}
         </View>
@@ -1903,13 +1903,13 @@ export function MerchantPortal() {
   // ============================================================================
   const effectiveIsOpen = Boolean(activeStore?.effectiveIsOpen);
   const statusPillBg = activeStore?.deletionRequest
-    ? '#FEE2E2'
+    ? '#26141A'
     : activeStore?.isTemporarilyPaused
-      ? '#FEF3C7'
+      ? '#241D0F'
       : activeStore?.closedBySchedule
-        ? '#E0E7FF'
+        ? '#171C36'
         : effectiveIsOpen
-          ? '#DCFCE7'
+          ? '#0E2421'
           : '#F1F5F9';
   const statusPillFg = activeStore?.deletionRequest
     ? '#B91C1C'
