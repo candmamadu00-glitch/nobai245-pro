@@ -1324,7 +1324,7 @@ const handleFullCancelAndReset = useCallback(() => {
         await Mapbox.offlineManager.createPack(
           {
             name: 'bissau_city_map',
-            styleURL: 'mapbox://styles/mapbox/streets-v12',
+            styleURL: 'mapbox://styles/mapbox/dark-v11',
             minZoom: 11,
             maxZoom: 13,
             bounds: [
@@ -3598,7 +3598,21 @@ const handleOpenChat = () => {
             <TouchableOpacity
               style={[
                 styles.voiceToggleHeaderBtn,
-                { backgroundColor: isVoiceAssistEnabled ? '#EAB308' : '#162238' }
+                isVoiceAssistEnabled
+                  ? {
+                      backgroundColor: '#FACC15',
+                      borderColor: '#CA8A04',
+                      borderTopColor: 'rgba(254, 249, 195, 0.95)',
+                      borderBottomWidth: 2,
+                      borderBottomColor: '#CA8A04',
+                      shadowColor: '#EAB308',
+                      shadowOpacity: 0.52,
+                    }
+                  : {
+                      backgroundColor: '#162238',
+                      borderColor: 'rgba(148, 163, 184, 0.26)',
+                      borderTopColor: 'rgba(248, 250, 252, 0.22)',
+                    },
               ]}
               onPress={toggleVoiceAssist}
               activeOpacity={0.8}
@@ -3637,20 +3651,21 @@ const handleOpenChat = () => {
             left: 16,
             right: 16,
             zIndex: 45,
-            backgroundColor: 'rgba(15, 23, 42, 0.94)',
-            borderColor: 'rgba(234, 179, 8, 0.55)',
-            borderWidth: 1,
-            borderRadius: 14,
+            backgroundColor: 'rgba(8, 15, 29, 0.96)',
+            borderColor: 'rgba(250, 204, 21, 0.52)',
+            borderTopColor: 'rgba(254, 249, 195, 0.65)',
+            borderWidth: 1.2,
+            borderRadius: 16,
             paddingHorizontal: 14,
-            paddingVertical: 10,
+            paddingVertical: 11,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.25,
-            shadowRadius: 8,
-            elevation: 6,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.58,
+            shadowRadius: 16,
+            elevation: 12,
           }}
         >
           <Ionicons name="information-circle" size={20} color="#EAB308" />
@@ -3673,7 +3688,7 @@ const handleOpenChat = () => {
       {/* 2. MAPA DE NAVEGAÇÃO MAPBOX */}
       <Mapbox.MapView
         style={StyleSheet.absoluteFill}
-        styleURL={Mapbox.StyleURL.Street}
+        styleURL={'mapbox://styles/mapbox/dark-v11'}
         scaleBarEnabled={false}
         logoEnabled={false}
         attributionEnabled={false}
@@ -4085,17 +4100,18 @@ const handleOpenChat = () => {
 
                 {/* CARTÃO CONECTADO DE ORIGEM E DESTINO */}
                 <View style={{
-                  backgroundColor: '#0F172A',
-                  borderRadius: 18,
-                  padding: 12,
-                  borderWidth: 1,
+                  backgroundColor: '#0D1526',
+                  borderRadius: 20,
+                  padding: 13,
+                  borderWidth: 1.2,
                   borderColor: 'rgba(148, 163, 184, 0.22)',
-                  marginBottom: 10,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.28,
-                  shadowRadius: 8,
-                  elevation: 5,
+                  borderTopColor: 'rgba(248, 250, 252, 0.18)',
+                  marginBottom: 12,
+                  shadowColor: '#000000',
+                  shadowOffset: { width: 0, height: 8 },
+                  shadowOpacity: 0.55,
+                  shadowRadius: 16,
+                  elevation: 8,
                 }}>
                   {/* EMBARQUE */}
                   <View style={{ marginBottom: 10 }}>
@@ -4112,11 +4128,18 @@ const handleOpenChat = () => {
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                          paddingHorizontal: 8,
-                          paddingVertical: 3,
-                          borderRadius: 10,
+                          backgroundColor: 'rgba(250, 204, 21, 0.14)',
+                          borderWidth: 1,
+                          borderColor: 'rgba(250, 204, 21, 0.36)',
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 999,
                           gap: 4,
+                          shadowColor: '#EAB308',
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowOpacity: 0.25,
+                          shadowRadius: 5,
+                          elevation: 3,
                         }}
                         activeOpacity={0.75}
                       >
@@ -4126,7 +4149,7 @@ const handleOpenChat = () => {
                     </View>
 
                     <TouchableOpacity
-                      style={[styles.mainSearchInput, { backgroundColor: '#162238', borderColor: 'rgba(234, 179, 8, 0.42)' }]}
+                      style={[styles.mainSearchInput, { backgroundColor: '#131E33', borderWidth: 1.2, borderColor: 'rgba(250, 204, 21, 0.48)', borderTopColor: 'rgba(254, 249, 195, 0.42)', shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 4 }]}
                       activeOpacity={0.8}
                       onPress={() => openSearchModal('pickup')}
                     >
@@ -4147,7 +4170,7 @@ const handleOpenChat = () => {
                       <Ionicons name="compass-outline" size={15} color="#EAB308" style={{ marginRight: 8 }} />
                       <TextInput
                         style={styles.referenceTextInput}
-                        placeholder={t('ref_pickup_ph', 'Ref. Partida (opcional: ex: Perto da Farmácia Central)')}
+                        placeholder={t('ref_pickup_ph', 'Ponto de ref. (ex: Farmácia)')}
                         placeholderTextColor="#64748B"
                         value={pickupReferencePoint}
                         onChangeText={(val) => setPickupReferencePoint(val)}
@@ -4250,13 +4273,21 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 18,
-                        paddingVertical: 10,
+                        paddingVertical: 11,
                         paddingHorizontal: 6,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: serviceType === 'viagem' && vehicleType === 'particular' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: serviceType === 'viagem' && vehicleType === 'particular' ? 'rgba(250, 204, 21, 0.72)' : 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: serviceType === 'viagem' && vehicleType === 'particular' ? 'rgba(254, 249, 195, 0.88)' : 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: serviceType === 'viagem' && vehicleType === 'particular' ? '#CA8A04' : 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: serviceType === 'viagem' && vehicleType === 'particular' ? '#EAB308' : '#000000',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: serviceType === 'viagem' && vehicleType === 'particular' ? 0.35 : 0.48,
+                        shadowRadius: 10,
+                        elevation: 6,
                       }}
                     >
                       <Illustration3D type="car" size={44} />
@@ -4272,13 +4303,21 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 18,
-                        paddingVertical: 10,
+                        paddingVertical: 11,
                         paddingHorizontal: 6,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: vehicleType === 'moto' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: vehicleType === 'moto' ? 'rgba(250, 204, 21, 0.72)' : 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: vehicleType === 'moto' ? 'rgba(254, 249, 195, 0.88)' : 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: vehicleType === 'moto' ? '#CA8A04' : 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: vehicleType === 'moto' ? '#EAB308' : '#000000',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: vehicleType === 'moto' ? 0.35 : 0.48,
+                        shadowRadius: 10,
+                        elevation: 6,
                       }}
                     >
                       <Illustration3D type="moto" size={44} />
@@ -4293,17 +4332,25 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 18,
-                        paddingVertical: 10,
+                        paddingVertical: 11,
                         paddingHorizontal: 6,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: serviceType === 'entrega' ? 'rgba(234, 179, 8, 0.55)' : 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: serviceType === 'entrega' ? 'rgba(250, 204, 21, 0.72)' : 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: serviceType === 'entrega' ? 'rgba(254, 249, 195, 0.88)' : 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: serviceType === 'entrega' ? '#CA8A04' : 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: serviceType === 'entrega' ? '#EAB308' : '#000000',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: serviceType === 'entrega' ? 0.35 : 0.48,
+                        shadowRadius: 10,
+                        elevation: 6,
                         position: 'relative',
                       }}
                     >
-                      <View style={{ position: 'absolute', top: -7, backgroundColor: '#059669', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
+                      <View style={{ position: 'absolute', top: -8, backgroundColor: '#059669', borderWidth: 1, borderColor: 'rgba(167, 243, 208, 0.55)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, zIndex: 2, shadowColor: '#00E0A4', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.45, shadowRadius: 6, elevation: 5 }}>
                         <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '900' }}>Novo</Text>
                       </View>
                       <Illustration3D type="parcel" size={44} />
@@ -4315,17 +4362,25 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('MarketplaceHub')}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#151E30',
                         borderRadius: 18,
-                        paddingVertical: 10,
+                        paddingVertical: 11,
                         paddingHorizontal: 6,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: 'rgba(250, 204, 21, 0.45)',
+                        borderWidth: 1.3,
+                        borderColor: 'rgba(250, 204, 21, 0.62)',
+                        borderTopColor: 'rgba(254, 249, 195, 0.88)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: '#CA8A04',
+                        shadowColor: '#EAB308',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: 0.36,
+                        shadowRadius: 10,
+                        elevation: 7,
                         position: 'relative',
                       }}
                     >
-                      <View style={{ position: 'absolute', top: -7, backgroundColor: '#EA580C', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, zIndex: 2 }}>
+                      <View style={{ position: 'absolute', top: -8, backgroundColor: '#EA580C', borderWidth: 1, borderColor: 'rgba(254, 215, 170, 0.55)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, zIndex: 2, shadowColor: '#EA580C', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.48, shadowRadius: 6, elevation: 5 }}>
                         <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>LOJAS • FOOD</Text>
                       </View>
                       <Illustration3D type="food" size={44} />
@@ -4343,13 +4398,21 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 16,
-                        paddingVertical: 9,
+                        paddingVertical: 10,
                         paddingHorizontal: 4,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: vehicleType === 'moto-carro' ? 'rgba(250, 204, 21, 0.72)' : 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: vehicleType === 'moto-carro' ? 'rgba(254, 249, 195, 0.88)' : 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: vehicleType === 'moto-carro' ? '#CA8A04' : 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: vehicleType === 'moto-carro' ? '#EAB308' : '#000000',
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: vehicleType === 'moto-carro' ? 0.35 : 0.45,
+                        shadowRadius: 8,
+                        elevation: 6,
                       }}
                     >
                       <Illustration3D type="motocarro" size={38} />
@@ -4372,13 +4435,21 @@ const handleOpenChat = () => {
                       }}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 16,
-                        paddingVertical: 9,
+                        paddingVertical: 10,
                         paddingHorizontal: 4,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: '#000000',
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: 0.45,
+                        shadowRadius: 8,
+                        elevation: 6,
                       }}
                     >
                       <Illustration3D type="calendar" size={38} />
@@ -4390,13 +4461,21 @@ const handleOpenChat = () => {
                       onPress={() => setIsGuestModalVisible(true)}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#111A2E',
                         borderRadius: 16,
-                        paddingVertical: 9,
+                        paddingVertical: 10,
                         paddingHorizontal: 4,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.08)',
+                        borderWidth: 1.2,
+                        borderColor: 'rgba(148, 163, 184, 0.20)',
+                        borderTopColor: 'rgba(248, 250, 252, 0.22)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: 'rgba(2, 6, 23, 0.75)',
+                        shadowColor: '#000000',
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: 0.45,
+                        shadowRadius: 8,
+                        elevation: 6,
                       }}
                     >
                       <Illustration3D type="guest" size={38} />
@@ -4408,13 +4487,21 @@ const handleOpenChat = () => {
                       onPress={() => navigation.navigate('SafetyCenter')}
                       style={{
                         flex: 1,
-                        backgroundColor: '#162238',
+                        backgroundColor: '#0D1F22',
                         borderRadius: 16,
-                        paddingVertical: 9,
+                        paddingVertical: 10,
                         paddingHorizontal: 4,
                         alignItems: 'center',
-                        borderWidth: 1,
-                        borderColor: 'rgba(16, 185, 129, 0.28)',
+                        borderWidth: 1.3,
+                        borderColor: 'rgba(52, 211, 153, 0.52)',
+                        borderTopColor: 'rgba(167, 243, 208, 0.68)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: '#047857',
+                        shadowColor: '#00E0A4',
+                        shadowOffset: { width: 0, height: 5 },
+                        shadowOpacity: 0.32,
+                        shadowRadius: 10,
+                        elevation: 7,
                       }}
                     >
                       <Illustration3D type="shield" size={38} />
@@ -4430,13 +4517,19 @@ const handleOpenChat = () => {
                       flexDirection: 'row',
                       alignItems: 'center',
                       alignSelf: 'flex-start',
-                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                      borderWidth: 1,
-                      borderColor: 'rgba(59, 130, 246, 0.3)',
-                      borderRadius: 12,
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      marginBottom: 10,
+                      backgroundColor: '#111A2E',
+                      borderWidth: 1.2,
+                      borderColor: 'rgba(52, 211, 153, 0.38)',
+                      borderTopColor: 'rgba(167, 243, 208, 0.45)',
+                      borderRadius: 999,
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                      marginBottom: 12,
+                      shadowColor: '#000000',
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.42,
+                      shadowRadius: 8,
+                      elevation: 5,
                     }}
                     onPress={() => {
                       setShowExtraStop(true);
@@ -4444,8 +4537,8 @@ const handleOpenChat = () => {
                     }}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="add-circle" size={16} color="#60A5FA" style={{ marginRight: 6 }} />
-                    <Text style={{ color: '#93C5FD', fontWeight: '700', fontSize: 12 }}>{t('add_intermediate_stop', 'Adicionar Parada Intermediária')}</Text>
+                    <Ionicons name="add-circle" size={16} color="#34D399" style={{ marginRight: 6 }} />
+                    <Text style={{ color: '#A7F3D0', fontWeight: '800', fontSize: 12 }}>{t('add_intermediate_stop', 'Adicionar Parada Intermediária')}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -4461,14 +4554,18 @@ const handleOpenChat = () => {
                     style={[
                       styles.requestButton,
                       {
-                        backgroundColor: '#EAB308',
+                        backgroundColor: '#FACC15',
                         flexDirection: 'row',
                         gap: 8,
+                        borderTopWidth: 1.4,
+                        borderTopColor: 'rgba(254, 249, 195, 0.95)',
+                        borderBottomWidth: 3.5,
+                        borderBottomColor: '#CA8A04',
                         shadowColor: '#EAB308',
-                        shadowOffset: { width: 0, height: 4 },
-                        shadowOpacity: 0.35,
-                        shadowRadius: 8,
-                        elevation: 6,
+                        shadowOffset: { width: 0, height: 9 },
+                        shadowOpacity: 0.62,
+                        shadowRadius: 18,
+                        elevation: 12,
                       }
                     ]}
                     activeOpacity={0.85}
@@ -5409,7 +5506,7 @@ const handleOpenChat = () => {
                 {/* BOTÕES DE AÇÃO RÁPIDA */}
                 <View style={styles.actionRowGrid}>
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(248, 113, 113, 0.45)', backgroundColor: '#26141A', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(248, 113, 113, 0.52)', borderTopColor: 'rgba(252, 165, 165, 0.48)', borderBottomWidth: 2, borderBottomColor: 'rgba(127, 29, 29, 0.9)', backgroundColor: '#26141A', shadowColor: '#EF4444', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.36, shadowRadius: 10, elevation: 6 }]}
                     onPress={handleSosPress}
                     activeOpacity={0.8}
                   >
@@ -5418,7 +5515,7 @@ const handleOpenChat = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(234, 179, 8, 0.42)', backgroundColor: '#162238', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(250, 204, 21, 0.48)', borderTopColor: 'rgba(254, 249, 195, 0.46)', borderBottomWidth: 2, borderBottomColor: '#A16207', backgroundColor: '#162238', shadowColor: '#EAB308', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.34, shadowRadius: 10, elevation: 6 }]}
                     onPress={handleCallDriver}
                     activeOpacity={0.8}
                   >
@@ -5427,12 +5524,12 @@ const handleOpenChat = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(96, 165, 250, 0.42)', backgroundColor: '#162238', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 6, elevation: 4 }]}
+                    style={[styles.actionBtnSecondary, { borderColor: 'rgba(52, 211, 153, 0.48)', borderTopColor: 'rgba(167, 243, 208, 0.48)', borderBottomWidth: 2, borderBottomColor: '#047857', backgroundColor: '#0E2421', shadowColor: '#00E0A4', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.32, shadowRadius: 10, elevation: 6 }]}
                     onPress={handleShareTrip}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="share-social" size={18} color="#60A5FA" />
-                    <Text style={[styles.actionBtnText, { color: '#60A5FA', fontWeight: '800' }]}>{t('share_btn', 'Partilhar')}</Text>
+                    <Ionicons name="share-social" size={18} color="#34D399" />
+                    <Text style={[styles.actionBtnText, { color: '#34D399', fontWeight: '800' }]}>{t('share_btn', 'Partilhar')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -5440,13 +5537,15 @@ const handleOpenChat = () => {
                       styles.actionBtnPrimary,
                       {
                         backgroundColor: '#00A87E',
-                        borderTopWidth: 1,
-                        borderTopColor: 'rgba(110, 231, 183, 0.45)',
-                        shadowColor: '#00A87E',
-                        shadowOffset: { width: 0, height: 5 },
-                        shadowOpacity: 0.36,
-                        shadowRadius: 10,
-                        elevation: 7,
+                        borderTopWidth: 1.3,
+                        borderTopColor: 'rgba(167, 243, 208, 0.85)',
+                        borderBottomWidth: 2.5,
+                        borderBottomColor: '#047857',
+                        shadowColor: '#10B981',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.52,
+                        shadowRadius: 12,
+                        elevation: 8,
                       }
                     ]}
                     onPress={() => {
@@ -7145,14 +7244,15 @@ const styles = StyleSheet.create({
   headerBlurWrapper: {
     borderRadius: 24,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: '#0B1220',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.34,
-    shadowRadius: 12,
-    elevation: 10,
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    borderTopColor: 'rgba(52, 211, 153, 0.35)',
+    backgroundColor: 'rgba(8, 15, 29, 0.96)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.62,
+    shadowRadius: 20,
+    elevation: 14,
   },
   headerContent: {
     flexDirection: 'row',
@@ -7168,32 +7268,55 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   avatarPlaceholder: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#EAB308',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  greetingText: {
-    color: '#F8FAFC',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  voiceToggleHeaderBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
+    backgroundColor: '#FACC15',
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 2,
+    borderBottomColor: '#CA8A04',
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  greetingText: {
+    color: '#F8FAFC',
+    fontSize: 14.5,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  voiceToggleHeaderBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.48,
+    shadowRadius: 8,
+    elevation: 6,
   },
   langHeaderBtn: {
     backgroundColor: '#162238',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.28)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 7,
+    elevation: 5,
   },
   langHeaderBtnText: {
     color: '#EAB308',
@@ -7207,8 +7330,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#162238',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.28)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.48,
+    shadowRadius: 8,
+    elevation: 6,
   },
   radarWaveCircle: {
     position: 'absolute',
@@ -7343,26 +7472,36 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: 'rgba(11, 18, 32, 0.94)',
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    elevation: 6,
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.55,
+    shadowRadius: 12,
+    elevation: 8,
     gap: 8,
   },
   favoriteIconBg: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#EAB308',
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FACC15',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#CA8A04',
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#EAB308',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.45,
+    shadowRadius: 5,
+    elevation: 4,
   },
   favoriteText: {
     color: '#F8FAFC',
@@ -7418,16 +7557,17 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   bottomSheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: '#080F1D',
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 18,
-    borderTopWidth: 1.5,
-    borderColor: 'rgba(148, 163, 184, 0.24)',
+    borderTopWidth: 1.4,
+    borderColor: 'rgba(148, 163, 184, 0.20)',
+    borderTopColor: 'rgba(52, 211, 153, 0.34)',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -12 },
-    shadowOpacity: 0.6,
-    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -14 },
+    shadowOpacity: 0.72,
+    shadowRadius: 28,
     elevation: 28,
   },
   dragHandlerArea: {
@@ -7450,17 +7590,18 @@ const styles = StyleSheet.create({
   mainSearchInput: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#162238',
+    backgroundColor: '#131E33',
     paddingHorizontal: 16,
     paddingVertical: 15,
     borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: 'rgba(234, 179, 8, 0.42)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(250, 204, 21, 0.46)',
+    borderTopColor: 'rgba(248, 250, 252, 0.22)',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 7,
+    shadowOpacity: 0.52,
+    shadowRadius: 14,
+    elevation: 8,
   },
   mainSearchText: {
     color: '#F8FAFC',
@@ -7471,32 +7612,44 @@ const styles = StyleSheet.create({
   referenceInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.24)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
+    backgroundColor: '#0C1628',
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 40,
     marginTop: 6,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 5,
+    elevation: 2,
   },
   referenceTextInput: {
     flex: 1,
-    color: '#CBD5E1',
-    fontSize: 12,
-    paddingVertical: 6,
+    color: '#E2E8F0',
+    fontSize: 12.5,
+    fontWeight: '500',
+    minHeight: 24,
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   requestButton: {
-    backgroundColor: '#EAB308',
+    backgroundColor: '#FACC15',
     borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 16,
-    borderBottomWidth: 3,
+    borderTopWidth: 1.4,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 3.5,
     borderBottomColor: '#CA8A04',
     shadowColor: '#EAB308',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.38,
-    shadowRadius: 12,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 9 },
+    shadowOpacity: 0.6,
+    shadowRadius: 18,
+    elevation: 12,
   },
   requestButtonText: {
     color: '#0F172A',
@@ -7586,13 +7739,19 @@ const styles = StyleSheet.create({
   },
   pinDigitBox: {
     flex: 1,
-    height: 44,
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
+    height: 50,
+    backgroundColor: '#0C1628',
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#00A87E',
+    borderWidth: 1.4,
+    borderColor: '#34D399',
+    borderTopColor: 'rgba(167, 243, 208, 0.65)',
+    shadowColor: '#00E0A4',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 5,
   },
   pinDigitText: {
     color: '#F8FAFC',
@@ -7716,16 +7875,17 @@ const styles = StyleSheet.create({
   driverCardCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#162238',
+    backgroundColor: '#111A2E',
     padding: 15,
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: 'rgba(234, 179, 8, 0.32)',
+    borderWidth: 1.3,
+    borderColor: 'rgba(250, 204, 21, 0.38)',
+    borderTopColor: 'rgba(254, 249, 195, 0.42)',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
-    elevation: 7,
+    shadowOffset: { width: 0, height: 9 },
+    shadowOpacity: 0.56,
+    shadowRadius: 18,
+    elevation: 10,
   },
   driverAvatarCompact: {
     width: 46,
@@ -7743,14 +7903,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   plateBadgeCompact: {
-    backgroundColor: '#0B1220',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: '#080F1D',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
     alignSelf: 'flex-start',
     marginTop: 4,
     borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.35)',
+    borderColor: 'rgba(250, 204, 21, 0.52)',
+    borderTopColor: 'rgba(254, 249, 195, 0.42)',
   },
   plateTextCompact: {
     color: '#EAB308',
@@ -7768,13 +7929,16 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: 'rgba(148, 163, 184, 0.24)',
-    shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 4,
+    borderTopColor: 'rgba(248, 250, 252, 0.26)',
+    borderBottomWidth: 2,
+    borderBottomColor: 'rgba(2, 6, 23, 0.72)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.48,
+    shadowRadius: 9,
+    elevation: 6,
   },
   actionBtnText: {
     fontSize: 11,
@@ -7783,20 +7947,22 @@ const styles = StyleSheet.create({
   },
   actionBtnPrimary: {
     flex: 1.2,
-    backgroundColor: '#EAB308',
+    backgroundColor: '#FACC15',
     paddingVertical: 13,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 6,
-    borderBottomWidth: 2.5,
+    borderTopWidth: 1.3,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 3,
     borderBottomColor: '#CA8A04',
     shadowColor: '#EAB308',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.52,
+    shadowRadius: 12,
+    elevation: 9,
   },
   actionBtnPrimaryText: {
     color: '#0F172A',
@@ -8041,14 +8207,20 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: '#162238',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.24)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.48,
+    shadowRadius: 8,
+    elevation: 6,
   },
   searchHeaderCenter: {
     alignItems: 'center',

@@ -300,6 +300,7 @@ export function MarketplaceHub() {
   const [loadingStoreDetail, setLoadingStoreDetail] = useState(false);
   const [storeCategoryFilter, setStoreCategoryFilter] = useState<string>('ALL');
   const [storeProductSearch, setStoreProductSearch] = useState('');
+  const [brokenBannerIds, setBrokenBannerIds] = useState<Record<string, boolean>>({});
 
   // Produto em configuração antes de adicionar ao carrinho
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
@@ -826,6 +827,65 @@ export function MarketplaceHub() {
     return prods;
   }, [activeStore, storeCategoryFilter, storeProductSearch]);
 
+  const storeCategoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!Array.isArray(activeStore?.products)) return counts;
+    const catNameById = new Map<string, string>();
+    if (Array.isArray(activeStore?.categories)) {
+      activeStore.categories.forEach((c: any) => {
+        if (c?.id && c?.name) catNameById.set(String(c.id), String(c.name));
+      });
+    }
+    activeStore.products.forEach((p: any) => {
+      const opts = parseProductOptions(p.optionsJson);
+      const linked = p?.categoryId ? catNameById.get(String(p.categoryId)) : undefined;
+      const label = (linked || (opts.category ? String(opts.category) : '')).trim();
+      if (label) counts[label] = (counts[label] || 0) + 1;
+    });
+    return counts;
+  }, [activeStore]);
+
+  const groupedProducts = useMemo(() => {
+    const catNameById = new Map<string, string>();
+    if (Array.isArray(activeStore?.categories)) {
+      activeStore.categories.forEach((c: any) => {
+        if (c?.id && c?.name) catNameById.set(String(c.id), String(c.name));
+      });
+    }
+    const groups = new Map<string, any[]>();
+    const uncategorized: any[] = [];
+    filteredProducts.forEach((p: any) => {
+      const opts = parseProductOptions(p.optionsJson);
+      const linked = p?.categoryId ? catNameById.get(String(p.categoryId)) : undefined;
+      const label = (linked || (opts.category ? String(opts.category) : '')).trim();
+      if (!label) {
+        uncategorized.push(p);
+      } else {
+        const current = groups.get(label) || [];
+        current.push(p);
+        groups.set(label, current);
+      }
+    });
+    const sortByAvail = (list: any[]) =>
+      [...list].sort((a, b) => Number(a?.isAvailable === false) - Number(b?.isAvailable === false));
+    const sections: Array<{ title: string; items: any[] }> = [];
+    groups.forEach((items, title) => {
+      if (items.length > 0) sections.push({ title, items: sortByAvail(items) });
+    });
+    if (uncategorized.length > 0) {
+      const vKey = String(activeStore?.vertical || '').toLowerCase();
+      const isFood = vKey.includes('restaur') || vKey.includes('food');
+      const fallbackTitle =
+        sections.length > 0
+          ? 'Outros Itens'
+          : isFood
+          ? 'Cardápio Principal'
+          : 'Catálogo de Produtos';
+      sections.push({ title: fallbackTitle, items: sortByAvail(uncategorized) });
+    }
+    return sections;
+  }, [activeStore, filteredProducts]);
+
   const openProductConfigurator = (product: any, targetStore?: any) => {
     if (targetStore && (!activeStore || activeStore.id !== targetStore.id)) {
       setActiveStore(targetStore);
@@ -1293,10 +1353,10 @@ export function MarketplaceHub() {
             <View style={styles.roleBadgeRow}>
               <View style={styles.customerModeBadge}>
                 <Ionicons name="bag-handle" size={11} color="#34D399" />
-                <Text style={styles.customerModeBadgeText}>ÁREA DO CLIENTE • COMPRAS</Text>
+                <Text style={styles.customerModeBadgeText} numberOfLines={1}>ÁREA DO CLIENTE</Text>
               </View>
             </View>
-            <Text style={styles.bbHeaderTitle} numberOfLines={1}>
+            <Text style={styles.bbHeaderTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
               {activeStore ? activeStore.name : 'Nô Bai Food & Shop'}
             </Text>
             <TouchableOpacity
@@ -1317,7 +1377,7 @@ export function MarketplaceHub() {
           >
             <Ionicons name="storefront" size={15} color="#0B1220" />
             <Text style={styles.bbMerchantPillText}>
-              {myOwnedStores.length > 0 ? 'Painel Vendedor' : 'Vender no App'}
+              {myOwnedStores.length > 0 ? 'Minha Loja' : 'Vender'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1547,11 +1607,14 @@ export function MarketplaceHub() {
 
           {/* CARTÃO VIDRO CLARO DO ESTABELECIMENTO */}
           <View style={styles.glassCard}>
-            {(activeStore.bannerUrl || activeStore.coverUrl) ? (
+            {(activeStore.bannerUrl || activeStore.coverUrl) && !brokenBannerIds[String(activeStore.id)] ? (
               <Image
                 source={{ uri: activeStore.bannerUrl || activeStore.coverUrl }}
-                style={{ width: '100%', height: 156, borderRadius: 14, marginBottom: 14 }}
+                style={{ width: '100%', height: 156, borderRadius: 16, marginBottom: 14, backgroundColor: '#0C1628' }}
                 resizeMode="cover"
+                onError={() =>
+                  setBrokenBannerIds((prev) => ({ ...prev, [String(activeStore.id)]: true }))
+                }
               />
             ) : (
               <View
@@ -1704,7 +1767,12 @@ export function MarketplaceHub() {
 
           {/* CATEGORIAS INTERNAS DA LOJA */}
           {storeCategories.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 16 }}
+              contentContainerStyle={{ paddingRight: 16, paddingBottom: 2 }}
+            >
               <TouchableOpacity
                 style={[styles.chipBtn, storeCategoryFilter === 'ALL' && styles.chipBtnActive]}
                 onPress={() => setStoreCategoryFilter('ALL')}
@@ -1720,7 +1788,7 @@ export function MarketplaceHub() {
                   onPress={() => setStoreCategoryFilter(cat)}
                 >
                   <Text style={[styles.chipText, storeCategoryFilter === cat && styles.chipTextActive]}>
-                    {cat}
+                    {cat} ({storeCategoryCounts[cat] || 0})
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -1738,128 +1806,285 @@ export function MarketplaceHub() {
               </Text>
             </View>
           ) : (
-            <View style={styles.productsGrid}>
-              {filteredProducts.map((prod: any) => {
-                const opts = parseProductOptions(prod.optionsJson);
-                const hasPromo = prod.promoPriceXof && Number(prod.promoPriceXof) < Number(prod.priceXof);
-                const favProd = isProductFavorite(prod.id);
-                return (
-                  <TouchableOpacity
-                    key={prod.id}
-                    style={[styles.productCard, prod.isAvailable === false && { opacity: 0.55 }]}
-                    disabled={prod.isAvailable === false}
-                    onPress={() => openProductConfigurator(prod)}
+            <View style={{ gap: 20 }}>
+              {groupedProducts.map((section) => (
+                <View key={section.title}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginBottom: 12,
+                      paddingHorizontal: 2,
+                    }}
                   >
-                    <View style={{ position: 'relative' }}>
-                      {prod.imageUrl ? (
-                        <Image source={{ uri: prod.imageUrl }} style={styles.productImg} />
-                      ) : (
-                        <View style={styles.productImgPlaceholder}>
-                          <Illustration3D
-                            type={
-                              DEPARTMENTS.find((d) => d.id === activeStore.vertical)?.icon3d || 'store'
-                            }
-                            size={34}
-                          />
-                        </View>
-                      )}
-                      {(() => {
-                        const pOpts = parseProductOptions(prod.optionsJson);
-                        const gCount = Array.isArray(pOpts.galleryImages)
-                          ? pOpts.galleryImages.filter(Boolean).length
-                          : prod.imageUrl
-                          ? 1
-                          : 0;
-                        return gCount > 1 ? (
-                          <View style={styles.multiPhotoCardBadge}>
-                            <Ionicons name="images-outline" size={10} color="#FFFFFF" />
-                            <Text style={styles.multiPhotoCardBadgeText}>{gCount}</Text>
-                          </View>
-                        ) : (
-                          <View style={styles.photoZoomHint}>
-                            <Ionicons name="expand-outline" size={11} color="#FFFFFF" />
-                          </View>
-                        );
-                      })()}
+                    <View
+                      style={{
+                        width: 4,
+                        height: 18,
+                        borderRadius: 2,
+                        backgroundColor: '#34D399',
+                        shadowColor: '#00E0A4',
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: 0.65,
+                        shadowRadius: 6,
+                        elevation: 3,
+                      }}
+                    />
+                    <Text
+                      style={{
+                        color: '#F8FAFC',
+                        fontSize: 16,
+                        fontWeight: '900',
+                        letterSpacing: -0.3,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {section.title}
+                    </Text>
+                    <View
+                      style={{
+                        backgroundColor: '#111A2E',
+                        borderWidth: 1,
+                        borderColor: 'rgba(52, 211, 153, 0.34)',
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Text style={{ color: '#34D399', fontSize: 10.5, fontWeight: '800' }}>
+                        {section.items.length} {section.items.length === 1 ? 'item' : 'itens'}
+                      </Text>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <Text style={styles.productTitle}>{prod.name}</Text>
-                          {opts.requiresPrescription && (
-                            <View style={styles.rxBadge}>
-                              <Text style={styles.rxBadgeText}>RX Receita</Text>
-                            </View>
-                          )}
-                          {opts.warrantyMonths ? (
-                            <View style={styles.warrantyBadge}>
-                              <Text style={styles.warrantyBadgeText}>
-                                Garantia {opts.warrantyMonths}m
-                              </Text>
-                            </View>
-                          ) : null}
-                          {prod.isAvailable === false && (
-                            <View style={[styles.rxBadge, { backgroundColor: '#26141A' }]}>
-                              <Text style={[styles.rxBadgeText, { color: '#F87171' }]}>Esgotado</Text>
-                            </View>
-                          )}
-                        </View>
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 1,
+                        backgroundColor: 'rgba(148, 163, 184, 0.16)',
+                        marginLeft: 4,
+                      }}
+                    />
+                  </View>
 
+                  <View style={styles.productsGrid}>
+                    {section.items.map((prod: any) => {
+                      const opts = parseProductOptions(prod.optionsJson);
+                      const basePrice = Number(prod.priceXof || 0);
+                      const promoPrice = Number(prod.promoPriceXof || 0);
+                      const hasPromo = Boolean(prod.promoPriceXof && promoPrice < basePrice && basePrice > 0);
+                      const discountPct = hasPromo
+                        ? Math.round(((basePrice - promoPrice) / basePrice) * 100)
+                        : 0;
+                      const favProd = isProductFavorite(prod.id);
+                      const isSoldOut = prod.isAvailable === false;
+                      const gCount = Array.isArray(opts.galleryImages)
+                        ? opts.galleryImages.filter(Boolean).length
+                        : prod.imageUrl
+                        ? 1
+                        : 0;
+
+                      return (
                         <TouchableOpacity
-                          onPress={() => toggleFavoriteProduct(prod, activeStore)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          key={prod.id}
+                          activeOpacity={0.86}
+                          style={[
+                            styles.productCard,
+                            isSoldOut && { opacity: 0.52 },
+                          ]}
+                          disabled={isSoldOut}
+                          onPress={() => openProductConfigurator(prod)}
                         >
-                          <Ionicons
-                            name={favProd ? 'heart' : 'heart-outline'}
-                            size={20}
-                            color={favProd ? '#FB7185' : '#94A3B8'}
-                          />
-                        </TouchableOpacity>
-                      </View>
+                          <View style={{ position: 'relative', alignSelf: 'flex-start' }}>
+                            {prod.imageUrl ? (
+                              <Image
+                                source={{ uri: prod.imageUrl }}
+                                style={styles.productImg}
+                                resizeMode="cover"
+                              />
+                            ) : (
+                              <View style={styles.productImgPlaceholder}>
+                                <Illustration3D
+                                  type={
+                                    DEPARTMENTS.find((d) => d.id === activeStore.vertical)?.icon3d || 'store'
+                                  }
+                                  size={38}
+                                />
+                              </View>
+                            )}
+                            {hasPromo && discountPct >= 5 && (
+                              <View
+                                style={{
+                                  position: 'absolute',
+                                  top: 5,
+                                  left: 5,
+                                  backgroundColor: '#EA580C',
+                                  borderWidth: 1,
+                                  borderColor: 'rgba(254, 215, 170, 0.65)',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 7,
+                                  shadowColor: '#EA580C',
+                                  shadowOffset: { width: 0, height: 2 },
+                                  shadowOpacity: 0.5,
+                                  shadowRadius: 5,
+                                  elevation: 4,
+                                }}
+                              >
+                                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>
+                                  -{discountPct}%
+                                </Text>
+                              </View>
+                            )}
+                            {gCount > 1 ? (
+                              <View style={styles.multiPhotoCardBadge}>
+                                <Ionicons name="images-outline" size={10} color="#FFFFFF" />
+                                <Text style={styles.multiPhotoCardBadgeText}>{gCount}</Text>
+                              </View>
+                            ) : (
+                              <View style={styles.photoZoomHint}>
+                                <Ionicons name="expand-outline" size={11} color="#FFFFFF" />
+                              </View>
+                            )}
+                          </View>
 
-                      {!!prod.description && (
-                        <Text style={styles.productDesc} numberOfLines={2}>
-                          {prod.description}
-                        </Text>
-                      )}
-                      {Array.isArray(opts.sizes) && opts.sizes.length > 0 && (
-                        <Text style={styles.variantHint}>
-                          Tamanhos: {opts.sizes.join(', ')}
-                        </Text>
-                      )}
-                      <View style={styles.productPriceRow}>
-                        <View>
-                          {hasPromo && (
-                            <Text style={styles.oldPrice}>
-                              {Number(prod.priceXof).toLocaleString()} XOF
-                            </Text>
-                          )}
-                          <Text style={styles.productPrice}>
-                            {Number(hasPromo ? prod.promoPriceXof : prod.priceXof).toLocaleString()} XOF
-                          </Text>
-                        </View>
-                        {isOwnStore ? (
-                          <TouchableOpacity
-                            style={[styles.addBtn, { backgroundColor: '#241D0F', borderWidth: 1, borderColor: '#EAB308', borderTopColor: 'rgba(250, 204, 21, 0.7)', shadowColor: '#EAB308' }]}
-                            onPress={() => navigation.navigate('MerchantPortal')}
-                          >
-                            <Ionicons name="settings-outline" size={15} color="#FACC15" />
-                            <Text style={[styles.addBtnText, { color: '#FACC15' }]}>Gerenciar</Text>
-                          </TouchableOpacity>
-                        ) : (
-                          <TouchableOpacity
-                            style={styles.addBtn}
-                            onPress={() => quickAddProduct(prod, activeStore)}
-                          >
-                            <Ionicons name="add" size={18} color="#05221B" />
-                            <Text style={styles.addBtnText}>Adicionar</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+                          <View style={{ flex: 1, minHeight: 92 }}>
+                            <View
+                              style={{
+                                flexDirection: 'row',
+                                justifyContent: 'space-between',
+                                alignItems: 'flex-start',
+                                gap: 8,
+                              }}
+                            >
+                              <Text style={[styles.productTitle, { flex: 1 }]} numberOfLines={2}>
+                                {prod.name}
+                              </Text>
+                              <TouchableOpacity
+                                onPress={() => toggleFavoriteProduct(prod, activeStore)}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                style={{
+                                  width: 30,
+                                  height: 30,
+                                  borderRadius: 15,
+                                  backgroundColor: favProd ? 'rgba(251, 113, 133, 0.14)' : 'rgba(15, 23, 42, 0.72)',
+                                  borderWidth: 1,
+                                  borderColor: favProd ? 'rgba(251, 113, 133, 0.42)' : 'rgba(148, 163, 184, 0.18)',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <Ionicons
+                                  name={favProd ? 'heart' : 'heart-outline'}
+                                  size={16}
+                                  color={favProd ? '#FB7185' : '#94A3B8'}
+                                />
+                              </TouchableOpacity>
+                            </View>
+
+                            {(opts.requiresPrescription || opts.warrantyMonths || isSoldOut) && (
+                              <View
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  flexWrap: 'wrap',
+                                  marginTop: 5,
+                                }}
+                              >
+                                {opts.requiresPrescription && (
+                                  <View style={styles.rxBadge}>
+                                    <Text style={styles.rxBadgeText}>RX Receita</Text>
+                                  </View>
+                                )}
+                                {opts.warrantyMonths ? (
+                                  <View style={styles.warrantyBadge}>
+                                    <Text style={styles.warrantyBadgeText}>
+                                      Garantia {opts.warrantyMonths}m
+                                    </Text>
+                                  </View>
+                                ) : null}
+                                {isSoldOut && (
+                                  <View style={[styles.rxBadge, { backgroundColor: '#26141A', borderWidth: 1, borderColor: 'rgba(248, 113, 113, 0.42)' }]}>
+                                    <Text style={[styles.rxBadgeText, { color: '#F87171' }]}>Esgotado</Text>
+                                  </View>
+                                )}
+                              </View>
+                            )}
+
+                            {!!prod.description && (
+                              <Text style={styles.productDesc} numberOfLines={2}>
+                                {prod.description}
+                              </Text>
+                            )}
+
+                            {Array.isArray(opts.sizes) && opts.sizes.length > 0 && (
+                              <View
+                                style={{
+                                  alignSelf: 'flex-start',
+                                  marginTop: 5,
+                                  paddingHorizontal: 7,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  backgroundColor: 'rgba(148, 163, 184, 0.10)',
+                                  borderWidth: 1,
+                                  borderColor: 'rgba(148, 163, 184, 0.18)',
+                                }}
+                              >
+                                <Text style={[styles.variantHint, { marginTop: 0 }]} numberOfLines={1}>
+                                  Opções: {opts.sizes.join(' • ')}
+                                </Text>
+                              </View>
+                            )}
+
+                            <View style={styles.productPriceRow}>
+                              <View style={{ flexShrink: 1 }}>
+                                {hasPromo && (
+                                  <Text style={styles.oldPrice}>
+                                    {basePrice.toLocaleString()} XOF
+                                  </Text>
+                                )}
+                                <Text style={styles.productPrice}>
+                                  {(hasPromo ? promoPrice : basePrice).toLocaleString()} XOF
+                                </Text>
+                              </View>
+                              {isOwnStore ? (
+                                <TouchableOpacity
+                                  style={[
+                                    styles.addBtn,
+                                    {
+                                      backgroundColor: '#241D0F',
+                                      borderWidth: 1.2,
+                                      borderColor: 'rgba(250, 204, 21, 0.65)',
+                                      borderTopColor: 'rgba(254, 249, 195, 0.72)',
+                                      borderBottomWidth: 2,
+                                      borderBottomColor: '#A16207',
+                                      shadowColor: '#EAB308',
+                                      elevation: 5,
+                                    },
+                                  ]}
+                                  onPress={() => navigation.navigate('MerchantPortal')}
+                                >
+                                  <Ionicons name="settings-outline" size={14} color="#FACC15" />
+                                  <Text style={[styles.addBtnText, { color: '#FACC15' }]}>Gerenciar</Text>
+                                </TouchableOpacity>
+                              ) : (
+                                <TouchableOpacity
+                                  style={styles.addBtn}
+                                  activeOpacity={0.85}
+                                  onPress={() => quickAddProduct(prod, activeStore)}
+                                >
+                                  <Ionicons name="add" size={17} color="#05221B" />
+                                  <Text style={styles.addBtnText}>Adicionar</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
             </View>
           )}
         </ScrollView>
@@ -1910,7 +2135,7 @@ export function MarketplaceHub() {
             <Ionicons name="search" size={19} color="#34D399" />
             <TextInput
               style={styles.searchInput}
-              placeholder="Buscar restaurante, prato, remédio, iPhone ou loja..."
+              placeholder="Buscar lojas, pratos ou produtos..."
               placeholderTextColor="#94A3B8"
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -1934,12 +2159,20 @@ export function MarketplaceHub() {
                   <TouchableOpacity
                     key={`${store.id}-${product.id}`}
                     style={{
-                      width: 176,
+                      width: 184,
                       backgroundColor: '#111A2E',
-                      borderRadius: 16,
-                      padding: 10,
-                      borderWidth: 1,
-                      borderColor: '#FED7AA',
+                      borderRadius: 18,
+                      padding: 11,
+                      borderWidth: 1.2,
+                      borderColor: 'rgba(234, 88, 12, 0.45)',
+                      borderTopColor: 'rgba(254, 215, 170, 0.52)',
+                      borderBottomWidth: 2.5,
+                      borderBottomColor: 'rgba(124, 45, 18, 0.85)',
+                      shadowColor: '#000000',
+                      shadowOffset: { width: 0, height: 6 },
+                      shadowOpacity: 0.5,
+                      shadowRadius: 12,
+                      elevation: 7,
                     }}
                     onPress={() => openStore(store)}
                   >
@@ -1973,9 +2206,16 @@ export function MarketplaceHub() {
                           top: 6,
                           left: 6,
                           backgroundColor: '#EA580C',
+                          borderWidth: 1,
+                          borderColor: 'rgba(254, 215, 170, 0.65)',
                           paddingHorizontal: 7,
-                          paddingVertical: 2,
-                          borderRadius: 6,
+                          paddingVertical: 2.5,
+                          borderRadius: 7,
+                          shadowColor: '#EA580C',
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowOpacity: 0.48,
+                          shadowRadius: 5,
+                          elevation: 4,
                         }}
                       >
                         <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' }}>
@@ -2172,7 +2412,8 @@ export function MarketplaceHub() {
                 const fav = isStoreFavorite(st.id);
                 const openMeta = getStoreOpenStatusMeta(st);
                 const isOpenNow = isStoreEffectivelyOpen(st);
-                const hasBanner = Boolean(st.bannerUrl || st.coverUrl);
+                const bannerUri = st.bannerUrl || st.coverUrl;
+                const hasBanner = Boolean(bannerUri && !brokenBannerIds[String(st.id)]);
                 return (
                   <TouchableOpacity
                     key={st.id}
@@ -2181,9 +2422,12 @@ export function MarketplaceHub() {
                   >
                     {hasBanner && (
                       <Image
-                        source={{ uri: st.bannerUrl || st.coverUrl }}
-                        style={{ width: '100%', height: 92, borderRadius: 12, marginBottom: 10 }}
+                        source={{ uri: bannerUri }}
+                        style={{ width: '100%', height: 96, borderRadius: 14, marginBottom: 11, backgroundColor: '#0C1628' }}
                         resizeMode="cover"
+                        onError={() =>
+                          setBrokenBannerIds((prev) => ({ ...prev, [String(st.id)]: true }))
+                        }
                       />
                     )}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2230,7 +2474,7 @@ export function MarketplaceHub() {
                             • Mín. {Number(st.minOrderXof || 0).toLocaleString()} XOF
                           </Text>
                           {st.closedBySchedule && st.nextOpenLabel ? (
-                            <Text style={[styles.storeStat, { color: '#A5B4FC', fontWeight: '700' }]}>
+                            <Text style={[styles.storeStat, { color: '#FCD34D', fontWeight: '700' }]}>
                               • {st.nextOpenLabel}
                             </Text>
                           ) : null}
@@ -3717,19 +3961,26 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   bbBackBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#162238',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.26)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   headerSub: { fontSize: 12.5, color: '#94A3B8', marginTop: 3 },
   bbHeaderTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.2,
+    color: '#F8FAFC',
+    letterSpacing: -0.3,
   },
   bbLocationPill: {
     flexDirection: 'row',
@@ -3747,16 +3998,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: '#FACC15',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(254, 240, 138, 0.85)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 2,
+    borderBottomColor: '#CA8A04',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
     shadowColor: '#EAB308',
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowOpacity: 0.62,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 9,
   },
   bbMerchantPillText: {
     fontSize: 12,
@@ -3796,31 +4049,33 @@ const styles = StyleSheet.create({
     backgroundColor: '#111A2E',
     borderRadius: 22,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 16,
     borderWidth: 1.2,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(248, 250, 252, 0.22)',
     shadowColor: '#000000',
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
+    shadowOpacity: 0.56,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 9 },
+    elevation: 10,
   },
   bbSummaryCard: {
     backgroundColor: '#111A2E',
     borderRadius: 24,
     padding: 18,
     marginBottom: 14,
-    borderWidth: 1.5,
+    borderWidth: 1.2,
     borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(52, 211, 153, 0.34)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
     shadowColor: '#000000',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    shadowOpacity: 0.58,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
   },
   bbBadgeRow: {
     flexDirection: 'row',
@@ -3831,6 +4086,8 @@ const styles = StyleSheet.create({
   },
   bbGoldPill: {
     backgroundColor: '#2B2512',
+    borderWidth: 1,
+    borderColor: 'rgba(250, 204, 21, 0.40)',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
@@ -3843,13 +4100,16 @@ const styles = StyleSheet.create({
   },
   bbSubTag: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#38BDF8',
+    fontWeight: '800',
+    color: '#34D399',
+    letterSpacing: 0.2,
   },
   bbHeroTitle: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '900',
     color: '#F8FAFC',
+    letterSpacing: -0.4,
+    lineHeight: 25,
   },
   bbHeroSubtitle: {
     fontSize: 12.5,
@@ -3863,12 +4123,18 @@ const styles = StyleSheet.create({
   bbMetricBox: {
     backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
     borderRadius: 16,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
     alignItems: 'center',
-    minWidth: 74,
+    minWidth: 76,
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   bbMetricVal: {
     fontSize: 15,
@@ -3886,31 +4152,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#162238',
+    backgroundColor: '#111A2E',
     borderRadius: 18,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderWidth: 1.2,
-    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
     marginBottom: 16,
+    shadowColor: '#000000',
+    shadowOpacity: 0.38,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: '#F8FAFC',
     fontWeight: '500',
+    minHeight: 24,
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
 
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginTop: 6,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '900',
     color: '#F8FAFC',
+    letterSpacing: -0.3,
   },
   clearFilterLink: {
     fontSize: 12.5,
@@ -3927,15 +4204,16 @@ const styles = StyleSheet.create({
   deptCard: {
     width: '48.3%',
     backgroundColor: '#111A2E',
-    borderRadius: 20,
-    padding: 13,
+    borderRadius: 22,
+    padding: 14,
     borderWidth: 1.2,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: 'rgba(148, 163, 184, 0.20)',
+    borderTopColor: 'rgba(248, 250, 252, 0.22)',
     shadowColor: '#000000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    shadowOpacity: 0.52,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 7,
   },
   deptCardTop: {
     flexDirection: 'row',
@@ -3944,13 +4222,24 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   deptIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.38,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   deptCountBadge: {
+    minWidth: 26,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
@@ -3978,18 +4267,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#111A2E',
     borderWidth: 1.2,
     borderColor: 'rgba(148, 163, 184, 0.22)',
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    borderTopColor: 'rgba(248, 250, 252, 0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
+    shadowColor: '#000000',
+    shadowOpacity: 0.42,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   pillFilterActive: {
     backgroundColor: '#0E2421',
-    borderColor: '#00E0A4',
+    borderWidth: 1.4,
+    borderColor: '#34D399',
     shadowColor: '#00E0A4',
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
+    shadowOpacity: 0.48,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 7,
   },
   pillFilterText: {
     fontSize: 12.5,
@@ -4034,41 +4330,57 @@ const styles = StyleSheet.create({
   },
 
   storesGrid: {
-    gap: 10,
+    gap: 13,
   },
   storeCard: {
     backgroundColor: '#111A2E',
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 14,
     borderWidth: 1.2,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(248, 250, 252, 0.22)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'rgba(2, 6, 23, 0.78)',
     shadowColor: '#000000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowOpacity: 0.58,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 9,
   },
   storeLogo: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
+    width: 62,
+    height: 62,
+    borderRadius: 18,
+    borderWidth: 1.2,
+    borderColor: 'rgba(148, 163, 184, 0.28)',
+    backgroundColor: '#0C1628',
   },
   storeLogoBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
+    width: 62,
+    height: 62,
+    borderRadius: 18,
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.42,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   storeName: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
     color: '#F8FAFC',
+    letterSpacing: -0.25,
   },
   deptTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
   },
   deptTagText: {
     fontSize: 10.5,
@@ -4076,8 +4388,10 @@ const styles = StyleSheet.create({
   },
   pendingTag: {
     backgroundColor: '#241D0F',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(250, 204, 21, 0.42)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
   },
   pendingTagText: {
@@ -4088,7 +4402,8 @@ const styles = StyleSheet.create({
   storeDesc: {
     fontSize: 12.5,
     color: '#94A3B8',
-    marginTop: 3,
+    marginTop: 4,
+    lineHeight: 17,
   },
   storeStatsRow: {
     flexDirection: 'row',
@@ -4119,30 +4434,43 @@ const styles = StyleSheet.create({
 
   /* LOJA ABERTA */
   storeHeroLogo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
+    width: 66,
+    height: 66,
+    borderRadius: 19,
+    borderWidth: 1.3,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: '#0C1628',
   },
   storeHeroIconBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
+    width: 66,
+    height: 66,
+    borderRadius: 19,
     backgroundColor: '#0E2421',
+    borderWidth: 1.3,
+    borderColor: 'rgba(52, 211, 153, 0.36)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.24,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   storeHeroName: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '900',
     color: '#F8FAFC',
+    letterSpacing: -0.35,
   },
   verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#0E2421',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.38)',
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
     borderRadius: 999,
   },
   verifiedBadgeText: {
@@ -4182,17 +4510,30 @@ const styles = StyleSheet.create({
   },
 
   chipBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 999,
     backgroundColor: '#162238',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.28)',
+    borderColor: 'rgba(148, 163, 184, 0.26)',
+    borderTopColor: 'rgba(248, 250, 252, 0.18)',
     marginRight: 8,
+    shadowColor: '#000000',
+    shadowOpacity: 0.36,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   chipBtnActive: {
     backgroundColor: '#0E2421',
-    borderColor: '#00E0A4',
+    borderWidth: 1.3,
+    borderColor: '#34D399',
+    borderTopColor: 'rgba(167, 243, 208, 0.85)',
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.48,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   chipText: {
     fontSize: 12.5,
@@ -4204,82 +4545,100 @@ const styles = StyleSheet.create({
   },
 
   productsGrid: {
-    gap: 10,
+    gap: 12,
   },
   productCard: {
     flexDirection: 'row',
     gap: 12,
     backgroundColor: '#111A2E',
-    borderRadius: 20,
-    padding: 13,
+    borderRadius: 22,
+    padding: 14,
     borderWidth: 1.2,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderTopColor: 'rgba(248, 250, 252, 0.24)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'rgba(2, 6, 23, 0.78)',
     shadowColor: '#000000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    shadowOpacity: 0.56,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 9,
   },
   productImg: {
-    width: 78,
-    height: 78,
-    borderRadius: 16,
+    width: 92,
+    height: 92,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    backgroundColor: '#0C1628',
   },
   productImgPlaceholder: {
-    width: 78,
-    height: 78,
-    borderRadius: 16,
+    width: 92,
+    height: 92,
+    borderRadius: 18,
     backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.26)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   productTitle: {
-    fontSize: 14.5,
+    fontSize: 15,
     fontWeight: '800',
     color: '#F8FAFC',
+    letterSpacing: -0.2,
+    lineHeight: 20,
   },
   productDesc: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: '#94A3B8',
-    marginTop: 3,
+    marginTop: 4,
+    lineHeight: 17,
   },
   variantHint: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#38BDF8',
+    color: '#A7F3D0',
     marginTop: 3,
   },
   productPriceRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: 8,
+    gap: 8,
+    marginTop: 'auto',
+    paddingTop: 10,
   },
   oldPrice: {
-    fontSize: 11,
+    fontSize: 11.5,
+    fontWeight: '600',
     color: '#94A3B8',
     textDecorationLine: 'line-through',
+    marginBottom: 1,
   },
   productPrice: {
-    fontSize: 14.5,
+    fontSize: 16,
     fontWeight: '900',
     color: '#34D399',
+    letterSpacing: -0.3,
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#00A87E',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(110, 231, 183, 0.55)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    borderTopWidth: 1.3,
+    borderTopColor: 'rgba(167, 243, 208, 0.9)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#047857',
+    paddingHorizontal: 15,
+    paddingVertical: 8.5,
     borderRadius: 999,
-    shadowColor: '#00A87E',
-    shadowOpacity: 0.36,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.58,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 8,
   },
   addBtnText: {
     fontSize: 12.5,
@@ -4399,17 +4758,19 @@ const styles = StyleSheet.create({
   },
   applyCouponBtn: {
     backgroundColor: '#00A87E',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(110, 231, 183, 0.55)',
-    paddingHorizontal: 16,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(167, 243, 208, 0.85)',
+    borderBottomWidth: 2,
+    borderBottomColor: '#047857',
+    paddingHorizontal: 17,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#00A87E',
-    shadowOpacity: 0.34,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   applyCouponBtnText: {
     fontSize: 13,
@@ -4560,11 +4921,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0E2421',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 168, 126, 0.4)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: 'rgba(52, 211, 153, 0.45)',
+    borderTopColor: 'rgba(167, 243, 208, 0.55)',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 13,
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
   },
   chatOrderBtnText: {
     fontSize: 12.5,
@@ -4576,9 +4943,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#16A34A',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(187, 247, 208, 0.72)',
+    borderBottomWidth: 2,
+    borderBottomColor: '#15803D',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 13,
+    shadowColor: '#22C55E',
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   confirmDeliveryBtnText: {
     fontSize: 12.5,
@@ -4590,9 +4966,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#FACC15',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(254, 249, 195, 0.95)',
+    borderBottomWidth: 2,
+    borderBottomColor: '#CA8A04',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 13,
+    shadowColor: '#EAB308',
+    shadowOpacity: 0.52,
+    shadowRadius: 11,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 7,
   },
   reorderBtnText: {
     fontSize: 12.5,
@@ -4604,9 +4989,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: '#241D0F',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(250, 204, 21, 0.42)',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 13,
+    shadowColor: '#000000',
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   rateBtnText: {
     fontSize: 12.5,
@@ -4625,16 +5017,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#00A87E',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(110, 231, 183, 0.6)',
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    borderRadius: 18,
-    shadowColor: '#00A87E',
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
+    borderTopWidth: 1.4,
+    borderTopColor: 'rgba(167, 243, 208, 0.88)',
+    borderBottomWidth: 3,
+    borderBottomColor: '#047857',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 20,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.62,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
     zIndex: 40,
   },
   cartCountPill: {
@@ -4668,16 +5062,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     flexDirection: 'row',
-    backgroundColor: '#0C1424',
+    backgroundColor: '#080F1D',
     borderTopWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.22)',
-    paddingTop: 8,
-    paddingHorizontal: 8,
+    borderTopColor: 'rgba(52, 211, 153, 0.26)',
+    paddingTop: 10,
+    paddingHorizontal: 10,
     shadowColor: '#000000',
-    shadowOpacity: 0.1,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 10,
+    shadowOpacity: 0.6,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 16,
     zIndex: 50,
   },
   bbNavTab: {
@@ -4689,6 +5083,14 @@ const styles = StyleSheet.create({
   },
   bbNavTabActive: {
     backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderTopColor: 'rgba(167, 243, 208, 0.55)',
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.38,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
   },
   bbNavLabel: {
     fontSize: 11,
@@ -4786,19 +5188,21 @@ const styles = StyleSheet.create({
   },
   primaryCtaBtn: {
     backgroundColor: '#00A87E',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(110, 231, 183, 0.55)',
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 16,
+    borderTopWidth: 1.4,
+    borderTopColor: 'rgba(167, 243, 208, 0.85)',
+    borderBottomWidth: 3,
+    borderBottomColor: '#047857',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
-    shadowColor: '#00A87E',
-    shadowOpacity: 0.38,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 6,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.58,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 9,
   },
   primaryCtaBtnText: {
     fontSize: 14,
@@ -5082,10 +5486,13 @@ const styles = StyleSheet.create({
   customerModeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: 4,
     backgroundColor: '#0E2421',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.30)',
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 999,
   },
   customerModeBadgeText: {
@@ -5128,11 +5535,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0E2421',
-    borderWidth: 1,
-    borderColor: '#00A87E',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: '#34D399',
+    paddingVertical: 11,
+    paddingHorizontal: 15,
+    borderRadius: 13,
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
   },
   ownerManageBtnText: {
     color: '#34D399',
@@ -5505,9 +5917,14 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: '#0E2421',
     borderWidth: 1.5,
-    borderColor: '#00A87E',
-    paddingVertical: 12,
-    borderRadius: 14,
+    borderColor: '#34D399',
+    paddingVertical: 13,
+    borderRadius: 15,
+    shadowColor: '#00E0A4',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
   },
   secondaryAddBtnText: {
     color: '#34D399',
